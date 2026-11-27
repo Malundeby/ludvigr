@@ -82,8 +82,8 @@ renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x8fd3ff);
-scene.fog = new THREE.Fog(0x8fd3ff, 120, 400);
-const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 1000);
+scene.fog = new THREE.Fog(0x8fd3ff, 300, 1500);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 3000);
 camera.position.set(0, 12, 40);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.48; controls.minDistance = 4; controls.maxDistance = 80; controls.enablePan = false;
@@ -103,7 +103,7 @@ function box(w, h, d, c, x, y, z, parent = scene) {
 }
 
 // ---------- Bakke, vei, rullebane ----------
-const grass = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), M(0x6abf4b));
+const grass = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000), M(0x6abf4b));
 grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true; scene.add(grass);
 box(140, 0.1, 70, 0x9a9aa2, 0, 0.05, -45);          // oppstillingsplass
 box(160, 0.1, 10, 0x55555c, 0, 0.06, 30);           // vei
@@ -445,7 +445,7 @@ function enterCockpit() {
   if (phase !== "boardPlane") return;
   phase = "cockpit"; cockpit.visible = true; myPlane.userData.door.material.color.set(0xccccdd);
   walls.pop(); plane3.visible = false; myPlane.rotation.order = "YZX";
-  scene.fog.near = 400; scene.fog.far = 2500; camera.far = 4000; camera.updateProjectionMatrix();
+  scene.fog.near = 700; scene.fog.far = 3500; camera.far = 6000; camera.updateProjectionMatrix();
   camToCockpit(); hud.style.display = "block"; fpad.style.display = "flex"; buildMapBg();
   document.getElementById("help").style.display = "none";
   say("Velkommen i cockpiten, kaptein! Trykk på knappen som BLINKER.");
@@ -501,7 +501,8 @@ function taxiStep(dt) {
 const fl = { thr: 0, spd: 0, h: 0, p: 0, r: 0, air: false };
 let wonMsg = false;
 // Rullebaner
-const RUNWAYS = [{ name: "HJEM", x1: -200, x2: 200, z: -100, w: 30 }, { name: "LONDON", x1: 1000, x2: 1450, z: -500, w: 34 }];
+const LX = 4000, LZ = -1500;
+const RUNWAYS = [{ name: "HJEM", x1: -200, x2: 200, z: -100, w: 30 }, { name: "LONDON", x1: LX - 225, x2: LX + 225, z: LZ, w: 34 }];
 const LONDON = RUNWAYS[1], HOME = RUNWAYS[0];
 let guideTo = LONDON, guideOn = false;
 const guide = new THREE.Group();
@@ -583,7 +584,6 @@ function flyStep(dt) {
       fl.air = false;
       if (fl.p < -0.3) return crash("For bratt! Flyet krasjet i bakken. Kom inn slakere neste gang.");
       if (Math.abs(fl.r) > 0.5) return crash("Vingen traff bakken! Hold flyet rett når du lander.");
-      if (P.x < -550) return crash("Plask! Du landet i havet.");
       if (!onRunway(P.x, P.z)) return crash("Du landet utenfor rullebanen! Se på kartet og prøv igjen.");
       fl.landed = true; fl.thr = 0; fl.p = 0; fl.r = 0;
       say("✔ Fin landing! Flyet bremser...");
@@ -606,16 +606,21 @@ function flyStep(dt) {
 }
 
 // Kart
-const mapC = document.getElementById("map"), mg = mapC.getContext("2d"), MAPR = 1900, mapBg = document.createElement("canvas");
-const toMap = (x, z) => [(x + MAPR) / (2 * MAPR) * mapC.width, (z + MAPR) / (2 * MAPR) * mapC.height];
+const mapC = document.getElementById("map"), mg = mapC.getContext("2d"), mapBg = document.createElement("canvas");
+const MAP = { x0: -1600, x1: 5200, z0: -4200, z1: 2600 };
+const toMap = (x, z) => [(x - MAP.x0) / (MAP.x1 - MAP.x0) * mapC.width, (z - MAP.z0) / (MAP.z1 - MAP.z0) * mapC.height];
+const mapItems = { fields: [], forests: [], villages: [], cities: [] };
 function buildMapBg() {
   mapBg.width = mapC.width; mapBg.height = mapC.height; const g = mapBg.getContext("2d");
   g.fillStyle = "#6abf4b"; g.fillRect(0, 0, mapBg.width, mapBg.height);
-  let [sx] = toMap(-550, 0); g.fillStyle = "#2a7fc0"; g.fillRect(0, 0, sx, mapBg.height);
-  let [cx1, cz1] = toMap(300, 150), [cx2, cz2] = toMap(714, 464); g.fillStyle = "#9aa4b4"; g.fillRect(cx1, cz1, cx2 - cx1, cz2 - cz1);
-  mountains.forEach(m => { const [x, z] = toMap(m.x, m.z); g.fillStyle = m.h > 200 ? "#e8e8e8" : "#7d6a4a"; g.beginPath(); g.moveTo(x, z - 6); g.lineTo(x + 6, z + 5); g.lineTo(x - 6, z + 5); g.fill(); });
+  mapItems.fields.forEach(f => { const [x, z] = toMap(f.x - f.w / 2, f.z - f.d / 2), [x2, z2] = toMap(f.x + f.w / 2, f.z + f.d / 2); g.fillStyle = f.mc; g.fillRect(x, z, Math.max(1, x2 - x), Math.max(1, z2 - z)); });
+  mapItems.forests.forEach(f => { const [x, z] = toMap(f.x, f.z); g.fillStyle = "#2f7a3a"; g.beginPath(); g.arc(x, z, 4, 0, 7); g.fill(); });
+  mapItems.cities.forEach(c => { const [x, z] = toMap(c.x, c.z); g.fillStyle = "#9aa4b4"; g.fillRect(x - 6, z - 6, 12, 12); });
+  mapItems.villages.forEach(v => { const [x, z] = toMap(v.x, v.z); g.fillStyle = "#c0392b"; g.fillRect(x - 2, z - 2, 4, 4); });
+  mountains.forEach(m => { const [x, z] = toMap(m.x, m.z); g.fillStyle = m.h > 200 ? "#ffffff" : "#7d6a4a"; g.strokeStyle = "#555"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, z - 6); g.lineTo(x + 6, z + 5); g.lineTo(x - 6, z + 5); g.closePath(); g.fill(); g.stroke(); });
   RUNWAYS.forEach(r => { const [x1, z1] = toMap(r.x1, r.z - r.w), [x2, z2] = toMap(r.x2, r.z + r.w);
-    g.fillStyle = "#333"; g.fillRect(x1, z1, x2 - x1, Math.max(4, z2 - z1)); g.fillStyle = "#fff"; g.font = "bold 11px sans-serif"; g.textAlign = "center"; g.fillText(r.name, (x1 + x2) / 2, z1 - 4); });
+    g.fillStyle = "#222"; g.fillRect(x1, z1 - 1, Math.max(8, x2 - x1), 5); g.fillStyle = "#fff"; g.strokeStyle = "#000"; g.lineWidth = 3; g.font = "bold 12px sans-serif"; g.textAlign = "center";
+    g.strokeText("✈ " + r.name, (x1 + x2) / 2, z1 - 6); g.fillText("✈ " + r.name, (x1 + x2) / 2, z1 - 6); });
 }
 function drawMap() {
   mapC.style.display = "block";
@@ -627,38 +632,78 @@ function drawMap() {
 }
 
 // Verden å fly over
+function nearAirport(x, z, pad = 0) {
+  const inR = (x0, x1, z0, z1) => x > x0 - pad && x < x1 + pad && z > z0 - pad && z < z1 + pad;
+  return inR(-760, 320, -220, 80) || inR(LX - 820, LX + 420, LZ - 170, LZ + 320) || inR(260, 760, 100, 500);
+}
+function instanced(geo, mat, items) {   // items: {x,y,z,sx,sy,sz,ry,color}
+  const im = new THREE.InstancedMesh(geo, mat, items.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
+  items.forEach((it, i) => {
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), it.ry || 0);
+    m4.compose(new THREE.Vector3(it.x, it.y, it.z), q, new THREE.Vector3(it.sx, it.sy, it.sz)); im.setMatrixAt(i, m4);
+    if (it.color !== undefined) im.setColorAt(i, c.set(it.color));
+  });
+  im.receiveShadow = true; scene.add(im); return im;
+}
+const rr = (a, b) => a + Math.random() * (b - a);
 (function addWorld() {
-  const cl = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  for (let i = 0; i < 90; i++) {
-    const g = new THREE.Group(), n = 3 + Math.floor(Math.random() * 3);
-    for (let j = 0; j < n; j++) { const s = new THREE.Mesh(new THREE.SphereGeometry(10 + Math.random() * 10, 8, 6), cl); s.position.set(j * 14 - n * 7, Math.random() * 6, Math.random() * 10); g.add(s); }
-    g.position.set((Math.random() - 0.5) * 3000, 120 + Math.random() * 250, (Math.random() - 0.5) * 3000); scene.add(g);
-  }
-  for (let i = 0; i < 40; i++) {
-    const h = 80 + Math.random() * 220, mtn = new THREE.Mesh(new THREE.ConeGeometry(h * 0.9, h, 7), M(Math.random() < 0.5 ? 0x7d8a6a : 0x6b7a5a));
-    let a, d, mx, mz; do { a = Math.random() * Math.PI * 2; d = 600 + Math.random() * 1200; mx = Math.cos(a) * d; mz = Math.sin(a) * d; } while (Math.hypot(Math.max(0, 450 - mx, mx - 1550), Math.max(0, -640 - mz, mz + 360)) < h * 0.9 + 20 || Math.hypot(Math.max(0, -260 - mx, mx - 260), Math.max(0, -180 - mz, mz + 20)) < h * 0.9 + 20 || (mx > 250 && mx < 760 && mz > 100 && mz < 500));
+  const W0 = -1600, W1 = 5600, Z0 = -4400, Z1 = 2800, rndPt = () => [rr(W0, W1), rr(Z0, Z1)];
+  // skyer
+  const clouds = [];
+  for (let i = 0; i < 160; i++) { const cx = rr(W0, W1), cz = rr(Z0, Z1), cy = rr(150, 420), n = 3 + Math.floor(Math.random() * 3);
+    for (let j = 0; j < n; j++) { const r = rr(10, 22); clouds.push({ x: cx + j * 15 - n * 7, y: cy + rr(0, 6), z: cz + rr(0, 10), sx: r, sy: r, sz: r }); } }
+  instanced(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }), clouds);
+  // åkre og jorder
+  const fields = [], FCOL = [[0xe9d35a, "#e9d35a"], [0x9bd36a, "#9bd36a"], [0x8a6a3a, "#8a6a3a"], [0x5aa63c, "#5aa63c"], [0xc7e07a, "#c7e07a"]];
+  for (let i = 0; i < 700; i++) { const [x, z] = rndPt(); const w = rr(60, 220), d = rr(60, 220); if (nearAirport(x, z, 120)) continue;
+    const [c, mc] = pick(FCOL); fields.push({ x, y: 0.12, z, sx: w, sy: 0.2, sz: d, ry: 0, color: c }); mapItems.fields.push({ x, z, w, d, mc }); }
+  instanced(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), fields);
+  // veier
+  const roads = [];
+  for (let i = 0; i < 30; i++) { const [x, z] = rndPt(); const len = rr(800, 3000); roads.push({ x, y: 0.3, z, sx: len, sy: 0.2, sz: 10, ry: rr(0, Math.PI), color: 0x55555c }); }
+  roads.push({ x: (LX - 200) / 2, y: 0.3, z: 160, sx: LX + 400, sy: 0.2, sz: 12, ry: 0, color: 0x55555c });
+  instanced(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), roads.filter(r => !nearAirport(r.x, r.z)));
+  // fjell
+  for (let i = 0; i < 70; i++) {
+    const h = rr(90, 320); let mx, mz, tries = 0;
+    do { [mx, mz] = rndPt(); tries++; } while (tries < 50 && (Math.hypot(mx, mz) < 700 || nearAirport(mx, mz, h * 0.9 + 60) ));
+    if (tries >= 50) continue;
+    const mtn = new THREE.Mesh(new THREE.ConeGeometry(h * 0.9, h, 7), M(Math.random() < 0.5 ? 0x7d8a6a : 0x6b7a5a));
     mtn.position.set(mx, h / 2, mz); scene.add(mtn); mountains.push({ x: mx, z: mz, h, r: h * 0.9 });
-    if (h > 200) { const snow = new THREE.Mesh(new THREE.ConeGeometry(h * 0.27, h * 0.3, 7), M(0xffffff)); snow.position.set(mtn.position.x, h * 0.86, mtn.position.z); scene.add(snow); }
+    if (h > 200) { const snow = new THREE.Mesh(new THREE.ConeGeometry(h * 0.27, h * 0.3, 7), M(0xffffff)); snow.position.set(mx, h * 0.86, mz); scene.add(snow); }
   }
-  for (let i = 0; i < 150; i++) {
-    const x = 300 + Math.random() * 400, z = 150 + Math.random() * 300, hh = 8 + Math.random() * 50;
-    box(14, hh, 14, pick([0xd9dde6, 0xb0b8c8, 0xf3e2b3, 0x8fa3b8]), x, hh / 2, z);
-  }
-  for (let i = 0; i < 300; i++) {
-    const t = new THREE.Mesh(new THREE.ConeGeometry(3, 9, 6), M(0x2f7a3a)); const a = Math.random() * Math.PI * 2, d = 160 + Math.random() * 500;
-    t.position.set(Math.cos(a) * d, 4.5, Math.sin(a) * d); if (onRunway(t.position.x, t.position.z) || (t.position.z < -40 && t.position.z > -140 && Math.abs(t.position.x) < 260)) continue; scene.add(t);
-  }
+  // skoger
+  const trees = [];
+  for (let f = 0; f < 90; f++) { const [fx, fz] = rndPt(); if (nearAirport(fx, fz, 150)) continue; mapItems.forests.push({ x: fx, z: fz });
+    for (let k = 0; k < 55; k++) { const a = rr(0, 7), d = rr(0, 130), x = fx + Math.cos(a) * d, z = fz + Math.sin(a) * d, s = rr(0.8, 1.6);
+      trees.push({ x, y: 4.5 * s, z, sx: s, sy: s, sz: s, color: pick([0x2f7a3a, 0x276b31, 0x3d8b45]) }); } }
+  for (let i = 0; i < 300; i++) { const a = rr(0, 7), d = rr(160, 660), x = Math.cos(a) * d, z = Math.sin(a) * d; if (nearAirport(x, z, 10)) continue; trees.push({ x, y: 4.5, z, sx: 1, sy: 1, sz: 1, color: 0x2f7a3a }); }
+  instanced(new THREE.ConeGeometry(3, 9, 6), new THREE.MeshLambertMaterial({ color: 0xffffff }), trees);
+  // landsbyer
+  const houses = [], roofs = [];
+  for (let v = 0; v < 45; v++) { const [vx, vz] = rndPt(); if (nearAirport(vx, vz, 100)) continue; mapItems.villages.push({ x: vx, z: vz });
+    for (let k = 0; k < 12; k++) { const x = vx + rr(-60, 60), z = vz + rr(-60, 60), ry = rr(0, 3);
+      houses.push({ x, y: 4, z, sx: 10, sy: 8, sz: 8, ry, color: pick([0xffffff, 0xf3e2b3, 0xd04030, 0xffd27a, 0x8fd3ff]) });
+      roofs.push({ x, y: 10.5, z, sx: 8, sy: 5, sz: 6.5, ry: ry + Math.PI / 4, color: pick([0x7a1f2b, 0x333333, 0x8a5a2b]) }); } }
+  instanced(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), houses);
+  instanced(new THREE.ConeGeometry(1, 1, 4), new THREE.MeshLambertMaterial({ color: 0xffffff }), roofs);
+  // byer: en ved hjem, en ved London
+  const blocks = [];
+  [[500, 300, 18, 60], [LX + 200, LZ + 520, 26, 120]].forEach(([cx, cz, n, maxH]) => { mapItems.cities.push({ x: cx, z: cz });
+    for (let i = 0; i < n * n * 0.5; i++) { const x = cx + rr(-n * 11, n * 11), z = cz + rr(-n * 9, n * 9), h = rr(10, maxH);
+      blocks.push({ x, y: h / 2, z, sx: 16, sy: h, sz: 16, color: pick([0xd9dde6, 0xb0b8c8, 0xf3e2b3, 0x8fa3b8, 0x6c7a89]) }); } });
+  instanced(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), blocks);
   // London lufthavn
-  box(560, 0.1, 140, 0x7c8c6a, 1225, 0.04, -480);
-  box(LONDON.x2 - LONDON.x1, 0.1, LONDON.w, 0x45454c, (LONDON.x1 + LONDON.x2) / 2, 0.08, LONDON.z);
-  for (let x = LONDON.x1 + 10; x < LONDON.x2; x += 16) box(8, 0.02, 0.9, 0xffffff, x, 0.14, LONDON.z);
-  for (let k = -3; k <= 3; k++) box(4, 0.02, 2, 0xffffff, LONDON.x1 + 6, 0.14, LONDON.z + k * 4);
-  for (let k = 1; k <= 8; k++) { const l = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffee88 })); l.position.set(LONDON.x1 - k * 25, 1.5, LONDON.z); scene.add(l); }
-  box(120, 14, 30, 0xd9dde6, 1225, 7, -420); box(122, 2, 32, 0xc8102e, 1225, 15, -420);
-  box(6, 40, 6, 0xd9dde6, 1330, 20, -430); box(10, 5, 10, glass, 1330, 42, -430);
-  sign("LONDON ✈", 1225, 20, -404.5, 60, 9, "#c8102e");
-  [[1150, 0x5b8cff], [1200, 0x2fd3a6], [1260, 0xffb238]].forEach(([x, c]) => { const pl = makePlane(c); pl.position.set(x, 4, -462); pl.rotation.y = Math.PI / 2; });
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1500, 3000), M(0x2a7fc0)); sea.rotation.x = -Math.PI / 2; sea.position.set(-1300, 0.2, 0); scene.add(sea);
+  box(1100, 0.1, 300, 0x7c8c6a, LX, 0.05, LZ + 40);
+  box(LONDON.x2 - LONDON.x1, 0.1, LONDON.w, 0x45454c, LX, 0.09, LZ);
+  for (let x = LONDON.x1 + 10; x < LONDON.x2; x += 16) box(8, 0.02, 0.9, 0xffffff, x, 0.15, LZ);
+  for (let k = -3; k <= 3; k++) box(4, 0.02, 2, 0xffffff, LONDON.x1 + 6, 0.15, LZ + k * 4);
+  for (let k = 1; k <= 12; k++) { const l = new THREE.Mesh(new THREE.SphereGeometry(1.4, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffee88 })); l.position.set(LONDON.x1 - k * 25, 1.6, LZ); scene.add(l); }
+  box(160, 16, 34, 0xd9dde6, LX, 8, LZ + 80); box(162, 2, 36, 0xc8102e, LX, 17, LZ + 80);
+  box(6, 40, 6, 0xd9dde6, LX + 120, 20, LZ + 70); box(10, 5, 10, glass, LX + 120, 42, LZ + 70);
+  sign("LONDON ✈", LX, 22, LZ + 62.5, 70, 10, "#c8102e", Math.PI);
+  sign("LONDON ✈", LX, 22, LZ + 97.5, 70, 10, "#c8102e");
+  [[-60, 0x5b8cff], [-10, 0x2fd3a6], [45, 0xffb238]].forEach(([dx, c]) => { const pl = makePlane(c); pl.position.set(LX + dx, 4, LZ + 40); pl.rotation.y = Math.PI / 2; });
 })();
 
 // ---------- Løkke ----------
