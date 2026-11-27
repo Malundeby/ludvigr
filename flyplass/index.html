@@ -67,6 +67,7 @@
 <div id="fpad" style="display:none;position:fixed;right:10px;top:100px;flex-direction:column;gap:8px;z-index:10">
   <button class="b green" data-k="gp" style="font-size:15px;padding:8px 14px">GASS + (W)</button><button class="b" data-k="gm" style="font-size:15px;padding:8px 14px">GASS − (S)</button><button class="b" id="camBtn" style="font-size:15px;padding:8px 14px">KAMERA (C)</button>
 </div>
+<canvas id="map" width="220" height="220" style="display:none;position:fixed;right:10px;bottom:10px;border:3px solid #fff;border-radius:12px;z-index:10;box-shadow:0 4px 14px #0007"></canvas>
 <div id="help">Gå: piltaster / WASD · Kamera: dra med musa · Zoom: musehjul</div>
 
 <script type="module">
@@ -445,8 +446,8 @@ function enterCockpit() {
   phase = "cockpit"; cockpit.visible = true; myPlane.userData.door.material.color.set(0xccccdd);
   walls.pop(); plane3.visible = false; myPlane.rotation.order = "YZX";
   scene.fog.near = 400; scene.fog.far = 2500; camera.far = 4000; camera.updateProjectionMatrix();
-  camToCockpit(); hud.style.display = "block"; fpad.style.display = "flex";
-  document.getElementById("help").textContent = "Trykk på knappen som blinker · Dra med musa for å se rundt · C: bytt kamera";
+  camToCockpit(); hud.style.display = "block"; fpad.style.display = "flex"; buildMapBg();
+  document.getElementById("help").style.display = "none";
   say("Velkommen i cockpiten, kaptein! Trykk på knappen som BLINKER.");
 }
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -499,17 +500,40 @@ function taxiStep(dt) {
 // Flyging
 const fl = { thr: 0, spd: 0, h: 0, p: 0, r: 0, air: false };
 let wonMsg = false;
+// Rullebaner
+const RUNWAYS = [{ name: "HJEM", x1: -200, x2: 200, z: -100, w: 30 }, { name: "LONDON", x1: 1000, x2: 1450, z: -500, w: 34 }];
+const LONDON = RUNWAYS[1];
+const onRunway = (x, z) => RUNWAYS.find(r => x > r.x1 - 5 && x < r.x2 + 5 && Math.abs(z - r.z) < r.w / 2 + 6);
+const mountains = [];
+let flying = true;
+function crash(text) {
+  phase = "crashed"; fl.spd = 0; fl.thr = 0; beep(120, 0.6, 0.1);
+  say("💥 " + text); showAct("Prøv igjen fra rullebanen ✈", resetFlight);
+}
+function resetFlight() {
+  Object.assign(fl, { thr: 0, spd: 0, h: 0, p: 0, r: 0, air: false, landed: false });
+  myPlane.position.set(-140, 4, -100); myPlane.rotation.set(0, 0, 0); wonMsg = false; phase = "fly";
+  say("Klar på rullebanen! Gi GASS (W) og trekk opp (↑) når farten er over 90 knop.");
+}
 function flyStep(dt) {
   const up = keys["arrowup"] || keys.pad_f, down = keys["arrowdown"] || keys.pad_b;
   const left = keys["arrowleft"] || keys["a"] || keys.pad_l, rightK = keys["arrowright"] || keys["d"] || keys.pad_r;
-  if (keys["w"] || keys.pad_gp) fl.thr = Math.min(1, fl.thr + dt * 0.5);
+  if (keys["w"] || keys.pad_gp) { fl.thr = Math.min(1, fl.thr + dt * 0.5); fl.landed = false; }
   if (keys["s"] || keys.pad_gm) fl.thr = Math.max(0, fl.thr - dt * 0.5);
   fl.spd = Math.max(0, fl.spd + (fl.thr * 12 - fl.spd * fl.spd * 0.0015 - (fl.air ? 0 : 0.5)) * dt);
   const ground = myPlane.position.y <= 4.01;
   if (ground) {
     fl.air = false; fl.r *= 0.8;
-    if (fl.spd > 45 && !fl.air) say("Fart nok! Trykk ↑ NÅ for å ta av!");
-    if (up && fl.spd > 45) { fl.p += dt * 0.4; fl.air = true; }
+    if (fl.landed) {
+      fl.spd = Math.max(0, fl.spd - (3 + fl.spd * 0.35) * dt);
+      if (fl.spd < 0.5 && phase === "fly") {
+        const rw = onRunway(myPlane.position.x, myPlane.position.z);
+        phase = "landed";
+        say(rw === LONDON ? "🎉 Du landet i LONDON! Fantastisk, kaptein!" : "🎉 Fin landing på " + (rw ? rw.name + "-flyplassen!" : "bakken!"));
+        showAct("Fly igjen ✈", () => { phase = "fly"; fl.landed = false; say("Gi GASS (W) og trekk opp (↑) for å ta av igjen."); });
+      }
+    } else if (fl.spd > 45) say("Fart nok! Trykk ↑ NÅ for å ta av!");
+    if (up && fl.spd > 45) { fl.p += dt * 0.4; fl.air = true; fl.landed = false; }
     else fl.p = Math.max(0, fl.p - dt);
     if (left) fl.h += dt * 0.25; if (rightK) fl.h -= dt * 0.25;
   } else {
@@ -527,12 +551,54 @@ function flyStep(dt) {
   myPlane.position.x += Math.cos(fl.h) * cp * fl.spd * dt;
   myPlane.position.z += -Math.sin(fl.h) * cp * fl.spd * dt;
   myPlane.position.y += Math.sin(fl.p) * fl.spd * dt * (ground && !fl.air ? 0 : 1);
-  if (myPlane.position.y < 4) { myPlane.position.y = 4; if (fl.p < 0) fl.p = 0; }
-  if (myPlane.position.y > 1500) { myPlane.position.y = 1500; fl.p = Math.min(fl.p, 0); }
+  const P = myPlane.position;
+  if (P.y < 4) {
+    P.y = 4;
+    if (fl.air) {               // touchdown
+      fl.air = false;
+      if (fl.p < -0.3) return crash("For bratt! Flyet krasjet i bakken. Kom inn slakere neste gang.");
+      if (Math.abs(fl.r) > 0.5) return crash("Vingen traff bakken! Hold flyet rett når du lander.");
+      if (P.x < -550) return crash("Plask! Du landet i havet.");
+      if (!onRunway(P.x, P.z)) return crash("Du landet utenfor rullebanen! Se på kartet og prøv igjen.");
+      fl.landed = true; fl.thr = 0; fl.p = 0; fl.r = 0;
+      say("✔ Fin landing! Flyet bremser...");
+    }
+    if (fl.p < 0) fl.p = 0;
+  }
+  if (P.y > 1500) { P.y = 1500; fl.p = Math.min(fl.p, 0); }
+  for (const m of mountains) {
+    const d = Math.hypot(P.x - m.x, P.z - m.z);
+    if (d < m.r && P.y < m.h * (1 - d / m.r)) return crash("Du krasjet i et fjell! Fly høyere over fjellene.");
+  }
   myPlane.rotation.set(fl.r, fl.h, fl.p);
-  const alt = Math.max(0, myPlane.position.y - 4);
-  hud.innerHTML = `FART <b>${Math.round(fl.spd * 1.94)}</b> kn &nbsp; HØYDE <b>${Math.round(alt * 3.28)}</b> ft &nbsp; GASS <b>${Math.round(fl.thr * 100)}%</b>`;
-  if (alt > 30 && !wonMsg) { wonMsg = true; say("🎉 Du flyr, kaptein! Styr med pilene. ↑ opp, ↓ ned, ← → sving. C bytter kamera."); }
+  const alt = Math.max(0, P.y - 4);
+  const tx = P.x < LONDON.x1 - 300 ? LONDON.x1 - 300 : LONDON.x1 + 100, lx = tx - P.x, lz = LONDON.z - P.z;
+  const rel = Math.atan2(-lz, lx) - fl.h;
+  hud.innerHTML = `FART <b>${Math.round(fl.spd * 1.94)}</b> kn &nbsp; HØYDE <b>${Math.round(alt * 3.28)}</b> ft &nbsp; GASS <b>${Math.round(fl.thr * 100)}%</b>` +
+    `<br>LONDON <b>${(Math.hypot(LONDON.x1 - P.x, LONDON.z - P.z) / 1000).toFixed(1)} km</b> <span style="display:inline-block;transform:rotate(${-Math.PI / 2 - rel}rad)">➜</span>`;
+  if (alt > 30 && !wonMsg) { wonMsg = true; say("🎉 Du flyr! Fly til LONDON (se kartet) og land på rullebanen. Lav fart og slak nedstigning!"); }
+  drawMap();
+}
+
+// Kart
+const mapC = document.getElementById("map"), mg = mapC.getContext("2d"), MAPR = 1900, mapBg = document.createElement("canvas");
+const toMap = (x, z) => [(x + MAPR) / (2 * MAPR) * mapC.width, (z + MAPR) / (2 * MAPR) * mapC.height];
+function buildMapBg() {
+  mapBg.width = mapC.width; mapBg.height = mapC.height; const g = mapBg.getContext("2d");
+  g.fillStyle = "#6abf4b"; g.fillRect(0, 0, mapBg.width, mapBg.height);
+  let [sx] = toMap(-550, 0); g.fillStyle = "#2a7fc0"; g.fillRect(0, 0, sx, mapBg.height);
+  let [cx1, cz1] = toMap(300, 150), [cx2, cz2] = toMap(714, 464); g.fillStyle = "#9aa4b4"; g.fillRect(cx1, cz1, cx2 - cx1, cz2 - cz1);
+  mountains.forEach(m => { const [x, z] = toMap(m.x, m.z); g.fillStyle = m.h > 200 ? "#e8e8e8" : "#7d6a4a"; g.beginPath(); g.moveTo(x, z - 6); g.lineTo(x + 6, z + 5); g.lineTo(x - 6, z + 5); g.fill(); });
+  RUNWAYS.forEach(r => { const [x1, z1] = toMap(r.x1, r.z - r.w), [x2, z2] = toMap(r.x2, r.z + r.w);
+    g.fillStyle = "#333"; g.fillRect(x1, z1, x2 - x1, Math.max(4, z2 - z1)); g.fillStyle = "#fff"; g.font = "bold 11px sans-serif"; g.textAlign = "center"; g.fillText(r.name, (x1 + x2) / 2, z1 - 4); });
+}
+function drawMap() {
+  mapC.style.display = "block";
+  mg.drawImage(mapBg, 0, 0);
+  const [x, z] = toMap(myPlane.position.x, myPlane.position.z);
+  mg.save(); mg.translate(x, z); mg.rotate(-fl.h); mg.fillStyle = "#ff2d55"; mg.strokeStyle = "#fff"; mg.lineWidth = 2;
+  mg.beginPath(); mg.moveTo(10, 0); mg.lineTo(-7, 6); mg.lineTo(-3, 0); mg.lineTo(-7, -6); mg.closePath(); mg.fill(); mg.stroke(); mg.restore();
+  mg.fillStyle = "#fff"; mg.font = "bold 11px sans-serif"; mg.textAlign = "left"; mg.fillText("N ↑", 6, 14);
 }
 
 // Verden å fly over
@@ -545,7 +611,8 @@ function flyStep(dt) {
   }
   for (let i = 0; i < 40; i++) {
     const h = 80 + Math.random() * 220, mtn = new THREE.Mesh(new THREE.ConeGeometry(h * 0.9, h, 7), M(Math.random() < 0.5 ? 0x7d8a6a : 0x6b7a5a));
-    const a = Math.random() * Math.PI * 2, d = 600 + Math.random() * 1200; mtn.position.set(Math.cos(a) * d, h / 2, Math.sin(a) * d); scene.add(mtn);
+    let a, d, mx, mz; do { a = Math.random() * Math.PI * 2; d = 600 + Math.random() * 1200; mx = Math.cos(a) * d; mz = Math.sin(a) * d; } while (Math.hypot(Math.max(0, 450 - mx, mx - 1550), Math.max(0, -640 - mz, mz + 360)) < h * 0.9 + 20 || Math.hypot(Math.max(0, -260 - mx, mx - 260), Math.max(0, -180 - mz, mz + 20)) < h * 0.9 + 20 || (mx > 250 && mx < 760 && mz > 100 && mz < 500));
+    mtn.position.set(mx, h / 2, mz); scene.add(mtn); mountains.push({ x: mx, z: mz, h, r: h * 0.9 });
     if (h > 200) { const snow = new THREE.Mesh(new THREE.ConeGeometry(h * 0.27, h * 0.3, 7), M(0xffffff)); snow.position.set(mtn.position.x, h * 0.86, mtn.position.z); scene.add(snow); }
   }
   for (let i = 0; i < 150; i++) {
@@ -554,8 +621,18 @@ function flyStep(dt) {
   }
   for (let i = 0; i < 300; i++) {
     const t = new THREE.Mesh(new THREE.ConeGeometry(3, 9, 6), M(0x2f7a3a)); const a = Math.random() * Math.PI * 2, d = 160 + Math.random() * 500;
-    t.position.set(Math.cos(a) * d, 4.5, Math.sin(a) * d); scene.add(t);
+    t.position.set(Math.cos(a) * d, 4.5, Math.sin(a) * d); if (onRunway(t.position.x, t.position.z) || (t.position.z < -40 && t.position.z > -140 && Math.abs(t.position.x) < 260)) continue; scene.add(t);
   }
+  // London lufthavn
+  box(560, 0.1, 140, 0x7c8c6a, 1225, 0.04, -480);
+  box(LONDON.x2 - LONDON.x1, 0.1, LONDON.w, 0x45454c, (LONDON.x1 + LONDON.x2) / 2, 0.08, LONDON.z);
+  for (let x = LONDON.x1 + 10; x < LONDON.x2; x += 16) box(8, 0.02, 0.9, 0xffffff, x, 0.14, LONDON.z);
+  for (let k = -3; k <= 3; k++) box(4, 0.02, 2, 0xffffff, LONDON.x1 + 6, 0.14, LONDON.z + k * 4);
+  for (let k = 1; k <= 8; k++) { const l = new THREE.Mesh(new THREE.SphereGeometry(1.2, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffee88 })); l.position.set(LONDON.x1 - k * 25, 1.5, LONDON.z); scene.add(l); }
+  box(120, 14, 30, 0xd9dde6, 1225, 7, -420); box(122, 2, 32, 0xc8102e, 1225, 15, -420);
+  box(6, 40, 6, 0xd9dde6, 1330, 20, -430); box(10, 5, 10, glass, 1330, 42, -430);
+  sign("LONDON ✈", 1225, 20, -404.5, 60, 9, "#c8102e");
+  [[1150, 0x5b8cff], [1200, 0x2fd3a6], [1260, 0xffb238]].forEach(([x, c]) => { const pl = makePlane(c); pl.position.set(x, 4, -462); pl.rotation.y = Math.PI / 2; });
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(1500, 3000), M(0x2a7fc0)); sea.rotation.x = -Math.PI / 2; sea.position.set(-1300, 0.2, 0); scene.add(sea);
 })();
 
