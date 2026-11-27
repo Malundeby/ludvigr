@@ -47,7 +47,7 @@
 <div id="check">
   <div class="docs">
     <div class="doc pass">
-      <div class="photo"><div class="shirt" id="pShirt"></div><div class="face" id="pFace"></div><div class="hair" id="pHair"></div></div>
+      <div class="photo"><div class="shirt" id="pShirt"></div><div class="face" id="pFace"></div><div class="hair" id="pHair"></div><div id="pMust" style="display:none;position:absolute;left:24px;top:56px;width:32px;height:6px;background:#111;border-radius:3px"></div><div id="pMask" style="display:none;position:absolute;left:18px;top:40px;width:44px;height:9px;background:#111;border-radius:4px"></div></div>
       <div><h3>PASS · NORGE</h3><div id="passTxt"></div></div>
     </div>
     <div class="doc ticket"><h3>BOARDINGKORT</h3><div id="tixTxt"></div></div>
@@ -61,6 +61,11 @@
 <div id="pad">
   <span></span><button data-k="f">▲</button><span></span>
   <button data-k="l">◀</button><button data-k="b">▼</button><button data-k="r">▶</button>
+</div>
+<button class="b red" id="closeBtn" style="display:none;position:fixed;top:56px;right:10px;z-index:12;font-size:16px;padding:10px 16px">STENG BOARDING (B)</button>
+<div id="hud" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);background:#000c;color:#3dff6a;font-family:monospace;font-size:18px;padding:8px 16px;border-radius:10px;z-index:10"></div>
+<div id="fpad" style="display:none;position:fixed;right:10px;top:100px;flex-direction:column;gap:8px;z-index:10">
+  <button class="b green" data-k="gp" style="font-size:15px;padding:8px 14px">GASS + (W)</button><button class="b" data-k="gm" style="font-size:15px;padding:8px 14px">GASS − (S)</button><button class="b" id="camBtn" style="font-size:15px;padding:8px 14px">KAMERA (C)</button>
 </div>
 <div id="help">Gå: piltaster / WASD · Kamera: dra med musa · Zoom: musehjul</div>
 
@@ -136,6 +141,21 @@ function sign(text, x, y, z, w = 16, h = 2.4, bg = "#2b3a8c", rotY = 0) {
 }
 sign("LUDVIG LUFTHAVN ✈", 0, 9.2, 10.2, 22, 3);
 sign("GATE 1 · LR 14 LONDON", 0, 5, -9.4, 12, 1.4, "#e0457b");
+// ETTERLYST-plakat
+(function () {
+  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 340; const g = cv.getContext("2d");
+  g.fillStyle = "#f3e2b3"; g.fillRect(0, 0, 256, 340);
+  g.fillStyle = "#7a1f2b"; g.font = "bold 40px serif"; g.textAlign = "center"; g.fillText("ETTERLYST", 128, 50);
+  g.fillStyle = "#f1c27d"; g.beginPath(); g.arc(128, 150, 60, 0, 7); g.fill();
+  g.fillStyle = "#111"; g.fillRect(70, 125, 116, 20);                     // maske
+  g.fillRect(95, 172, 66, 10); g.lineWidth = 6; g.strokeStyle = "#111";   // bart
+  g.beginPath(); g.arc(90, 168, 10, 0.5, 4); g.stroke(); g.beginPath(); g.arc(166, 168, 10, -0.86, 2.6); g.stroke();
+  for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? "#111" : "#fff"; g.fillRect(78, 212 + i * 10, 100, 10); }
+  g.fillStyle = "#7a1f2b"; g.font = "bold 26px serif"; g.fillText("BANKRAN!", 128, 295); g.font = "18px serif"; g.fillText("Har rar bart og pengeposer", 128, 322);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) }));
+  m.position.set(-6, 3.2, -9.6); scene.add(m);
+  const m2 = m.clone(); m2.position.set(6, 3.2, 9.6); m2.rotation.y = Math.PI; scene.add(m2);
+})();
 // stoler i ventesonen
 for (let i = 0; i < 6; i++) { box(1, 0.5, 1, 0x3e6ec2, -20 + i * 1.3, 0.5, -5); box(1, 1, 0.2, 0x3e6ec2, -20 + i * 1.3, 1, -5.5); }
 for (let i = 0; i < 6; i++) { box(1, 0.5, 1, 0x3e6ec2, 14 + i * 1.3, 0.5, -5); box(1, 1, 0.2, 0x3e6ec2, 14 + i * 1.3, 1, -5.5); }
@@ -149,7 +169,7 @@ box(0.6, 0.6, 0.5, 0x222222, -1, 1.5, -6);
 for (let z = -3; z <= 7; z += 2) { box(0.15, 1, 0.15, 0x888888, -1.5, 0.5, z); box(0.15, 1, 0.15, 0x888888, 1.5, 0.5, z); }
 
 // gangbro
-box(2.6, 3, 14, 0xb7bcc9, 4.2, 3, -17); box(0.4, 3, 0.4, 0x666666, 4.2, 1.5, -20);
+box(2.6, 3, 14, new THREE.MeshLambertMaterial({ color: 0xb7bcc9, transparent: true, opacity: 0.35 }), 4.2, 3.2, -17); box(0.4, 3, 0.4, 0x666666, 4.2, 1.5, -20);
 box(2.6, 0.2, 14, 0x9a9aa2, 4.2, 1.6, -17);
 
 // tårn
@@ -197,14 +217,37 @@ const HAIR = [0x2b1b0e, 0xe6c35c, 0x8b4513, 0x111111, 0xc0c0c0, 0xd2691e];
 const SHIRT = [0xff5d73, 0x3ec6e0, 0x7ee081, 0xb36bff, 0xffb238, 0x5b8cff, 0xff7bd5, 0xffffff];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const hex = n => "#" + n.toString(16).padStart(6, "0");
-function makePerson(skin, hair, shirt, pants = 0x333344) {
+let stripeMat;
+function stripes() {
+  if (stripeMat) return stripeMat;
+  const cv = document.createElement("canvas"); cv.width = 64; cv.height = 64; const g = cv.getContext("2d");
+  for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? "#111" : "#fff"; g.fillRect(0, i * 8, 64, 8); }
+  return stripeMat = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv) });
+}
+function makeRobberGear(g) {
+  const black = M(0x111111);
+  // rar bart med krøller
+  const must = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.09, 0.08), black); must.position.set(0, 2.03, 0.33); g.add(must);
+  for (const s of [-1, 1]) { const curl = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.03, 6, 12), black); curl.position.set(s * 0.3, 2.1, 0.3); g.add(curl); }
+  // øyemaske
+  const mask = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.13, 0.1), black); mask.position.set(0, 2.2, 0.3); g.add(mask);
+  // pengeposer
+  for (const s of [-1, 1]) {
+    const bag = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), M(0xb08850)); bag.position.set(s * 0.75, 0.75, 0.1); bag.scale.y = 1.1; g.add(bag);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 0.2, 8), M(0x8a6a3a)); neck.position.set(s * 0.75, 1.13, 0.1); g.add(neck);
+    const sym = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.05), M(0xffd700)); sym.position.set(s * 0.75, 0.78, 0.42); g.add(sym);
+  }
+}
+function makePerson(skin, hair, shirt, pants = 0x333344, robber = false) {
   const g = new THREE.Group();
   const legL = box(0.35, 0.9, 0.35, pants, -0.2, 0.45, 0, g), legR = box(0.35, 0.9, 0.35, pants, 0.2, 0.45, 0, g);
   [legL, legR].forEach(l => { l.geometry.translate(0, -0.45, 0); l.position.y = 0.9; });
-  box(0.9, 1, 0.5, shirt, 0, 1.4, 0, g);
-  const armL = box(0.22, 0.9, 0.25, shirt, -0.58, 1.4, 0, g), armR = box(0.22, 0.9, 0.25, shirt, 0.58, 1.4, 0, g);
+  const sh = robber ? stripes() : shirt;
+  box(0.9, 1, 0.5, sh, 0, 1.4, 0, g);
+  const armL = box(0.22, 0.9, 0.25, sh, -0.58, 1.4, 0, g), armR = box(0.22, 0.9, 0.25, sh, 0.58, 1.4, 0, g);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 10), M(skin)); head.position.y = 2.15; head.castShadow = true; g.add(head);
   const hairM = new THREE.Mesh(new THREE.SphereGeometry(0.37, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(hair)); hairM.position.y = 2.2; g.add(hairM);
+  if (robber) makeRobberGear(g);
   g.userData = { legL, legR, armL, armR, phase: Math.random() * 6 };
   scene.add(g); return g;
 }
@@ -222,19 +265,21 @@ controls.target.copy(player.position).add(new THREE.Vector3(0, 1.5, 0));
 
 // ---------- Styring ----------
 const keys = {};
-addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; if (e.key.toLowerCase() === "e" && actBtn.parentElement.style.display === "block") actBtn.click(); });
+addEventListener("keydown", e => { const kk = e.key.toLowerCase(); if (kk === "b") closeBoarding(); if (kk === "c" && cockpit.visible) (inCockpit ? camToOutside() : camToCockpit()); keys[kk] = true; if (e.key.toLowerCase() === "e" && actBtn.parentElement.style.display === "block") actBtn.click(); });
 addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
-document.querySelectorAll("#pad button").forEach(b => {
+document.querySelectorAll("#pad button, #fpad [data-k]").forEach(b => {
   const k = b.dataset.k;
   b.addEventListener("pointerdown", e => { e.preventDefault(); keys["pad_" + k] = true; });
   ["pointerup", "pointerleave", "pointercancel"].forEach(ev => b.addEventListener(ev, () => keys["pad_" + k] = false));
 });
 function blocked(x, z, r = 0.5) {
+  if (z < -10.2 && (x < 3.6 || x > 4.8 || z < -22.6)) return true;
   if (Math.abs(x) > 200 || z > 60 || z < -140) return true;
   return walls.some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r);
 }
 
 // ---------- Spillflyt ----------
+const closeBtn = document.getElementById("closeBtn"), hud = document.getElementById("hud"), fpad = document.getElementById("fpad");
 const msg = document.getElementById("msg"), act = document.getElementById("act"), actBtn = document.getElementById("actBtn");
 const check = document.getElementById("check"), fb = document.getElementById("fb"), scoreEl = document.getElementById("score");
 let phase = "walk", score = { ok: 0, bad: 0 }, passengers = [], current = null, approved = 0, followTarget = player, takeoffT = 0;
@@ -246,15 +291,17 @@ function showAct(text, fn) { actBtn.textContent = text; actBtn.onclick = () => {
 
 function makePassengers() {
   const names = [...NAMES].sort(() => Math.random() - 0.5);
+  const robberSlots = [1 + Math.floor(Math.random() * 3), 4 + Math.floor(Math.random() * 4)].slice(0, Math.random() < 0.5 ? 1 : 2);
   for (let i = 0; i < N_PASS; i++) {
     const skin = pick(SKIN), hair = pick(HAIR), shirt = pick(SHIRT);
-    const problem = Math.random() < 0.4 ? pick(["expired", "flight", "photo", "name"]) : null;
-    const p = makePerson(skin, hair, shirt, pick([0x333344, 0x1e3a5f, 0x5a3b1f, 0x444444]));
+    let problem = Math.random() < 0.35 ? pick(["expired", "flight", "photo", "name"]) : null;
+    if (robberSlots.includes(i)) problem = "robber";
+    const p = makePerson(skin, hair, shirt, pick([0x333344, 0x1e3a5f, 0x5a3b1f, 0x444444]), problem === "robber");
     p.position.set((i % 2 ? 1 : -1) * 0.2, 0, 16 + i * 1.6);
     const name = names[i];
     let photoHair = hair, photoSkin = skin;
     if (problem === "photo") { photoHair = pick(HAIR.filter(h => h !== hair)); photoSkin = pick(SKIN.filter(s => s !== skin)); }
-    passengers.push({ mesh: p, name, problem, skin, hair, shirt, photoHair, photoSkin,
+    passengers.push({ mesh: p, name, problem, robber: problem === "robber", skin, hair, shirt, photoHair, photoSkin,
       passName: name, tixName: problem === "name" ? pick(names.filter(n => n !== name)) : name,
       expiry: problem === "expired" ? `${Math.floor(Math.random() * 28) + 1}.${Math.floor(Math.random() * 12) + 1}.${2019 + Math.floor(Math.random() * 6)}`
                                      : `${Math.floor(Math.random() * 28) + 1}.${Math.floor(Math.random() * 12) + 1}.${2028 + Math.floor(Math.random() * 6)}`,
@@ -269,6 +316,7 @@ function layoutQueue() {
   passengers.forEach(p => { if (p.state === "queue") { p.path = [new THREE.Vector3(0, 0, -4.6 + qi * 1.6)]; qi++; } });
 }
 function nextPassenger() {
+  if (phase !== "boarding") return;
   current = passengers.find(p => p.state === "queue");
   if (!current) return finishBoarding();
   current.state = "atDesk"; current.path = [new THREE.Vector3(0, 0, -4.6)]; layoutQueue();
@@ -276,13 +324,15 @@ function nextPassenger() {
 function showDocs(p) {
   document.getElementById("pFace").style.background = hex(p.photoSkin);
   document.getElementById("pHair").style.background = hex(p.photoHair);
-  document.getElementById("pShirt").style.background = "#556";
+  document.getElementById("pShirt").style.background = p.robber ? "repeating-linear-gradient(#111 0 6px,#fff 6px 12px)" : "#556";
+  document.getElementById("pMust").style.display = p.robber ? "block" : "none";
+  document.getElementById("pMask").style.display = p.robber ? "block" : "none";
   document.getElementById("passTxt").innerHTML = `<b>${p.passName}</b><br>Født: ${10 + Math.floor(Math.random() * 18)}.0${1 + Math.floor(Math.random() * 9)}.19${60 + Math.floor(Math.random() * 40)}<br>Gyldig til: <b>${p.expiry}</b>`;
   document.getElementById("tixTxt").innerHTML = `Navn: <b>${p.tixName}</b><br>Fly: <b>${p.flight}</b><br>Gate: 1 · Sete: ${p.seat}<br>Dato: 27.11.2026`;
   fb.textContent = "Sjekk pass og boardingkort. Er alt riktig?"; fb.style.color = "#333";
   check.style.display = "block";
 }
-const REASON = { expired: "Passet var utgått.", flight: "Boardingkortet var til et annet fly.", photo: "Bildet i passet var ikke av denne personen.", name: "Navnet på boardingkortet stemte ikke med passet." };
+const REASON = { robber: "Det var en SKURK med pengeposer fra ranet! 🚓", expired: "Passet var utgått.", flight: "Boardingkortet var til et annet fly.", photo: "Bildet i passet var ikke av denne personen.", name: "Navnet på boardingkortet stemte ikke med passet." };
 function decide(allow) {
   if (!current || current.state !== "checking") return;
   const correct = allow === !current.problem;
@@ -291,61 +341,231 @@ function decide(allow) {
   fb.style.color = correct ? "#2a8a2e" : "#c22";
   fb.textContent = (correct ? "✔ Riktig! " : "✖ Feil! ") + (current.problem ? REASON[current.problem] : "Alt var i orden.");
   const p = current; current = null;
-  if (allow) { p.state = "toPlane"; approved++; p.path = [new THREE.Vector3(3, 0, -4.6), new THREE.Vector3(3, 0, -7.5), new THREE.Vector3(4.2, 0, -10.5), new THREE.Vector3(4.2, 1.6, -22.5)]; }
-  else { p.state = "leave"; p.path = [new THREE.Vector3(-3, 0, -3), new THREE.Vector3(-3, 0, 9), new THREE.Vector3(-2, 0, 30), new THREE.Vector3(-60, 0, 30)]; }
-  setTimeout(() => { check.style.display = "none"; nextPassenger(); }, 1600);
+  if (allow && p.robber) say("Å nei! Skurken slapp om bord med pengene! 💰");
+  if (allow) { p.state = "waiting"; p.path = [new THREE.Vector3(3, 0, -4.6), new THREE.Vector3(7 + approved * 1.2, 0, -4.6), new THREE.Vector3(7 + approved * 1.2, 0, -8.6)]; approved++; }
+  else { if (p.robber) { say("🚓 Politiet tar skurken! Bra jobba!"); policeSiren(); } p.state = "leave"; p.path = [new THREE.Vector3(-3, 0, -3), new THREE.Vector3(-3, 0, 9), new THREE.Vector3(-2, 0, 30), new THREE.Vector3(-60, 0, 30)]; }
+  setTimeout(() => { if (phase === "boarding") { check.style.display = "none"; nextPassenger(); } }, 1600);
 }
 document.getElementById("yes").onclick = () => decide(true);
 document.getElementById("no").onclick = () => decide(false);
 
+let actx;
+function beep(f = 800, d = 0.06, v = 0.06) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = f; g.gain.setValueAtTime(v, actx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + d);
+    o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + d + 0.02);
+  } catch (e) {}
+}
+function policeSiren() {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain(); o.type = "square"; g.gain.value = 0.04;
+    for (let i = 0; i < 6; i++) o.frequency.setValueAtTime(i % 2 ? 660 : 880, actx.currentTime + i * 0.3);
+    o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + 1.8);
+  } catch (e) {}
+}
 function startBoarding() {
   phase = "boarding"; player.position.set(0, 0, -7.4); player.rotation.y = 0;
   myPlane.userData.door.material.color.set(0x222222);
-  say("Boarding er åpen! Sjekk pass og boardingkort for hver passasjer.");
+  // kamera bak deg, så du ser passasjerene i ansiktet
+  controls.target.set(0, 1.5, -7.4); camera.position.set(0, 6, -17);
+  say("Boarding er åpen! Sjekk pass og boardingkort. Steng boarding med B.");
+  closeBtn.style.display = "block";
   makePassengers(); nextPassenger();
 }
 function finishBoarding() {
-  phase = "done";
-  say(`Boarding ferdig! ${approved} passasjerer om bord. Riktige: ${score.ok} av ${N_PASS}.`);
-  showAct("LUKK BOARDING OG SE FLYET TA AV ✈", () => {
-    myPlane.userData.door.material.color.set(0xccccdd);
-    walls.pop(); plane3.visible = false; phase = "takeoff"; takeoffT = 0; followTarget = myPlane;
-    controls.maxDistance = 200; camera.position.set(myPlane.position.x + 40, 20, myPlane.position.z + 40);
-    say("Flyet tar av! Dra med musa for å se rundt.");
-  });
+  say(`Alle er sjekket! ${approved} venter på flyet. Trykk B for å stenge boarding.`);
+}
+function closeBoarding() {
+  if (phase !== "boarding") return;
+  phase = "walkToPlane"; closeBtn.style.display = "none"; check.style.display = "none"; current = null;
+  passengers.forEach(p => { if (["queue", "atDesk", "checking"].includes(p.state)) { p.state = "leave"; p.path = [new THREE.Vector3(-3, 0, 9), new THREE.Vector3(-2, 0, 30), new THREE.Vector3(-60, 0, 30)]; } });
+  say("Boarding stengt! Gå til flyet gjennom gangbroen bak skranken (til høyre).");
+  beep(400, 0.3);
+}
+closeBtn.onclick = closeBoarding;
+
+function enterPlane() {
+  phase = "boardPlane"; player.visible = false;
+  say("Du er om bord! Nå går passasjerene på flyet...");
+  let k = 0;
+  passengers.forEach(p => { if (p.state === "waiting") { p.state = "toPlane"; p.delay = k++ * 0.9;
+    p.path = [new THREE.Vector3(4.2, 0, -8.6), new THREE.Vector3(4.2, 0, -10.5), new THREE.Vector3(4.2, 1.6, -22.5)]; } });
+  followTarget = myPlane; controls.target.set(-6, 4, -26); camera.position.set(25, 18, -2);
 }
 
-// Avgang: rute
+// ---------- Cockpit i 3D ----------
+const CHECK = [["BATTERI", "batt"], ["APU", "apu"], ["DRIVSTOFF", "fuel"], ["MOTOR 1", "eng1"], ["MOTOR 2", "eng2"],
+               ["NAV LYS", "nav"], ["SETEBELTE", "belt"], ["PARK BREMS AV", "brake"], ["LANDINGSLYS", "land"], ["GASS", "gas"]];
+const DECOR = ["RADIO", "AUTOPILOT", "TRANSPONDER", "ANTI-IS", "HYDRAULIKK", "VÆRRADAR", "KABINLYS", "AIRCON", "FLAPS", "VINDUSVARME", "STROBE", "TAXILYS", "KAFFE ☕", "WC"];
+const cockpit = new THREE.Group(); myPlane.add(cockpit); cockpit.visible = false;
+const btnMeshes = []; let step = 0;
+function labelTex(text) {
+  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 128; const g = cv.getContext("2d");
+  g.fillStyle = "#cfcfcf"; g.fillRect(0, 0, 256, 128); g.fillStyle = "#555"; g.fillRect(8, 8, 240, 112);
+  g.fillStyle = "#fff"; g.font = `bold ${text.length > 10 ? 30 : 38}px sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, 128, 64);
+  return new THREE.CanvasTexture(cv);
+}
+(function buildCockpit() {
+  const dark = M(0x2b2f36), mid = M(0x3c414a);
+  box(0.6, 1.3, 2.7, dark, 14.95, -0.05, 0, cockpit);              // instrumentpanel
+  box(2.6, 0.1, 2.7, mid, 13.6, -0.75, 0, cockpit);                 // gulv
+  box(0.08, 1.1, 0.08, dark, 15.6, 1.15, 0, cockpit);               // vindusstolper
+  for (const s of [-1, 1]) { box(0.08, 1.1, 0.08, dark, 15.3, 1.15, s * 1.0, cockpit); box(3.5, 1.2, 0.1, mid, 13.8, 0, s * 1.4, cockpit); }
+  box(2.2, 0.15, 2.7, dark, 14.4, 1.75, 0, cockpit);                // tak
+  // seter
+  for (const s of [-1, 1]) { box(0.6, 0.2, 0.6, 0x1b2550, 13.0, -0.3, s * 0.65, cockpit); box(0.15, 0.9, 0.6, 0x1b2550, 12.7, 0.15, s * 0.65, cockpit); }
+  // skjermer
+  for (const z of [-0.95, -0.4, 0.4, 0.95]) { const sc = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.28), new THREE.MeshBasicMaterial({ color: 0x0a2a4a })); sc.position.set(14.64, 0.42, z); sc.rotation.y = -Math.PI / 2; cockpit.add(sc); }
+  // knapper: 6 x 4
+  const all = [...CHECK.map(c => ({ label: c[0], key: c[1] })), ...DECOR.map(d => ({ label: d, key: null }))].sort(() => Math.random() - 0.5);
+  all.forEach((b, i) => {
+    const col = i % 6, row = Math.floor(i / 6);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.15), new THREE.MeshBasicMaterial({ map: labelTex(b.label), color: 0xaa5555 }));
+    m.position.set(14.64, 0.17 - row * 0.17, -0.95 + col * 0.38); m.rotation.y = -Math.PI / 2;
+    m.userData = { ...b, on: false }; cockpit.add(m); btnMeshes.push(m);
+  });
+})();
+function camToCockpit() {
+  inCockpit = true; myPlane.add(camera); controls.enabled = false;
+  camera.fov = 70; camera.updateProjectionMatrix();
+  camera.position.set(13.4, 0.95, 0); lookYaw = 0; lookPitch = 0; applyLook();
+}
+function camToOutside() {
+  inCockpit = false; scene.add(camera); controls.enabled = true; camera.fov = 55; camera.updateProjectionMatrix();
+  const p = myPlane.position; controls.target.copy(p); controls.maxDistance = 250;
+  camera.position.set(p.x - Math.cos(fl.h) * 45, p.y + 14, p.z + Math.sin(fl.h) * 45);
+}
+let inCockpit = false, lookYaw = 0, lookPitch = 0;
+function applyLook() { camera.rotation.set(-0.3 + lookPitch, -Math.PI / 2 + lookYaw, 0, "YXZ"); }
+function enterCockpit() {
+  if (phase !== "boardPlane") return;
+  phase = "cockpit"; cockpit.visible = true; myPlane.userData.door.material.color.set(0xccccdd);
+  walls.pop(); plane3.visible = false; myPlane.rotation.order = "YZX";
+  scene.fog.near = 400; scene.fog.far = 2500; camera.far = 4000; camera.updateProjectionMatrix();
+  camToCockpit(); hud.style.display = "block"; fpad.style.display = "flex";
+  document.getElementById("help").textContent = "Trykk på knappen som blinker · Dra med musa for å se rundt · C: bytt kamera";
+  say("Velkommen i cockpiten, kaptein! Trykk på knappen som BLINKER.");
+}
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let downXY = null;
+renderer.domElement.addEventListener("pointerdown", e => { downXY = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener("pointermove", e => {
+  if (!inCockpit || !downXY || !(e.buttons & 1)) return;
+  lookYaw = Math.max(-1.4, Math.min(1.4, lookYaw - e.movementX * 0.004));
+  lookPitch = Math.max(-0.7, Math.min(0.6, lookPitch - e.movementY * 0.004)); applyLook();
+});
+renderer.domElement.addEventListener("pointerup", e => {
+  if (!downXY) return; const moved = Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]); downXY = null;
+  if (moved > 6 || !inCockpit || !cockpit.visible) return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(btnMeshes)[0]; if (hit) pressButton(hit.object);
+});
+function pressButton(m) {
+  const u = m.userData, want = CHECK[step] && CHECK[step][1];
+  if (u.key && u.key === want) {
+    if (u.key === "land" && phase !== "runway") { say("Landingslys slår vi på når vi står på rullebanen."); beep(250, .2); return; }
+    u.on = true; step++; beep(1200, .08);
+    if (u.key === "brake") { say("Parkeringsbrems av! Flyet takser ut til rullebanen..."); phase = "taxi"; taxiT = 0; }
+    else if (u.key === "gas") { fl.thr = 1; say("FULL GASS! Vent til farten er over 90 knop, så trykker du ↑!"); }
+    else if (u.key === "land") say("Landingslys på! Trykk GASS.");
+    else say(`${u.label} er på! Neste knapp blinker.`);
+  } else if (!u.key) { u.on = !u.on; beep(u.on ? 900 : 500, .05); }
+  else { beep(220, .2); say("Ikke den ennå! Trykk på knappen som blinker."); }
+}
+
+// Taksing
 const route = [[-6, -26], [-6, -45], [-60, -60], [-60, -100], [-140, -100]];
-function takeoffStep(dt) {
-  takeoffT += dt;
-  const legT = 3.5, seg = Math.floor(takeoffT / legT);
+let taxiT = 0;
+function taxiStep(dt) {
+  taxiT += dt; const legT = 4, seg = Math.floor(taxiT / legT);
   if (seg < route.length - 1) {
-    const f = (takeoffT % legT) / legT, [x1, z1] = route[seg], [x2, z2] = route[seg + 1];
+    const f = (taxiT % legT) / legT, [x1, z1] = route[seg], [x2, z2] = route[seg + 1];
     myPlane.position.x = x1 + (x2 - x1) * f; myPlane.position.z = z1 + (z2 - z1) * f;
     const target = Math.atan2(-(z2 - z1), x2 - x1);
     myPlane.rotation.y += (target - myPlane.rotation.y) * Math.min(1, dt * 3);
   } else {
-    // vend mot øst og ta av
-    const tt = takeoffT - (route.length - 1) * legT;
     myPlane.rotation.y += (0 - myPlane.rotation.y) * Math.min(1, dt * 3);
-    const v = Math.min(80, tt * 12);
-    myPlane.position.x += v * dt;
-    if (v > 50) { myPlane.position.y += (v - 50) * dt * 0.8; myPlane.rotation.z = Math.min(0.18, myPlane.rotation.z + dt * 0.1); }
-    if (myPlane.position.y > 120 && phase === "takeoff") {
-      phase = "end"; say("🎉 Flyet er i lufta! God tur til London!");
-      showAct("Spill igjen 🔄", () => location.reload());
+    if (Math.abs(myPlane.rotation.y) < 0.02) {
+      myPlane.rotation.y = 0; fl.h = 0; phase = "runway";
+      say("Vi står på rullebanen! Slå på LANDINGSLYS.");
     }
   }
 }
 
+// Flyging
+const fl = { thr: 0, spd: 0, h: 0, p: 0, r: 0, air: false };
+let wonMsg = false;
+function flyStep(dt) {
+  const up = keys["arrowup"] || keys.pad_f, down = keys["arrowdown"] || keys.pad_b;
+  const left = keys["arrowleft"] || keys["a"] || keys.pad_l, rightK = keys["arrowright"] || keys["d"] || keys.pad_r;
+  if (keys["w"] || keys.pad_gp) fl.thr = Math.min(1, fl.thr + dt * 0.5);
+  if (keys["s"] || keys.pad_gm) fl.thr = Math.max(0, fl.thr - dt * 0.5);
+  fl.spd = Math.max(0, fl.spd + (fl.thr * 12 - fl.spd * fl.spd * 0.0015 - (fl.air ? 0 : 0.5)) * dt);
+  const ground = myPlane.position.y <= 4.01;
+  if (ground) {
+    fl.air = false; fl.r *= 0.8;
+    if (fl.spd > 45 && !fl.air) say("Fart nok! Trykk ↑ NÅ for å ta av!");
+    if (up && fl.spd > 45) { fl.p += dt * 0.4; fl.air = true; }
+    else fl.p = Math.max(0, fl.p - dt);
+    if (left) fl.h += dt * 0.25; if (rightK) fl.h -= dt * 0.25;
+  } else {
+    fl.air = true;
+    if (up) fl.p = Math.min(0.5, fl.p + dt * 0.6);
+    if (down) fl.p = Math.max(-0.5, fl.p - dt * 0.6);
+    if (!up && !down) fl.p -= fl.p * dt * 0.4;
+    if (left) fl.r = Math.max(-0.9, fl.r - dt * 1.2);
+    if (rightK) fl.r = Math.min(0.9, fl.r + dt * 1.2);
+    if (!left && !rightK) fl.r -= fl.r * dt * 1.5;
+    fl.h -= fl.r * dt * 0.7;
+    if (fl.spd < 38) fl.p -= dt * 0.4;
+  }
+  const cp = Math.cos(fl.p);
+  myPlane.position.x += Math.cos(fl.h) * cp * fl.spd * dt;
+  myPlane.position.z += -Math.sin(fl.h) * cp * fl.spd * dt;
+  myPlane.position.y += Math.sin(fl.p) * fl.spd * dt * (ground && !fl.air ? 0 : 1);
+  if (myPlane.position.y < 4) { myPlane.position.y = 4; if (fl.p < 0) fl.p = 0; }
+  if (myPlane.position.y > 1500) { myPlane.position.y = 1500; fl.p = Math.min(fl.p, 0); }
+  myPlane.rotation.set(fl.r, fl.h, fl.p);
+  const alt = Math.max(0, myPlane.position.y - 4);
+  hud.innerHTML = `FART <b>${Math.round(fl.spd * 1.94)}</b> kn &nbsp; HØYDE <b>${Math.round(alt * 3.28)}</b> ft &nbsp; GASS <b>${Math.round(fl.thr * 100)}%</b>`;
+  if (alt > 30 && !wonMsg) { wonMsg = true; say("🎉 Du flyr, kaptein! Styr med pilene. ↑ opp, ↓ ned, ← → sving. C bytter kamera."); }
+}
+
+// Verden å fly over
+(function addWorld() {
+  const cl = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  for (let i = 0; i < 90; i++) {
+    const g = new THREE.Group(), n = 3 + Math.floor(Math.random() * 3);
+    for (let j = 0; j < n; j++) { const s = new THREE.Mesh(new THREE.SphereGeometry(10 + Math.random() * 10, 8, 6), cl); s.position.set(j * 14 - n * 7, Math.random() * 6, Math.random() * 10); g.add(s); }
+    g.position.set((Math.random() - 0.5) * 3000, 120 + Math.random() * 250, (Math.random() - 0.5) * 3000); scene.add(g);
+  }
+  for (let i = 0; i < 40; i++) {
+    const h = 80 + Math.random() * 220, mtn = new THREE.Mesh(new THREE.ConeGeometry(h * 0.9, h, 7), M(Math.random() < 0.5 ? 0x7d8a6a : 0x6b7a5a));
+    const a = Math.random() * Math.PI * 2, d = 600 + Math.random() * 1200; mtn.position.set(Math.cos(a) * d, h / 2, Math.sin(a) * d); scene.add(mtn);
+    if (h > 200) { const snow = new THREE.Mesh(new THREE.ConeGeometry(h * 0.27, h * 0.3, 7), M(0xffffff)); snow.position.set(mtn.position.x, h * 0.86, mtn.position.z); scene.add(snow); }
+  }
+  for (let i = 0; i < 150; i++) {
+    const x = 300 + Math.random() * 400, z = 150 + Math.random() * 300, hh = 8 + Math.random() * 50;
+    box(14, hh, 14, pick([0xd9dde6, 0xb0b8c8, 0xf3e2b3, 0x8fa3b8]), x, hh / 2, z);
+  }
+  for (let i = 0; i < 300; i++) {
+    const t = new THREE.Mesh(new THREE.ConeGeometry(3, 9, 6), M(0x2f7a3a)); const a = Math.random() * Math.PI * 2, d = 160 + Math.random() * 500;
+    t.position.set(Math.cos(a) * d, 4.5, Math.sin(a) * d); scene.add(t);
+  }
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(1500, 3000), M(0x2a7fc0)); sea.rotation.x = -Math.PI / 2; sea.position.set(-1300, 0.2, 0); scene.add(sea);
+})();
+
 // ---------- Løkke ----------
 const clock = new THREE.Clock();
-const fwd = new THREE.Vector3(), right = new THREE.Vector3(), prevTarget = new THREE.Vector3();
+const fwd = new THREE.Vector3(), right = new THREE.Vector3();
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
   // spiller
-  if (phase === "walk") {
+  if (phase === "walk" || phase === "walkToPlane") {
     camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize(); right.crossVectors(fwd, new THREE.Vector3(0, 1, 0));
     let mx = 0, mz = 0;
     if (keys["w"] || keys["arrowup"] || keys.pad_f) { mx += fwd.x; mz += fwd.z; }
@@ -359,16 +579,23 @@ function loop() {
       if (!blocked(player.position.x, player.position.z + mz)) player.position.z += mz;
       player.rotation.y = Math.atan2(mx, mz);
     }
+    player.position.y = Math.max(0, Math.min(1, (-10 - player.position.z) / 12.5)) * 1.6;
     animWalk(player, moving, dt);
-    const inside = Math.abs(player.position.x) < 30 && Math.abs(player.position.z) < 10;
-    const nearDesk = player.position.distanceTo(new THREE.Vector3(0, 0, -7.4)) < 3;
-    if (nearDesk) { say("Du er ved Gate 1!"); if (act.style.display !== "block") showAct("START BOARDING (E)", startBoarding); }
-    else { act.style.display = "none"; say(inside ? "Gå bak den gule skranken ved GATE 1 (bakerst)." : "Gå inn på flyplassen gjennom glassdøra!"); }
+    if (phase === "walk") {
+      const inside = Math.abs(player.position.x) < 30 && Math.abs(player.position.z) < 10;
+      const nearDesk = player.position.distanceTo(new THREE.Vector3(0, 0, -7.4)) < 3;
+      if (nearDesk) { say("Du er ved Gate 1!"); if (act.style.display !== "block") showAct("START BOARDING (E)", startBoarding); }
+      else { act.style.display = "none"; say(inside ? "Gå bak den gule skranken ved GATE 1 (bakerst)." : "Gå inn på flyplassen gjennom glassdøra!"); }
+    } else {
+      if (player.position.z < -10.3) say("Gå opp gangbroen til flydøra!");
+      if (player.position.z < -22.2) enterPlane();
+    }
   } else animWalk(player, false, dt);
 
   // passasjerer
   passengers.forEach(p => {
     const m = p.mesh; if (!m.visible) return;
+    if (p.delay > 0) { p.delay -= dt; animWalk(m, false, dt); return; }
     const tgt = p.path[0]; let moving = false;
     if (tgt) {
       const d = new THREE.Vector3().subVectors(tgt, m.position); const dist = d.length();
@@ -377,28 +604,46 @@ function loop() {
         p.path.shift();
         if (!p.path.length) {
           if (p.state === "atDesk") { p.state = "checking"; m.rotation.y = Math.PI; showDocs(p); }
+          if (p.state === "waiting") m.rotation.y = Math.PI;
           if (p.state === "toPlane" || p.state === "leave") m.visible = false;
         }
       }
     }
     animWalk(m, moving, dt);
   });
+  if (phase === "boardPlane" && !passengers.some(p => p.state === "toPlane" && p.mesh.visible)) enterCockpit();
 
-  if (phase === "takeoff" || phase === "end") takeoffStep(dt);
+  // blinkende knapp
+  if (cockpit.visible) {
+    const want = CHECK[step] && CHECK[step][1], blink = Math.floor(performance.now() / 300) % 2;
+    btnMeshes.forEach(m => {
+      const u = m.userData;
+      if (u.key && u.key === want) { m.material.color.set(blink ? 0xffff33 : 0xffffff); m.scale.setScalar(blink ? 1.15 : 1); }
+      else { m.material.color.set(u.on ? 0x55ff77 : 0xaa5555); m.scale.setScalar(1); }
+    });
+  }
+  if (phase === "taxi") taxiStep(dt);
+  if (phase === "runway" && step >= CHECK.length) phase = "fly";
+  if (phase === "fly" || (phase === "runway" && fl.thr > 0)) flyStep(dt);
 
   // annet fly letter av og til
-  plane3speed += dt * 6; plane3.position.x += Math.min(plane3speed, 70) * dt;
-  if (plane3speed > 8) { plane3.position.y += Math.max(0, Math.min(plane3speed, 70) - 45) * dt * 0.6; plane3.rotation.z = plane3.position.y > 5 ? 0.15 : 0; }
-  if (plane3.position.x > 300) { plane3.position.set(-180, 4, -100); plane3.rotation.z = 0; plane3speed = -4; }
+  if (plane3.visible) {
+    plane3speed += dt * 6; plane3.position.x += Math.min(plane3speed, 70) * dt;
+    if (plane3speed > 8) { plane3.position.y += Math.max(0, Math.min(plane3speed, 70) - 45) * dt * 0.6; plane3.rotation.z = plane3.position.y > 5 ? 0.15 : 0; }
+    if (plane3.position.x > 300) { plane3.position.set(-180, 4, -100); plane3.rotation.z = 0; plane3speed = -4; }
+  }
 
   // kamera følger
-  const tp = followTarget.position.clone().add(new THREE.Vector3(0, followTarget === player ? 1.5 : 0, 0));
-  const delta = tp.clone().sub(controls.target);
-  controls.target.add(delta); camera.position.add(delta);
-  controls.update();
+  if (!inCockpit) {
+    const tp = followTarget.position.clone().add(new THREE.Vector3(0, followTarget === player ? 1.5 : 0, 0));
+    const delta = tp.clone().sub(controls.target);
+    controls.target.add(delta); camera.position.add(delta);
+    controls.update();
+  }
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
+document.getElementById("camBtn").onclick = () => inCockpit ? camToOutside() : camToCockpit();
 loop();
 </script>
 </body>
