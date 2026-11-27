@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ludvigs flyspill</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #121736; color: #fff; font-family: "Trebuchet MS", system-ui, sans-serif;
+         display: flex; flex-direction: column; align-items: center; min-height: 100vh; user-select: none; }
+  .home { position: fixed; top: 10px; left: 10px; color: #fff; text-decoration: none; font-weight: bold;
+          background: #ffffff22; padding: 8px 16px; border-radius: 999px; z-index: 5; }
+  h1 { margin: 12px 0 6px; font-size: 26px; }
+  #msg { min-height: 30px; font-size: 20px; text-align: center; padding: 0 10px; }
+  canvas { width: min(96vw, 900px); aspect-ratio: 16/9; background: #87ceeb; border-radius: 14px; display: block; }
+  #ui { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 12px 0; padding: 0 8px; }
+  .b { font: inherit; font-size: 20px; font-weight: bold; padding: 12px 24px; border: none; border-radius: 14px;
+       cursor: pointer; background: #ffcf2e; color: #3a2400; box-shadow: 0 5px 0 #c99500; }
+  .b:active { transform: translateY(3px); box-shadow: 0 2px 0 #c99500; }
+  .b.green { background: #7ee081; box-shadow: 0 5px 0 #3e9a41; color: #0d3310; }
+  .b.blue { background: #8fd3ff; box-shadow: 0 5px 0 #3b8ec2; color: #08324d; }
+  .b.red { background: #ff6b6b; box-shadow: 0 5px 0 #b33; color: #fff; }
+  #panel { display: none; width: min(96vw, 900px); background: #2b2f36; border-radius: 14px; padding: 12px;
+           margin-top: 10px; border: 4px solid #444a55; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+  .sw { background: #1b1e23; border: 2px solid #555; border-radius: 8px; color: #ddd; font: inherit; font-size: 12px;
+        font-weight: bold; padding: 6px 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .sw .led { width: 16px; height: 16px; border-radius: 50%; background: #5a1a1a; box-shadow: inset 0 0 3px #000; }
+  .sw.on .led { background: #3dff6a; box-shadow: 0 0 10px #3dff6a; }
+  .sw.on { border-color: #3dff6a; color: #fff; }
+  .sw.warn.on .led { background: #ffb238; box-shadow: 0 0 10px #ffb238; }
+  .row { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+  .gauge { background: #000; color: #3dff6a; font-family: monospace; font-size: 18px; padding: 8px 12px; border-radius: 8px;
+           border: 2px solid #555; min-width: 130px; text-align: center; }
+  input[type=range] { width: 220px; accent-color: #ffcf2e; }
+  label.t { font-weight: bold; }
+</style>
+</head>
+<body>
+<a href="/" class="home">← Hjem</a>
+<h1>✈️ Ludvigs flyspill</h1>
+<div id="msg"></div>
+<canvas id="c" width="960" height="540"></canvas>
+<div id="ui"></div>
+<div id="panel">
+  <div class="grid" id="switches"></div>
+  <div class="row">
+    <label class="t">GASS <input type="range" id="thr" min="0" max="100" value="0"></label>
+    <div class="gauge" id="gSpd">FART 0 kn</div>
+    <div class="gauge" id="gAlt">HØYDE 0 ft</div>
+    <div class="gauge" id="gEng">MOTOR AV</div>
+  </div>
+</div>
+
+<script>
+const c = document.getElementById("c"), ctx = c.getContext("2d");
+const W = 960, H = 540;
+const ui = document.getElementById("ui"), msg = document.getElementById("msg"), panel = document.getElementById("panel");
+const SKIN = ["#f1c27d","#e0ac69","#c68642","#8d5524","#ffdbac"];
+const SHIRT = ["#ff5d73","#3ec6e0","#7ee081","#b36bff","#ffb238","#5b8cff","#ff7bd5"];
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+const PLANES = [
+  { name: "Lille Sky", seats: 8,  color: "#ff5d73", len: 1.0, price: "1 000 kr" },
+  { name: "Sky Jet",   seats: 12, color: "#5b8cff", len: 1.2, price: "5 000 kr" },
+  { name: "Jumbo",     seats: 16, color: "#ffb238", len: 1.45, price: "10 000 kr" },
+];
+
+let scene = "outside", plane = PLANES[1], t = 0, people = [], loadP = 0, checkedIn = 0;
+let boardingOpen = false, doorOpen = false;
+// cockpit state
+let sw = {}, speed = 0, alt = 0, pitch = 0, roll = 0, flying = false, runwayX = 0;
+
+function btn(text, cls, fn) {
+  const b = document.createElement("button"); b.className = "b " + (cls || ""); b.textContent = text;
+  b.onclick = () => { beep(600); fn(); }; ui.appendChild(b); return b;
+}
+function setUI(text, buttons) { msg.textContent = text; ui.innerHTML = ""; buttons(); }
+
+let audio;
+function beep(f = 800, d = 0.06, v = 0.06) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = f; g.gain.setValueAtTime(v, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + d);
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + d + 0.02);
+  } catch (e) {}
+}
+
+// ---------- Tegning ----------
+function person(p) {
+  const bob = p.walking ? Math.sin(t * 0.3 + p.x) * 2 : 0;
+  ctx.fillStyle = "#333"; ctx.fillRect(p.x - 6, p.y - 14 + bob, 4, 14); ctx.fillRect(p.x + 2, p.y - 14 - bob, 4, 14);
+  ctx.fillStyle = p.shirt; ctx.fillRect(p.x - 9, p.y - 38, 18, 26);
+  ctx.fillStyle = p.skin; ctx.beginPath(); ctx.arc(p.x, p.y - 46, 9, 0, 7); ctx.fill();
+  if (p.bag) { ctx.fillStyle = p.bag; ctx.fillRect(p.x + 10, p.y - 18, 14, 16); }
+  if (p.ok) { ctx.fillStyle = "#3dff6a"; ctx.font = "bold 16px sans-serif"; ctx.fillText("✔", p.x - 6, p.y - 60); }
+}
+function drawPlane(x, y, s, color, door) {
+  const L = 360 * s * plane.len;
+  ctx.save(); ctx.translate(x, y);
+  // hale
+  ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(-L/2 + 10, -20); ctx.lineTo(-L/2 - 20, -95 * s); ctx.lineTo(-L/2 + 50, -20); ctx.fill();
+  // kropp
+  ctx.fillStyle = "#f4f4f8"; ctx.beginPath(); ctx.roundRect(-L/2, -40 * s, L, 60 * s, 30 * s); ctx.fill();
+  ctx.fillStyle = color; ctx.fillRect(-L/2 + 10, 0, L - 30, 8 * s);
+  // nese/cockpit
+  ctx.fillStyle = "#223"; ctx.beginPath(); ctx.ellipse(L/2 - 22 * s, -18 * s, 14 * s, 8 * s, 0, 0, 7); ctx.fill();
+  // vinduer
+  ctx.fillStyle = "#4aa3df";
+  for (let i = -L/2 + 60 * s; i < L/2 - 50 * s; i += 22 * s) { ctx.beginPath(); ctx.arc(i, -16 * s, 5 * s, 0, 7); ctx.fill(); }
+  // dør
+  ctx.fillStyle = door ? "#222" : "#ccd"; ctx.fillRect(L/2 - 75 * s, -32 * s, 18 * s, 40 * s);
+  // vinge og motor
+  ctx.fillStyle = "#c9c9d6"; ctx.beginPath(); ctx.moveTo(-30 * s, 5 * s); ctx.lineTo(-90 * s, 50 * s); ctx.lineTo(-40 * s, 50 * s); ctx.lineTo(40 * s, 5 * s); ctx.fill();
+  ctx.fillStyle = "#888"; ctx.beginPath(); ctx.roundRect(-55 * s, 22 * s, 40 * s, 16 * s, 8 * s); ctx.fill();
+  ctx.restore();
+}
+function ground(col) { ctx.fillStyle = col || "#6abf4b"; ctx.fillRect(0, 400, W, 140); }
+function cloud(x, y, s) { ctx.fillStyle = "#fff"; [[0,0,30],[30,-12,36],[64,0,28]].forEach(([a,b,r]) => { ctx.beginPath(); ctx.arc(x + a*s, y + b*s, r*s, 0, 7); ctx.fill(); }); }
+function terminal() {
+  ctx.fillStyle = "#d9dde6"; ctx.fillRect(140, 170, 680, 230);
+  ctx.fillStyle = "#4aa3df"; for (let i = 0; i < 8; i++) ctx.fillRect(170 + i * 80, 200, 60, 80);
+  ctx.fillStyle = "#2b3a8c"; ctx.fillRect(140, 140, 680, 40);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 28px sans-serif"; ctx.textAlign = "center"; ctx.fillText("LUDVIG LUFTHAVN ✈", 480, 170);
+  ctx.fillStyle = "#333"; ctx.fillRect(430, 310, 100, 90); ctx.fillStyle = "#8fd3ff"; ctx.fillRect(438, 318, 40, 82); ctx.fillRect(482, 318, 40, 82);
+  ctx.fillStyle = "#666"; ctx.fillRect(800, 60, 24, 110); ctx.fillStyle = "#4aa3df"; ctx.fillRect(780, 40, 64, 30);
+}
+
+function draw() {
+  t++;
+  ctx.textAlign = "left";
+  if (scene === "outside") {
+    ctx.fillStyle = "#87ceeb"; ctx.fillRect(0, 0, W, H); cloud(80 + (t * 0.3) % 1000 - 100, 80, 1); cloud(600, 60, 0.8);
+    ground("#9a9a9a"); terminal();
+    people.forEach(p => { p.x += p.vx; p.walking = true; if (p.x > 470) p.x = rnd(-80, 0); person(p); });
+  } else if (scene === "shop") {
+    ctx.fillStyle = "#e9ecf5"; ctx.fillRect(0, 0, W, H); ctx.fillStyle = "#c7cddd"; ctx.fillRect(0, 430, W, 110);
+    ctx.fillStyle = "#2b3a8c"; ctx.font = "bold 34px sans-serif"; ctx.textAlign = "center"; ctx.fillText("FLYBUTIKKEN", 480, 50);
+    const saved = plane;
+    PLANES.forEach((p, i) => {
+      plane = p; const x = 170 + i * 310, y = 260;
+      ctx.fillStyle = p === saved ? "#fff7cc" : "#fff"; ctx.beginPath(); ctx.roundRect(x - 140, 90, 280, 320, 20); ctx.fill();
+      ctx.lineWidth = 6; ctx.strokeStyle = p === saved ? "#ffcf2e" : "#ddd"; ctx.stroke();
+      drawPlane(x, y - 20, 0.55, p.color, false);
+      ctx.fillStyle = "#222"; ctx.font = "bold 26px sans-serif"; ctx.textAlign = "center"; ctx.fillText(p.name, x, 330);
+      ctx.font = "18px sans-serif"; ctx.fillText(p.seats + " passasjerer", x, 360); ctx.fillText(p.price, x, 388);
+    });
+    plane = saved;
+  } else if (scene === "loading") {
+    ctx.fillStyle = "#121736"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 36px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(loadP < 100 ? "LOADING..." : "FERDIG!", 480, 200);
+    ctx.fillStyle = "#333"; ctx.fillRect(230, 250, 500, 40); ctx.fillStyle = "#7ee081"; ctx.fillRect(230, 250, 5 * loadP, 40);
+    drawPlane(230 + 5 * loadP, 360, 0.35, plane.color, false);
+    if (loadP < 100) { loadP = Math.min(100, loadP + 0.6); if (loadP >= 100) afterLoading(); }
+  } else if (scene === "checkin") {
+    ctx.fillStyle = "#e9ecf5"; ctx.fillRect(0, 0, W, H); ctx.fillStyle = "#b9a58a"; ctx.fillRect(0, 420, W, 120);
+    ctx.fillStyle = "#2b3a8c"; ctx.fillRect(620, 260, 220, 160); ctx.fillStyle = "#fff"; ctx.font = "bold 22px sans-serif";
+    ctx.textAlign = "center"; ctx.fillText("INNSJEKK", 730, 300); ctx.fillText(plane.name, 730, 330);
+    ctx.fillStyle = "#f1c27d"; ctx.beginPath(); ctx.arc(730, 225, 16, 0, 7); ctx.fill(); ctx.fillStyle = "#2b3a8c"; ctx.fillRect(712, 240, 36, 22);
+    ctx.fillStyle = "#555"; ctx.fillRect(560, 400, 60, 20); // bånd
+    ctx.fillStyle = "#222"; ctx.font = "bold 22px sans-serif"; ctx.fillText(`Sjekket inn: ${checkedIn} / ${people.length}`, 260, 60);
+    people.forEach(p => { if (Math.abs(p.x - p.tx) > 1) { p.x += Math.sign(p.tx - p.x) * 3; p.walking = true; } else p.walking = false; person(p); });
+  } else if (scene === "gate") {
+    ctx.fillStyle = "#87ceeb"; ctx.fillRect(0, 0, W, H); cloud(120, 80, 0.9); cloud(700, 50, 0.7);
+    ground("#9a9a9a"); ctx.fillStyle = "#d9dde6"; ctx.fillRect(820, 150, 140, 260);
+    ctx.fillStyle = "#2b3a8c"; ctx.fillRect(820, 130, 140, 30); ctx.fillStyle = "#fff"; ctx.font = "bold 18px sans-serif"; ctx.textAlign = "center"; ctx.fillText("GATE 1", 890, 152); ctx.textAlign = "left";
+    const L = 360 * plane.len, px = 760 - L/2, py = 330, doorX = px + L/2 - 66;
+    drawPlane(px, py, 1, plane.color, doorOpen);
+    if (doorOpen) { ctx.fillStyle = "#b7bcc9"; ctx.fillRect(doorX + 8, 290, 820 - doorX - 8, 40); }
+    people.forEach(p => {
+      if (p.state === "walk") { p.walking = true; p.x -= 3; if (p.x <= doorX + 10) { p.state = "in"; beep(1000, .04, .03); } }
+      if (p.state !== "in" && p.x < 820) person(p);
+    });
+    const inside = people.filter(p => p.state === "in").length;
+    ctx.fillStyle = "#222"; ctx.font = "bold 22px sans-serif"; ctx.fillText(`Om bord: ${inside} / ${people.length}`, 20, 40);
+    if (boardingOpen && inside === people.length && !gateDone) { gateDone = true; gateUI(); }
+  } else if (scene === "cockpit") {
+    drawCockpit();
+  }
+  requestAnimationFrame(draw);
+}
+let gateDone = false;
+
+// ---------- Scener ----------
+function makePeople(n, area) {
+  people = []; for (let i = 0; i < n; i++) people.push({ x: area(i).x, y: area(i).y, vx: rnd(0.8, 1.6),
+    skin: pick(SKIN), shirt: pick(SHIRT), bag: Math.random() < .7 ? pick(["#8d5524","#333","#b36bff","#ff5d73"]) : null });
+}
+function goOutside() {
+  scene = "outside"; makePeople(6, () => ({ x: rnd(-300, 400), y: 420 }));
+  setUI("Velkommen til Ludvig Lufthavn!", () => btn("Gå inn på flyplassen 🚪", "", goShop));
+}
+function goShop() {
+  scene = "shop";
+  setUI("Velg flyet ditt!", () => {
+    PLANES.forEach(p => btn("Kjøp " + p.name, "blue", () => { plane = p; msg.textContent = "Du kjøpte " + p.name + "! Trykk på LOADING."; }));
+    btn("LOADING ⏳", "green", () => { scene = "loading"; loadP = 0; setUI("Laster...", () => {}); });
+  });
+}
+function afterLoading() {
+  setUI("Nå går vi til innsjekken!", () => btn("Gå til innsjekk ➡", "", goCheckin));
+}
+function goCheckin() {
+  scene = "checkin"; checkedIn = 0;
+  makePeople(plane.seats, i => ({ x: -40 - i * 40, y: 430 }));
+  people.forEach((p, i) => p.tx = 580 - i * 40);
+  setUI("Sjekk inn alle passasjerene!", () => {
+    btn("Sjekk inn neste ✔", "green", checkNext);
+    btn("Sjekk inn alle ✔✔", "blue", () => { while (checkedIn < people.length) checkNext(); });
+  });
+}
+function checkNext() {
+  if (checkedIn >= people.length) return;
+  const p = people[checkedIn]; p.ok = true; p.bag = null; checkedIn++; beep(1200);
+  people.forEach((q, i) => { if (!q.ok) q.tx = 580 - (i - checkedIn) * 40; else q.tx = 900 + (i % 3) * 10, q.y = 430; });
+  if (checkedIn === people.length) setUI("Alle er sjekket inn! Gå ut til flyet.", () => btn("Gå ut til flyet ✈", "", goGate));
+}
+function goGate() {
+  scene = "gate"; boardingOpen = false; doorOpen = false; gateDone = false;
+  people.forEach((p, i) => { p.x = 30 + (i % 4) * 30; p.y = 330 + Math.floor(i / 4) * 0; p.state = "wait"; p.ok = false; p.x = 20 + i * 8; p.y = 400; });
+  setUI("Flyet ditt " + plane.name + " står klart.", () => btn("ÅPNE BOARDING 🟢", "green", openBoarding));
+}
+function openBoarding() {
+  boardingOpen = true; doorOpen = true;
+  people.forEach((p, i) => { p.state = "walk"; p.x = 830 + i * 45; p.y = 330; });
+  setUI("Boarding er åpen! Passasjerene går om bord...", () => {});
+}
+function gateUI() {
+  setUI("Alle er om bord!", () => btn("LUKK BOARDING 🔴", "red", () => {
+    doorOpen = false; beep(300, .2);
+    setUI("Døren er lukket. Gå til cockpiten!", () => btn("Gå til cockpiten 👨‍✈️", "", goCockpit));
+  }));
+}
+
+// ---------- Cockpit ----------
+const SWITCHES = [
+  ["BATTERI", "batt"], ["APU", "apu"], ["DRIVSTOFF PUMPE 1", "fuel1"], ["DRIVSTOFF PUMPE 2", "fuel2"],
+  ["MOTOR 1", "eng1"], ["MOTOR 2", "eng2"], ["NAV LYS", "nav"], ["BLINKLYS", "strobe"],
+  ["LANDINGSLYS", "land"], ["TAXILYS", "taxi"], ["SETEBELTE", "belt"], ["RØYKING FORBUDT", "smoke"],
+  ["HYDRAULIKK", "hyd"], ["ANTI-IS", "ice"], ["VINDUSVARME", "wheat"], ["RADIO", "radio"],
+  ["TRANSPONDER", "xpdr"], ["AUTOPILOT", "ap"], ["FLAPS", "flaps"], ["HJUL OPPE", "gear"],
+  ["PARKERINGSBREMS", "brake"], ["KABINLYS", "cabin"], ["AIRCON", "ac"], ["VÆRRADAR", "wx"],
+];
+const swEl = document.getElementById("switches"), thr = document.getElementById("thr");
+SWITCHES.forEach(([label, k]) => {
+  const b = document.createElement("button"); b.className = "sw" + (k === "brake" || k === "gear" ? " warn" : "");
+  b.innerHTML = `<span class="led"></span>${label}`;
+  b.onclick = () => {
+    sw[k] = !sw[k]; b.classList.toggle("on", sw[k]); beep(sw[k] ? 1100 : 500, .05);
+    if ((k === "eng1" || k === "eng2") && sw[k] && !(sw.batt && (sw.fuel1 || sw.fuel2))) {
+      sw[k] = false; b.classList.remove("on"); msg.textContent = "Slå på BATTERI og DRIVSTOFF PUMPE først!"; beep(200, .3);
+    }
+    if (k === "gear" && sw[k] && alt < 50) { sw[k] = false; b.classList.remove("on"); msg.textContent = "Kan ikke ta inn hjulene på bakken!"; }
+    hint();
+  };
+  b.dataset.k = k; swEl.appendChild(b);
+});
+function setSw(k, v) { sw[k] = v; const b = swEl.querySelector(`[data-k=${k}]`); if (b) b.classList.toggle("on", v); }
+
+function goCockpit() {
+  scene = "cockpit"; speed = 0; alt = 0; pitch = 0; flying = false; runwayX = 0; thr.value = 0;
+  SWITCHES.forEach(([, k]) => setSw(k, false)); setSw("brake", true);
+  panel.style.display = "block"; ui.innerHTML = "";
+  btn("TREKK OPP ⬆", "green", () => { if (speed >= 140) { pitch = Math.min(pitch + 3, 15); flying = true; } else msg.textContent = "For lav fart! Du trenger 140 knop."; });
+  btn("NED ⬇", "blue", () => { pitch = Math.max(pitch - 3, -10); });
+  btn("⬅ VENSTRE", "blue", () => { roll = Math.max(roll - 10, -30); });
+  btn("HØYRE ➡", "blue", () => { roll = Math.min(roll + 10, 30); });
+  hint();
+}
+function hint() {
+  if (scene !== "cockpit") return;
+  const engs = (sw.eng1 ? 1 : 0) + (sw.eng2 ? 1 : 0);
+  if (flying && alt > 3000) msg.textContent = "🎉 Du flyr! Godt jobbet, kaptein!";
+  else if (flying) msg.textContent = "Vi letter! Ta inn hjulene (HJUL OPPE).";
+  else if (!sw.batt) msg.textContent = "Kaptein! Start med å slå på BATTERI.";
+  else if (!(sw.fuel1 || sw.fuel2)) msg.textContent = "Slå på DRIVSTOFF PUMPE.";
+  else if (engs < 2) msg.textContent = "Start MOTOR 1 og MOTOR 2.";
+  else if (!sw.belt) msg.textContent = "Slå på SETEBELTE skiltet for passasjerene.";
+  else if (sw.brake) msg.textContent = "Slå av PARKERINGSBREMS.";
+  else if (speed < 140) msg.textContent = "Dra GASS helt opp!";
+  else msg.textContent = "Trykk TREKK OPP!";
+}
+setInterval(hint, 500);
+
+function drawCockpit() {
+  const engs = (sw.eng1 ? 1 : 0) + (sw.eng2 ? 1 : 0);
+  const power = engs / 2 * thr.value / 100;
+  if (!sw.brake) speed += power * 0.9 - speed * 0.004; else speed = Math.max(0, speed - 1);
+  if (speed < 0) speed = 0;
+  if (flying) { alt = Math.max(0, alt + pitch * speed * 0.02); if (alt === 0 && pitch < 0) pitch = 0; }
+  roll *= 0.98;
+  runwayX = (runwayX + speed * 0.15) % 80;
+
+  // utsikt
+  ctx.save(); ctx.translate(W/2, 230); ctx.rotate(-roll * Math.PI / 180);
+  const horizon = 40 + pitch * 5;
+  ctx.fillStyle = "#87ceeb"; ctx.fillRect(-W, -H, W * 2, H + horizon);
+  ctx.fillStyle = alt > 100 ? "#5a9c3e" : "#6abf4b"; ctx.fillRect(-W, horizon, W * 2, H);
+  if (alt < 400) {
+    const sc = 1 - alt / 400;
+    ctx.fillStyle = "#444"; ctx.beginPath(); ctx.moveTo(-30 * sc, horizon); ctx.lineTo(30 * sc, horizon); ctx.lineTo(320 * sc, horizon + 300); ctx.lineTo(-320 * sc, horizon + 300); ctx.fill();
+    ctx.fillStyle = "#fff";
+    for (let i = 0; i < 6; i++) { const d = ((i * 80 + runwayX) / 480); const y = horizon + d * d * 300; const w = 3 + d * 10; ctx.fillRect(-w/2, y, w, 6 + d * 30); }
+  }
+  for (let i = 0; i < 5; i++) cloud(((((i * 300 - t * (1 + speed / 100)) % 1500) + 1500) % 1500) - 750, horizon - 90 - i * 22 + Math.min(alt * 0.03, 200), 0.7 + (i % 2) * 0.3);
+  ctx.restore();
+
+  // cockpit-ramme
+  ctx.fillStyle = "#2b2f36";
+  ctx.fillRect(0, 380, W, 160); ctx.fillRect(0, 0, W, 30); ctx.fillRect(0, 0, 40, 380); ctx.fillRect(W - 40, 0, 40, 380);
+  ctx.fillRect(W/2 - 10, 0, 20, 380);
+  // instrumenter
+  const inst = [[`FART`, Math.round(speed) + " kn"], [`HØYDE`, Math.round(alt) + " ft"], ["MOTOR", engs + "/2"], ["GASS", thr.value + "%"]];
+  inst.forEach(([a, b], i) => {
+    const x = 120 + i * 240;
+    ctx.fillStyle = "#000"; ctx.beginPath(); ctx.arc(x, 460, 58, 0, 7); ctx.fill(); ctx.strokeStyle = "#666"; ctx.lineWidth = 5; ctx.stroke();
+    ctx.fillStyle = "#3dff6a"; ctx.font = "bold 16px monospace"; ctx.textAlign = "center"; ctx.fillText(a, x, 445); ctx.font = "bold 20px monospace"; ctx.fillText(b, x, 475);
+  });
+  // lamper i taket
+  ["nav", "strobe", "land", "belt"].forEach((k, i) => { ctx.fillStyle = sw[k] ? (k === "strobe" && t % 30 < 15 ? "#fff" : "#3dff6a") : "#5a1a1a"; ctx.beginPath(); ctx.arc(330 + i * 100, 15, 8, 0, 7); ctx.fill(); });
+
+  document.getElementById("gSpd").textContent = "FART " + Math.round(speed) + " kn";
+  document.getElementById("gAlt").textContent = "HØYDE " + Math.round(alt) + " ft";
+  document.getElementById("gEng").textContent = engs ? "MOTOR " + engs + "/2 PÅ" : "MOTOR AV";
+  if (engs && t % 6 === 0 && thr.value > 0) beep(80 + thr.value, 0.1, 0.015);
+}
+
+goOutside();
+draw();
+</script>
+</body>
+</html>
