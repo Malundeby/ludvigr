@@ -54,8 +54,8 @@
   </div>
   <div id="fb"></div>
   <div class="row">
-    <button class="b green" id="yes">✔ Slipp inn</button>
-    <button class="b red" id="no">✖ Ikke slipp inn</button>
+    <button class="b green" id="yes">✔ Slipp inn (Y)</button>
+    <button class="b red" id="no">✖ Ikke slipp inn (N)</button>
   </div>
 </div>
 <div id="pad">
@@ -65,7 +65,7 @@
 <button class="b red" id="closeBtn" style="display:none;position:fixed;top:56px;right:10px;z-index:12;font-size:16px;padding:10px 16px">STENG BOARDING (B)</button>
 <div id="hud" style="display:none;position:fixed;top:56px;left:50%;transform:translateX(-50%);background:#000c;color:#3dff6a;font-family:monospace;font-size:18px;padding:8px 16px;border-radius:10px;z-index:10"></div>
 <div id="fpad" style="display:none;position:fixed;right:10px;top:100px;flex-direction:column;gap:8px;z-index:10">
-  <button class="b green" data-k="gp" style="font-size:15px;padding:8px 14px">GASS + (W)</button><button class="b" data-k="gm" style="font-size:15px;padding:8px 14px">GASS − (S)</button><button class="b" id="camBtn" style="font-size:15px;padding:8px 14px">KAMERA (C)</button>
+  <button class="b green" data-k="gp" style="font-size:15px;padding:8px 14px">GASS + (W)</button><button class="b" data-k="gm" style="font-size:15px;padding:8px 14px">GASS − (S)</button><button class="b" id="guideBtn" style="font-size:15px;padding:8px 14px">PIL: AV (G)</button><button class="b" id="camBtn" style="font-size:15px;padding:8px 14px">KAMERA (C)</button>
 </div>
 <canvas id="map" width="220" height="220" style="display:none;position:fixed;right:10px;bottom:10px;border:3px solid #fff;border-radius:12px;z-index:10;box-shadow:0 4px 14px #0007"></canvas>
 <div id="help">Gå: piltaster / WASD · Kamera: dra med musa · Zoom: musehjul</div>
@@ -266,7 +266,7 @@ controls.target.copy(player.position).add(new THREE.Vector3(0, 1.5, 0));
 
 // ---------- Styring ----------
 const keys = {};
-addEventListener("keydown", e => { const kk = e.key.toLowerCase(); if (kk === "b") closeBoarding(); if (kk === "c" && cockpit.visible) (inCockpit ? camToOutside() : camToCockpit()); keys[kk] = true; if (e.key.toLowerCase() === "e" && actBtn.parentElement.style.display === "block") actBtn.click(); });
+addEventListener("keydown", e => { const kk = e.key.toLowerCase(); if (check.style.display === "block" && (kk === "y" || kk === "n")) decide(kk === "y"); if (kk === "g" && cockpit.visible) toggleGuide(); if (kk === "b") closeBoarding(); if (kk === "c" && cockpit.visible) (inCockpit ? camToOutside() : camToCockpit()); keys[kk] = true; if (e.key.toLowerCase() === "e" && actBtn.parentElement.style.display === "block") actBtn.click(); });
 addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
 document.querySelectorAll("#pad button, #fpad [data-k]").forEach(b => {
   const k = b.dataset.k;
@@ -371,7 +371,7 @@ function startBoarding() {
   phase = "boarding"; player.position.set(0, 0, -7.4); player.rotation.y = 0;
   myPlane.userData.door.material.color.set(0x222222);
   // kamera bak deg, så du ser passasjerene i ansiktet
-  controls.target.set(0, 1.5, -7.4); camera.position.set(0, 6, -17);
+  controls.target.set(0, 1.7, -5.2); camera.position.set(-2.5, 3.4, -9.4);
   say("Boarding er åpen! Sjekk pass og boardingkort. Steng boarding med B.");
   closeBtn.style.display = "block";
   makePassengers(); nextPassenger();
@@ -502,7 +502,31 @@ const fl = { thr: 0, spd: 0, h: 0, p: 0, r: 0, air: false };
 let wonMsg = false;
 // Rullebaner
 const RUNWAYS = [{ name: "HJEM", x1: -200, x2: 200, z: -100, w: 30 }, { name: "LONDON", x1: 1000, x2: 1450, z: -500, w: 34 }];
-const LONDON = RUNWAYS[1];
+const LONDON = RUNWAYS[1], HOME = RUNWAYS[0];
+let guideTo = LONDON, guideOn = false;
+const guide = new THREE.Group();
+(function () {
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffdd00 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 6, 10), mat); shaft.rotation.z = -Math.PI / 2; shaft.position.x = -2; guide.add(shaft);
+  const head = new THREE.Mesh(new THREE.ConeGeometry(1.4, 3, 12), mat); head.rotation.z = -Math.PI / 2; head.position.x = 2.5; guide.add(head);
+  guide.visible = false; scene.add(guide);
+})();
+function toggleGuide() {
+  guideOn = !guideOn; guide.visible = guideOn;
+  document.getElementById("guideBtn").textContent = "PIL: " + (guideOn ? "PÅ" : "AV") + " (G)";
+  say(guideOn ? "Den gule pila viser veien til " + guideTo.name + "! Følg den." : "Pila er slått av.");
+}
+function guideTarget(P) {   // først innflygingspunkt, så rullebanen
+  const r = guideTo, ax = r.x1 - 300;
+  return P.x < ax + 20 ? new THREE.Vector3(ax, 60, r.z) : new THREE.Vector3(r.x1 + 60, 4, r.z);
+}
+function updateGuide() {
+  if (!guideOn) return;
+  const P = myPlane.position, fwdv = new THREE.Vector3(Math.cos(fl.h), 0, -Math.sin(fl.h));
+  guide.position.copy(P).addScaledVector(fwdv, 30).add(new THREE.Vector3(0, 1.5, 0));
+  const t = guideTarget(P), d = t.clone().sub(guide.position);
+  guide.rotation.set(0, Math.atan2(-d.z, d.x), Math.atan2(d.y, Math.hypot(d.x, d.z)) * 0.5, "YZX");
+}
 const onRunway = (x, z) => RUNWAYS.find(r => x > r.x1 - 5 && x < r.x2 + 5 && Math.abs(z - r.z) < r.w / 2 + 6);
 const mountains = [];
 let flying = true;
@@ -529,7 +553,8 @@ function flyStep(dt) {
       if (fl.spd < 0.5 && phase === "fly") {
         const rw = onRunway(myPlane.position.x, myPlane.position.z);
         phase = "landed";
-        say(rw === LONDON ? "🎉 Du landet i LONDON! Fantastisk, kaptein!" : "🎉 Fin landing på " + (rw ? rw.name + "-flyplassen!" : "bakken!"));
+        if (rw === LONDON) guideTo = HOME; else if (rw === HOME) guideTo = LONDON;
+        say(rw === LONDON ? "🎉 Du landet i LONDON! Fantastisk, kaptein! Pila viser nå veien hjem." : "🎉 Fin landing på " + (rw ? rw.name + "-flyplassen!" : "bakken!"));
         showAct("Fly igjen ✈", () => { phase = "fly"; fl.landed = false; say("Gi GASS (W) og trekk opp (↑) for å ta av igjen."); });
       }
     } else if (fl.spd > 45) say("Fart nok! Trykk ↑ NÅ for å ta av!");
@@ -572,12 +597,12 @@ function flyStep(dt) {
   }
   myPlane.rotation.set(fl.r, fl.h, fl.p);
   const alt = Math.max(0, P.y - 4);
-  const tx = P.x < LONDON.x1 - 300 ? LONDON.x1 - 300 : LONDON.x1 + 100, lx = tx - P.x, lz = LONDON.z - P.z;
+  const gt = guideTarget(P), lx = gt.x - P.x, lz = gt.z - P.z;
   const rel = Math.atan2(-lz, lx) - fl.h;
   hud.innerHTML = `FART <b>${Math.round(fl.spd * 1.94)}</b> kn &nbsp; HØYDE <b>${Math.round(alt * 3.28)}</b> ft &nbsp; GASS <b>${Math.round(fl.thr * 100)}%</b>` +
-    `<br>LONDON <b>${(Math.hypot(LONDON.x1 - P.x, LONDON.z - P.z) / 1000).toFixed(1)} km</b> <span style="display:inline-block;transform:rotate(${-Math.PI / 2 - rel}rad)">➜</span>`;
+    `<br>${guideTo.name} <b>${(Math.hypot(guideTo.x1 - P.x, guideTo.z - P.z) / 1000).toFixed(1)} km</b> <span style="display:inline-block;transform:rotate(${-Math.PI / 2 - rel}rad)">➜</span>`;
   if (alt > 30 && !wonMsg) { wonMsg = true; say("🎉 Du flyr! Fly til LONDON (se kartet) og land på rullebanen. Lav fart og slak nedstigning!"); }
-  drawMap();
+  drawMap(); updateGuide();
 }
 
 // Kart
@@ -712,14 +737,21 @@ function loop() {
 
   // kamera følger
   if (!inCockpit) {
-    const tp = followTarget.position.clone().add(new THREE.Vector3(0, followTarget === player ? 1.5 : 0, 0));
+    const tp = phase === "boarding" ? new THREE.Vector3(0, 1.7, -5.2) : followTarget.position.clone().add(new THREE.Vector3(0, followTarget === player ? 1.5 : 0, 0));
     const delta = tp.clone().sub(controls.target);
     controls.target.add(delta); camera.position.add(delta);
     controls.update();
+    if (player.visible && Math.abs(player.position.x) < 30 && player.position.z < 10 && player.position.z > -10.3) {
+      camera.position.x = Math.max(-29.2, Math.min(29.2, camera.position.x));
+      camera.position.z = Math.max(-9.4, Math.min(9.4, camera.position.z));
+      camera.position.y = Math.max(1, Math.min(9, camera.position.y));
+      camera.lookAt(controls.target);
+    }
   }
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
+document.getElementById("guideBtn").onclick = () => toggleGuide();
 document.getElementById("camBtn").onclick = () => inCockpit ? camToOutside() : camToCockpit();
 loop();
 </script>
