@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ludvigs sider</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; padding: 48px 20px;
+    background: radial-gradient(circle at 50% 20%, #2b3a8c, #121736 70%);
+    font-family: "Trebuchet MS", "Comic Sans MS", system-ui, sans-serif; color: #fff;
+  }
+  h1 { text-align: center; font-size: clamp(34px, 8vw, 64px);
+       text-shadow: 0 4px 0 #e0457b, 0 8px 18px rgba(0,0,0,.4); }
+  p.sub { text-align: center; margin: 10px 0 40px; font-size: 20px; opacity: .85; }
+  .grid { display: grid; gap: 22px; max-width: 900px; margin: 0 auto;
+          grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .card {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    padding: 28px 18px; border-radius: 26px; text-decoration: none; color: #222;
+    font-size: 24px; font-weight: bold; box-shadow: 0 8px 0 rgba(0,0,0,.25);
+    transition: transform .15s;
+  }
+  a.card:hover { transform: translateY(-6px) rotate(-1deg); }
+  .card .icon { font-size: 64px; line-height: 1; }
+  .card small { font-size: 15px; font-weight: normal; opacity: .75; }
+  .soon { opacity: .55; }
+</style>
+</head>
+<body>
+<h1>Ludvigs sider</h1>
+<p class="sub">Velg hva du vil gjøre!</p>
+<div class="grid">
+  <a class="card" href="/lykkehjul/" style="background:#ffcf2e">
+    <span class="icon">🎡</span>Lykkehjul<small>Snurr og se hvilket tall det blir</small>
+  </a>
+  <div class="card soon" style="background:#7ee081">
+    <span class="icon">❓</span>Kommer snart<small>Neste side</small>
+  </div>
+  <div class="card soon" style="background:#8fd3ff">
+    <span class="icon">❓</span>Kommer snart<small>Neste side</small>
+  </div>
+</div>
+</body>
+</html>
