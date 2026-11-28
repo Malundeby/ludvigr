@@ -302,3 +302,12 @@ Ludvig valgte 1, 3, 4, 10, 12, 17 og 18. Alle penger går til lommeboka, og skå
 - Ro om kapp: du ror mot bestemor. Båtene har kjølvann, ekstra fart vises med flammer, og det sies fra når ledelsen skifter.
 - Fang hønene: en rask hane som galer, og som gir 3 kr ekstra når du fanger den.
 - De fem eldste spillene (fiske, ved, eplejakt, kjerre, billettluka) er bare endret med raskere tegning.
+
+## Avklart 28. november 2026: egen bakgrunnsmusikk i hvert spill (ikke bygget ennå)
+
+- Musikken lages i nettleseren (Web Audio) som parkmusikken, uten lydfiler.
+- Når et spill starter, stopper parkmusikken og spillets egen melodi begynner. Går man ut, kommer parkmusikken tilbake.
+- Spillmusikken er litt lavere enn parkmusikken. Den spiller videre som vanlig mens regnestykkene står på skjermen.
+- Mens noe leses opp, spiller musikken lavere, så stemmen høres.
+- ♪ knappen slår all musikk av og på som før.
+- Stiler: Fiske rolig vals med dråper, Hogg ved tung marsj, Eplejakten lekende og spent, Hest og kjerre galopp med hovslag, Billettluka og kioskene glad handlemusikk, Sorter brevene travel og hoppende, Lag en stol rolig snekkermelodi med små bank, Finn lekene spilledåse, Bygg en hytte fjellmusikk med bordun, Mat endene myk med fuglekvitter, Ro om kapp rask puls som går fortere når man ror fort, Fang hønene polka.
