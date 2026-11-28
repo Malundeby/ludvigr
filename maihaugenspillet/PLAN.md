@@ -246,3 +246,23 @@ Slik ble det bygget:
 - Lett modus slås på for iOS 12 og eldre, med ?lett i adressen, eller av seg selv hvis spillet går under 24 bilder per sekund to ganger på rad (3 sekunder hver gang). Valget huskes på enheten. ?lett=0 slår det av og glemmer det.
 - Kartet, de besøkende og de andre spillerne har egne lag, så kartet ikke tegnes på nytt når noe flytter seg. Prikken i minikartet flyttes bare når den flytter seg synlig.
 - Telleren (?fps) står nederst på midten og viser LETT når lett modus er på.
+
+## Avklart 28. november 2026: mindre status, gå via det store kartet, symboler (ikke bygget ennå)
+
+1) Mindre statusfelt (alle skjermer, både mobil og iPad)
+- Øverst til venstre står bare én tynn stripe som alltid synes: lommeboka («🪙 20») og tre små målere for brød, vann og do ved siden av hverandre.
+- BYTT (spilleren) og parkkassa skjules. Et trykk på stripa åpner hele statusen som i dag, og et nytt trykk lukker den.
+- Det som blinker eller varsler (tom mat, drikke, må på do) skal fortsatt synes selv om statusen er lukket.
+
+2) Gå via det store kartet
+- Enkelttrykk på det store kartet lukker det.
+- Dobbelttrykk på et sted lukker kartet, og gutten går selv dit uten at man styrer, også til et annet kart. Man ser ham gå hele veien, også over kartkanten.
+- Han går ganske fort, omtrent dobbelt så fort som vanlig, og finner vei rundt hus, gjerder og vann.
+- En blinkende ring viser målet. Piltaster, styringsringen eller dra stopper turen.
+- Trykker man på et sted han ikke kan stå (et hus eller vann), går han til nærmeste ledige plass.
+
+3) Symboler i stedet for tekst på det store kartet
+- Tekstene ved symbolene (UTEDO, KIOSK, spillnavn) fjernes. Bare symbolene står igjen.
+- «DU ER HER» og navnene på seksjonene (Byen, Setrene osv.) blir stående.
+- Under kartet står en rad med knapper: 🎮 Spill, 🏪 Kiosk, 🚽 Utedo, 👥 Spillere, 🔨 Bygget.
+- Trykk på en knapp, så blir de symbolene større og blinker, og de andre blir svakere. Nytt trykk slår det av.
