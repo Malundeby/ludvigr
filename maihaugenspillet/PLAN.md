@@ -317,3 +317,4 @@ Ludvig valgte 1, 3, 4, 10, 12, 17 og 18. Alle penger går til lommeboka, og skå
 
 - På små skjermer er tittel, knapper, statusstripe, skiltet med stedet, SPILL-knappen og hammeren mindre, så kartet synes.
 - På mobil på høykant står tittelen under knappene til høyre, så den ikke dekker kartknappen og musikkknappen.
+- Safari på iPhone og iPad lot siden zoomes med to fingre, så knappene havnet utenfor skjermen. Zoom med to fingre stoppes nå, dobbelttrykk på knapper zoomer ikke, og hvis siden likevel er zoomet, settes den tilbake.

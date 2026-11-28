@@ -12,6 +12,22 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#121736">
 <script>
+// Safari på iPhone og iPad lar deg zoome selv om siden ber om å slippe. Da havner knappene utenfor skjermen.
+// Stopp zoom med to fingre (dobbelttrykk stoppes med touch-action i CSS), og nullstill zoomen hvis den likevel har skjedd.
+(function () {
+  const stop = e => e.preventDefault();
+  document.addEventListener('gesturestart', stop, { passive: false });
+  document.addEventListener('gesturechange', stop, { passive: false });
+  document.addEventListener('touchmove', e => { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  const meta = document.querySelector('meta[name=viewport]'), base = meta.content;
+  function unzoom() {
+    const vv = window.visualViewport;
+    if (vv && vv.scale > 1.02) { meta.content = base + ', minimum-scale=1'; setTimeout(() => { meta.content = base; }, 300); }
+  }
+  if (window.visualViewport) visualViewport.addEventListener('resize', unzoom);
+  addEventListener('orientationchange', () => setTimeout(unzoom, 300));
+  addEventListener('pageshow', unzoom);
+})();
 // Eldre iPad (iOS 12) har ikke pointer-hendelser. Lag dem av berøringshendelser.
 (function () {
   if (window.PointerEvent) return;
@@ -41,6 +57,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; overflow: hidden; background: #121736; overscroll-behavior: none; }
   body { font-family: "Trebuchet MS", system-ui, sans-serif; color: #121736; user-select: none; -webkit-user-select: none; touch-action: none; }
+  button, a { touch-action: manipulation; }
   #view { position: fixed; top:0;right:0;bottom:0;left:0; overflow: hidden; background: #6fae47; }
   #world { position: absolute; left: 0; top: 0; width: 1600px; height: 1100px; transform-origin: 0 0; will-change: transform; }
   #map { position: absolute; left: 0; top: 0; width: 1600px; height: 1100px; display: block; pointer-events: none; will-change: transform; }
