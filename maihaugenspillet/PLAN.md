@@ -133,13 +133,20 @@ Status: avklart 28. november 2026, ikke bygget. Ikke start før eieren sier at d
   - Flere hus i byggeområdet gir flere besøkende i billettluka.
 - Hus blokkerer gutten (kollisjon). Vei er bare bakke.
 
+## To slags penger
+
+- **Lommebok (private penger):** hver spiller har sin egen. Tjenes i minispillene og ved å jobbe i kiosken. Brukes til mat, drikke og utedo.
+- **Parkkassa (parkens penger):** felles for alle spillere, som byggeområdet. Billettsalg går hit. Bygging betales herfra, og ved riving går halvparten tilbake hit.
+- Vises som to tydelig forskjellige beløp (lommebok med gul mynt, parkkasse med eget symbol).
+- Uavklart: om man skal kunne gi fra lommeboka til parkkassa (eller omvendt).
+
 ## Billettluka
 
 - Står ved Besøkssenteret der man starter (Byen).
 - En kø av besøkende. Hver sier hva de vil ha, for eksempel «2 voksne og 1 barn».
 - Man regner ut prisen, tar imot pengene og gir vekslepenger (samme matte-nivåer som kiosken).
 - Priser: **voksen 20 kr, barn 10 kr, honnør 15 kr**. Barn under 3 år er gratis (lurespørsmål innimellom).
-- **Man får hele billettprisen selv.**
+- **Hele billettprisen går til parkkassa** (ikke til lommeboka).
 - **Tidspress:** utålmodige besøkende går hvis køen blir lang eller man bruker for lang tid.
 - **Besøkende vises på kartet:** noen av dem man slipper inn, går rundt på Maihaugen etterpå.
 - Flere hus i byggeområdet gir flere besøkende i køen.

@@ -24,8 +24,13 @@
     },
     async buy(it) {
       const a = this.api, [em, name, price, eff] = it;
-      if (a.coins() < price) { a.sfx('bad'); this.msg = { txt: 'DU HAR IKKE NOK PENGER', t: 1.8 }; a.say(`Du har ikke nok penger. ${name.toLowerCase()} koster ${price} kroner, og du har ${a.coins()}.`); return; }
       this.busy = true;
+      if (a.coins() < price) {
+        a.sfx('bad');
+        await a.dialog(`<div class="row2 sayrow"><h3>DU HAR IKKE NOK PENGER</h3></div><p>${em} ${name} KOSTER ${price} KR.<br>DU HAR ${a.coins()} KR.</p><p>TJEN PENGER I SPILLENE, ELLER JOBB I KIOSKEN!</p>`, [['OK', 1]],
+          { sayText: `Du har ikke nok penger. ${name.toLowerCase()} koster ${price} kroner, og du har ${a.coins()}. Tjen penger i spillene, eller jobb i kiosken.` });
+        this.busy = false; return;
+      }
       const paid = await this.payPanel(em, name, price);
       if (paid == null) { this.busy = false; return; }
       if (paid > price) {

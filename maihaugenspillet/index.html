@@ -50,6 +50,22 @@
   #mini s.g.done { background: #3e9a41; }
   #mini i { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: #e0457b; border: 2px solid #fff; z-index: 2; animation: blink 1s ease-in-out infinite; }
   @keyframes blink { 50% { transform: scale(1.35); } }
+  #mini { cursor: pointer; }
+  #bigmap { position: fixed; inset: 0; z-index: 25; background: rgba(18,23,54,.92); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; }
+  #bigmap h2 { color: #ffcf2e; font-size: 30px; font-weight: 900; }
+  #bmGrid { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #bmGrid > div { position: relative; background-size: 100% 100%; border-radius: 10px; overflow: hidden; border: 3px solid rgba(255,255,255,.3); }
+  #bmGrid > div.on { border-color: #ffcf2e; }
+  #bmGrid .lbl { position: absolute; left: 8px; top: 6px; background: #121736; color: #ffcf2e; font-weight: 900; font-size: 16px; padding: 2px 10px; border-radius: 999px; }
+  .bm { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: 1; }
+  .bm b { font-size: 24px; line-height: 1; filter: drop-shadow(0 2px 0 rgba(0,0,0,.4)); }
+  .bm span { font-size: 11px; font-weight: 900; background: rgba(255,255,255,.9); color: #121736; border-radius: 6px; padding: 0 5px; margin-top: 1px; white-space: nowrap; }
+  .bm.soon b { font-size: 13px; width: 20px; height: 20px; border-radius: 50%; background: #fff; color: #121736; display: flex; align-items: center; justify-content: center; opacity: .8; }
+  .bm.me { z-index: 3; }
+  .bm.me b { width: 30px; height: 30px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 4px #e0457b; animation: blink 1s infinite; }
+  .bm.me span { background: #e0457b; color: #fff; font-size: 14px; }
+  .bm.ot b { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; color: #fff; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  #bmLegend { display: flex; gap: 18px; color: #fff; font-weight: bold; font-size: 18px; flex-wrap: wrap; justify-content: center; }
   #count { position: fixed; right: max(14px, env(safe-area-inset-right)); top: 170px; padding: 6px 16px; font-size: 18px; z-index: 5; }
 
   #near { left: 50%; top: 72px; transform: translateX(-50%); display: none; align-items: center; gap: 14px; background: #fff;
@@ -163,6 +179,9 @@
 <div id="stick" class="hud"><div id="knob"></div></div>
 <button id="play" class="hud" type="button">SPILL!</button>
 <div id="fade"></div>
+<div id="bigmap"><h2>KART OVER MAIHAUGEN</h2><div id="bmGrid"></div>
+  <div id="bmLegend"><span>🎮 SPILL</span><span>🏪 KIOSK</span><span>🚽 UTEDO</span><span>⭐ STJERNER</span></div>
+  <button class="big" id="bmClose" type="button">LUKK</button></div>
 
 <div id="card" class="modal">
   <div class="box">
@@ -498,7 +517,7 @@
   const footL = $('footL'), footR = $('footR'), armL = $('armL'), armR = $('armR');
   function frame(t) {
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
-    const paused = $('card').style.display === 'flex' || started === false || MG.isOpen();
+    const paused = $('card').style.display === 'flex' || started === false || MG.isOpen() || $('bigmap').style.display === 'flex';
     const [ix, iy] = paused ? [0, 0] : input();
     const mag = Math.hypot(ix, iy);
     if (mag > 0 && !switching) {
@@ -653,6 +672,33 @@
   }
 
   window.MH = { S, get G() { return G; }, get others() { return others; }, buildLabels: () => { buildLabels(); place(); } };
+  // --- stort kart ---
+  const ICON = { fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', kiosk: '🏪' };
+  function openBigMap() {
+    const vw = innerWidth - 24, vh = innerHeight - 150, cw = Math.min(vw / 2 - 6, (vh / 2 - 6) * W / H), ch = cw * H / W;
+    let h = '';
+    for (const k of ['kart1', 'kart2', 'kart3', 'kart4']) {
+      let m = '';
+      const pos = (x, y) => `left:${x / W * 100}%;top:${y / H * 100}%`;
+      for (const s of D[k].stations) {
+        const cx = s.r[0] + s.r[2] / 2, cy = s.r[1] + s.r[3] / 2, gm = GAMES[s.n];
+        if (gm) m += `<div class="bm" style="${pos(cx, cy)}"><b>${gm === 'kiosk' ? '🏪' : '🎮'}</b><span>${gm === 'kiosk' ? 'KIOSK' : s.game.toUpperCase() + ' ' + ICON[gm]}${G.stars[s.n] ? ' ' + '⭐'.repeat(G.stars[s.n]) : ''}</span></div>`;
+        else m += `<div class="bm soon" style="${pos(cx, cy)}"><b>${s.n}</b></div>`;
+      }
+      m += `<div class="bm" style="${pos(UTEDO[k][0] + 25, UTEDO[k][1] + 30)}"><b>🚽</b><span>UTEDO</span></div>`;
+      for (const p in others) if (others[p].map === k) m += `<div class="bm ot" style="${pos(others[p].x, others[p].y)}"><b style="background:${SHIRT[p]}">${p}</b></div>`;
+      if (k === S.map) m += `<div class="bm me" style="${pos(S.x, S.y)}"><b style="background:${SHIRT[P]}"></b><span>DU ER HER</span></div>`;
+      h += `<div class="${k === S.map ? 'on' : ''}" style="width:${cw}px;height:${ch}px;background-image:url(${k}.svg)"><div class="lbl">${MINI[k]}</div>${m}</div>`;
+    }
+    $('bmGrid').innerHTML = h; $('bigmap').style.display = 'flex';
+    say('Her er kartet. Du er der den rosa ringen blinker.');
+  }
+  const closeBigMap = () => { $('bigmap').style.display = 'none'; };
+  $('mini').addEventListener('click', openBigMap);
+  $('mini').addEventListener('pointerdown', e => e.stopPropagation());
+  $('bmClose').addEventListener('click', closeBigMap);
+  $('bigmap').addEventListener('pointerdown', e => e.stopPropagation());
+  $('bigmap').addEventListener('click', e => { if (e.target.id === 'bigmap') closeBigMap(); });
   // --- start: velg spiller ---
   let started = false;
   $('players').innerHTML = PLAYERS.map(p => `<button type="button" data-p="${p}" style="background:${SHIRT[p]}">${p}<small id="pc-${p}"></small></button>`).join('');
