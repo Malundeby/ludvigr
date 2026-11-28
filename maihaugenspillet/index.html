@@ -38,11 +38,15 @@
   #topright { right: max(14px, env(safe-area-inset-right)); top: 14px; display: flex; gap: 10px; align-items: flex-start; }
   #music { width: 60px; height: 60px; border: none; font-size: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
   #music.off { opacity: .55; }
-  #mini { width: 112px; padding: 7px; border-radius: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
-  #mini div { position: relative; height: 34px; border-radius: 6px; background: #9fd17a; font-size: 11px; color: #121736; text-align: center; line-height: 34px; font-weight: bold; }
-  #mini div.on { background: #ffcf2e; }
-  #mini i { position: absolute; width: 9px; height: 9px; margin: -4px 0 0 -4px; border-radius: 50%; background: #e0457b; border: 1px solid #fff; }
-  #count { position: fixed; right: max(14px, env(safe-area-inset-right)); top: 140px; padding: 6px 16px; font-size: 18px; z-index: 5; }
+  #mini { padding: 6px; border-radius: 14px; display: grid; grid-template-columns: 96px 96px; gap: 3px; }
+  #mini div { position: relative; height: 66px; border-radius: 5px; background-size: 100% 100%; background-color: #86c45e; overflow: hidden; opacity: .6; border: 2px solid transparent; }
+  #mini div.on { opacity: 1; border-color: #ffcf2e; box-shadow: 0 0 0 2px #ffcf2e; }
+  #mini div span { position: absolute; left: 2px; bottom: 2px; font-size: 9px; font-weight: 900; color: #121736; background: rgba(255,255,255,.85); border-radius: 4px; padding: 0 3px; line-height: 12px; }
+  #mini s { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #ffcf2e; border: 1.5px solid #121736; }
+  #mini s.done { background: #3e9a41; border-color: #fff; }
+  #mini i { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: #e0457b; border: 2px solid #fff; z-index: 2; animation: blink 1s ease-in-out infinite; }
+  @keyframes blink { 50% { transform: scale(1.35); } }
+  #count { position: fixed; right: max(14px, env(safe-area-inset-right)); top: 170px; padding: 6px 16px; font-size: 18px; z-index: 5; }
 
   #near { left: 50%; top: 72px; transform: translateX(-50%); display: none; align-items: center; gap: 14px; background: #fff;
           border-radius: 22px; padding: 10px 12px 10px 24px; box-shadow: 0 6px 0 #e0457b, 0 10px 30px rgba(0,0,0,.3); }
@@ -143,6 +147,7 @@
 <script>
 (() => {
   const D = window.MAIHAUGEN;
+  const MINI = { kart1: 'BYEN', kart2: 'SETRENE', kart3: 'BYGDA SØR', kart4: 'BYGDA NORD' };
   const W = 1600, H = 1100, R = 15, SPEED = 160;
   const GRID = { kart1: [0, 0], kart2: [1, 0], kart3: [0, 1], kart4: [1, 1] };
   const AT = {}; for (const k in GRID) AT[GRID[k].join(',')] = k;
@@ -203,7 +208,11 @@
     $('title').textContent = m.title.toUpperCase();
     mapImg.src = pre[S.map].src;
     let mini = '';
-    for (const k of ['kart1', 'kart2', 'kart3', 'kart4']) mini += `<div class="${k === S.map ? 'on' : ''}" id="mini-${k}">${D[k].title.split(' ')[0].toUpperCase()}</div>`;
+    for (const k of ['kart1', 'kart2', 'kart3', 'kart4']) {
+      let st = '';
+      for (const s of D[k].stations) st += `<s class="${visited.has(s.n) ? 'done' : ''}" style="left:${(s.r[0] + s.r[2] / 2) / W * 100}%;top:${(s.r[1] + s.r[3] / 2) / H * 100}%"></s>`;
+      mini += `<div class="${k === S.map ? 'on' : ''}" id="mini-${k}" style="background-image:url(${k}.svg)">${st}<span>${MINI[k]}</span></div>`;
+    }
     $('mini').innerHTML = mini;
     $('mini-' + S.map).insertAdjacentHTML('beforeend', '<i id="dot"></i>');
     $('count').textContent = `BESØKT ${visited.size} / 20`;
