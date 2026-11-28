@@ -258,7 +258,7 @@ Slik ble det bygget:
 - Enkelttrykk på det store kartet lukker det.
 - Dobbelttrykk på et sted lukker kartet, og gutten går selv dit uten at man styrer, også til et annet kart. Man ser ham gå hele veien, også over kartkanten.
 - Han går ganske fort, omtrent dobbelt så fort som vanlig, og finner vei rundt hus, gjerder og vann.
-- En blinkende ring viser målet. Piltaster, styringsringen eller dra stopper turen.
+- Ingen ring viser målet (fjernet 28. november etter ønske). Piltaster, styringsringen eller dra stopper turen.
 - Trykker man på et sted han ikke kan stå (et hus eller vann), går han til nærmeste ledige plass.
 
 3) Symboler i stedet for tekst på det store kartet

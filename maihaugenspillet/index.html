@@ -615,11 +615,8 @@
     pts.push([x + tox, y + toy]);
     return pts;
   }
-  function showAutoMark() {
-    const m = $('walkMark');
-    if (auto && auto.map === S.map) { m.style.display = 'block'; m.style.transform = `translate(${auto.x}px,${auto.y}px)`; }
-    else if (!walkT) m.style.display = 'none';
-  }
+  // turer fra det store kartet viser ingen ring på målet
+  function showAutoMark() { if (!walkT) $('walkMark').style.display = 'none'; }
   function startRoute(k, x, y) {
     setWalk(null);
     x = Math.max(R, Math.min(W - R, x)); y = Math.max(R, Math.min(H - R, y));
