@@ -38,6 +38,14 @@
   #pad button:active { background: #000b; }
   #help { position: fixed; right: 10px; bottom: 10px; background: #000a; color: #fff; padding: 8px 12px; border-radius: 10px; font-size: 13px; z-index: 10; }
 </style>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Ludvig R">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#121736">
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');</script>
 </head>
 <body>
 <a href="/" class="home">← Hjem</a>

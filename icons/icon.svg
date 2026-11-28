@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><radialGradient id="g" cx="50%" cy="20%" r="85%"><stop offset="0" stop-color="#2b3a8c"/><stop offset="1" stop-color="#121736"/></radialGradient></defs>
+<rect width="512" height="512" fill="url(#g)"/>
+<g font-family="DejaVu Sans" font-weight="bold" font-size="82" text-anchor="middle">
+<text x="256" y="152" fill="#e0457b">Ludvig R</text>
+<text x="256" y="142" fill="#ffcf2e">Ludvig R</text></g>
+<path d="M240,265 Q270,215 318,212" stroke="#fff" stroke-opacity=".45" stroke-width="6" stroke-dasharray="14 11" fill="none" stroke-linecap="round" />
+<g transform="translate(150,330)"><circle r="112" fill="#fff"/><path d="M0,0 L0,-100 A100,100 0 0 1 50,-86.6 Z" fill="#ffcf2e" transform="rotate(0)"/><path d="M0,0 L0,-100 A100,100 0 0 1 50,-86.6 Z" fill="#e0457b" transform="rotate(30)"/><path d="M0,0 L0,-100 A100,100 0 0 1 50,-86.6 Z" fill="#8fd3ff" transform="rotate(60)"/><path d="M0,0 L0,-100 A100,100 0 0 1 50,-86.6 Z" fill="#7ee081" transform="rotate(90)"/><path d="M0,0 L0,-100 A100,100 0 0 1 50,-86.6 Z" fill="#ff8a3d" transform="rotate(120)"/><path d="M0,0 L0,-100 A100,100 0 0 1 50,-86.6 Z" fill="#b28dff" transform="rotate(150)"/><path d="M0,0 L0,-100 A100,100 0 0 1 50,-86.6 Z" fill="#ffcf2e" transform="rotate(180)"/><path d="M0,0 L0,-100 A100,100 0 0 1 50,-86.6 Z" fill="#e0457b" transform="rotate(210)"/><path d="M0,0 L0,-100 A100,100 0 0 1 50,-86.6 Z" fill="#8fd3ff" transform="rotate(240)"/><path d="M0,0 L0,-100 A100,100 0 0 1 50,-86.6 Z" fill="#7ee081" transform="rotate(270)"/><path d="M0,0 L0,-100 A100,100 0 0 1 50,-86.6 Z" fill="#ff8a3d" transform="rotate(300)"/><path d="M0,0 L0,-100 A100,100 0 0 1 50,-86.6 Z" fill="#b28dff" transform="rotate(330)"/><circle r="20" fill="#121736"/><circle r="9" fill="#fff"/></g>
+<path d="M134,210 L166,210 L150,238 Z" fill="#fff" stroke="#121736" stroke-width="4" stroke-linejoin="round"/>
+<g transform="translate(372,350) rotate(-12)">
+<rect x="-78" y="-70" width="156" height="156" rx="30" fill="#b3122f" opacity=".5"/>
+<rect x="-78" y="-78" width="156" height="156" rx="30" fill="#fff"/>
+<g fill="#121736"><circle cx="-40" cy="-40" r="15"/><circle cx="40" cy="-40" r="15"/><circle r="15"/><circle cx="-40" cy="40" r="15"/><circle cx="40" cy="40" r="15"/></g></g>
+<g transform="translate(355,215) rotate(70) scale(.72)"><path fill="#fff" d="M0,-60 C8,-60 11,-48 11,-36 L11,-8 L62,18 L62,30 L11,16 L11,40 L26,52 L26,60 L0,54 L-26,60 L-26,52 L-11,40 L-11,16 L-62,30 L-62,18 L-11,-8 L-11,-36 C-11,-48 -8,-60 0,-60 Z"/></g>
+</svg>
