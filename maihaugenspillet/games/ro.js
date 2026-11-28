@@ -6,10 +6,10 @@
     title: 'Ro om kapp',
     init(api) {
       this.t = 0; this.state = 'intro'; this.me = 0; this.cpu = 0; this.v = 0; this.last = 0; this.boost = 0; this.misses = 0; this.correct = 0;
-      this.nextBuoy = 0; this.oar = [0, 0]; this.wob = 0; this.splashes = []; this.flash = null; this.count = 0;
+      this.nextBuoy = 0; this.oar = [0, 0]; this.wob = 0; this.splashes = []; this.flash = null; this.count = 0; this.lead = 0; this.leadT = 0;
       this.cpuV = 150 + api.math() * 6;
-      api.dialog('<div class="row2 sayrow"><h3>RO OM KAPP 🚣</h3></div><p>TRYKK PÅ VENSTRE OG HØYRE ÅRE OM HVERANDRE.<br>VED HVER BØYE KOMMER ET STYKKE.<br>RIKTIG SVAR GIR EKSTRA FART!</p>',
-        [['KLAR!', 1]], { sayText: 'Ro om kapp. Trykk på venstre og høyre åre om hverandre. Ved hver bøye kommer et stykke, og riktig svar gir ekstra fart!' })
+      api.dialog('<div class="row2 sayrow"><h3>RO OM KAPP 🚣</h3></div><p>RO OM KAPP MOT BESTEMOR!<br>TRYKK PÅ VENSTRE OG HØYRE ÅRE OM HVERANDRE.<br>VED HVER BØYE KOMMER ET STYKKE.<br>RIKTIG SVAR GIR EKSTRA FART!</p>',
+        [['KLAR!', 1]], { sayText: 'Ro om kapp mot bestemor. Trykk på venstre og høyre åre om hverandre. Ved hver bøye kommer et stykke, og riktig svar gir ekstra fart!' })
         .then(() => { this.state = 'count'; this.count = 3; this.api.say('Klar, ferdig, gå!'); });
     },
     stroke(side) {
@@ -40,6 +40,9 @@
       if (this.boost > 0) { this.boost -= dt; this.v = Math.max(this.v, 360); }
       this.v = Math.min(480, this.v); this.v -= this.v * 1.15 * dt;
       this.me += this.v * dt; this.cpu += this.cpuV * dt * (1 + Math.sin(this.t * 0.7) * 0.08);
+      // kommentar når ledelsen skifter
+      const ld = this.me > this.cpu + 40 ? 1 : this.me < this.cpu - 40 ? -1 : this.lead; this.leadT -= dt;
+      if (ld !== this.lead && this.leadT <= 0) { this.lead = ld; this.leadT = 3; this.api.say(ld > 0 ? 'Du er foran!' : 'Bestemor er foran! Ro fortere!'); }
       if (this.nextBuoy < BUOYS.length && this.me >= BUOYS[this.nextBuoy]) return this.buoy();
       if (this.me >= GOAL || this.cpu >= GOAL) this.end(this.me >= GOAL && this.me - GOAL >= this.cpu - GOAL);
     },
@@ -47,7 +50,7 @@
       this.state = 'done';
       const coins = (win ? 15 : 5) + this.correct * 2;
       if (win) this.api.sfx('win');
-      this.api.finish({ stars: win ? MG.starsFor(this.misses) : 1, coins, text: (win ? 'DU VANT! 🏆' : 'DEN ANDRE BÅTEN VANT, MEN DU KOM I MÅL!') + `<br>DU TJENTE ${coins} KR.` });
+      this.api.finish({ stars: win ? MG.starsFor(this.misses) : 1, coins, text: (win ? 'DU VANT OVER BESTEMOR! 🏆' : 'BESTEMOR VANT, MEN DU KOM I MÅL!') + `<br>DU TJENTE ${coins} KR.` });
     },
     boat(g, x, y, col, who, oars) {
       const D = this.api.D;
@@ -59,7 +62,7 @@
         const a = (oars ? oars[s] : (Math.sin(this.t * 6 + s) + 1) * 0.15) * 2;
         g.save(); g.translate(0, -12); g.rotate((s ? 1 : -1) * (0.9 - a)); g.fillStyle = '#7a5a34'; g.fillRect(-4, 0, 8, 110); D.rr(-12, 90, 24, 40, 8, '#a0703f'); g.restore();
       }
-      if (who) D.boy(0, -24, Math.PI / 2, 0.8, this.api.shirt, this.t * 8); else D.circ(0, -30, 22, '#f2c29b', '#121736', 3);
+      if (who) D.boy(0, -24, Math.PI / 2, 0.8, this.api.shirt, this.t * 8); else { D.circ(0, -30, 22, '#f2c29b', '#121736', 3); D.circ(-6, -50, 14, '#e8e8e8', '#121736', 2); D.circ(-6, -30, 3, '#121736'); D.circ(8, -30, 3, '#121736'); }
       g.restore();
     },
     draw(g) {
@@ -77,7 +80,15 @@
       MG.emo(g, '🏁', sx(GOAL) + 20, 250, 50);
       // bøyer
       BUOYS.forEach((b, i) => { const x = sx(b); if (x > -50 && x < 1250) { D.circ(x, LANE_ME + 70, 22, i < this.nextBuoy ? '#7ee081' : '#ff8a1e', '#121736', 3); D.text(String(i + 1), x, LANE_ME + 71, 20, '#121736'); } });
+      // kjølvann bak båtene
+      for (const [p, lane, v] of [[this.me, LANE_ME, this.v], [this.cpu, LANE_CPU, this.cpuV]]) {
+        const x = sx(p) - 115, n = Math.min(6, Math.floor(v / 60));
+        g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 4;
+        for (let i = 0; i < n; i++) { const o = ((this.t * 300 + i * 40) % 240); g.beginPath(); g.moveTo(x - o, lane + 20 - o * 0.15); g.lineTo(x - o - 30, lane + 20 - o * 0.15); g.moveTo(x - o, lane + 36 + o * 0.15); g.lineTo(x - o - 30, lane + 36 + o * 0.15); g.stroke(); }
+      }
+      if (this.boost > 0) MG.emo(g, '🔥', sx(this.me) - 150, LANE_ME + 10, 50 + Math.sin(this.t * 30) * 6);
       this.boat(g, sx(this.cpu), LANE_CPU, '#8e4fd6', false);
+      D.label('BESTEMOR', sx(this.cpu), LANE_CPU - 75, 18, '#8e4fd6');
       this.boat(g, sx(this.me), LANE_ME, '#e0453a', true, this.oar);
       for (const s of this.splashes) { g.fillStyle = `rgba(255,255,255,${1 - s.t / 0.6})`; g.beginPath(); g.arc(sx(this.me) - 30, LANE_ME + 60 + (s.x > 0 ? 30 : -30), 10 + s.t * 40, 0, 7); g.fill(); }
       // fremdrift

@@ -1,6 +1,8 @@
 // Dronning Sonjas barndomshjem: finn lekene som er gjemt i rommet. Etter hver tredje leke: hvor mange er igjen?
 (() => {
   const TOYS = ['🧸', '🚂', '⚽', '🎈', '🚗', '🥁', '🎲', '🧩', '🐴', '🎺', '🏀', '🛴'];
+  const NAME = { '🧸': 'BAMSE', '🚂': 'TOG', '⚽': 'FOTBALL', '🎈': 'BALLONG', '🚗': 'BIL', '🥁': 'TROMME', '🎲': 'TERNING', '🧩': 'PUSLESPILL', '🐴': 'HEST', '🎺': 'TROMPET', '🏀': 'BALL', '🛴': 'SPARKESYKKEL' };
+  const ART = { '🧸': 'en', '🚂': 'et', '⚽': 'en', '🎈': 'en', '🚗': 'en', '🥁': 'en', '🎲': 'en', '🧩': 'et', '🐴': 'en', '🎺': 'en', '🏀': 'en', '🛴': 'en' };
   // Steder der leker kan gjemme seg (x, y, størrelse). Møblene som tegnes etter, skjuler en del av dem.
   const SPOTS = [[190, 468, 58], [360, 474, 58], [630, 592, 54], [730, 600, 54], [955, 372, 50], [1080, 430, 54],
     [148, 618, 50], [300, 222, 40], [560, 735, 44], [1000, 668, 50], [800, 318, 40], [480, 604, 54], [150, 222, 40]];
@@ -23,10 +25,10 @@
       for (const t of this.toys) if (!t.found) { const d = Math.hypot(x - t.x, y - t.y); if (d < t.s * 0.85 && d < bd) { bd = d; best = t; } }
       if (!best) return;
       best.found = true; this.found++; this.idle = 0; this.api.sfx('coin');
-      this.pops.push({ x: best.x, y: best.y, e: best.e, t: 0 });
+      this.pops.push({ x: best.x, y: best.y, e: best.e, t: 0, n: NAME[best.e] });
       if (this.found >= this.n) { this.state = 'busy'; setTimeout(() => { if (!this.dead) this.end(); }, 900); }
       else if (this.found % 3 === 0) { this.state = 'busy'; setTimeout(() => { if (!this.dead) this.askLeft(); }, 700); }
-      else this.api.say(MG.pick(['Der var en!', 'Fant den!', 'Bra!']));
+      else this.api.say(`Du fant ${ART[best.e]} ${NAME[best.e].toLowerCase()}!`);
     },
     async askLeft() {
       const a = this.api, left = this.n - this.found;
@@ -81,7 +83,9 @@
       // potteplante
       MG.emo(g, '🌿', 92, 610, 90); D.rr(55, 640, 75, 80, 10, '#c0653a', '#7a3a20', 4);
       // poppende leker
-      for (const p of this.pops) { g.globalAlpha = 1 - p.t; MG.emo(g, p.e, p.x, p.y - p.t * 90, 60 + p.t * 40); g.globalAlpha = 1; }
+      for (const p of this.pops) { g.globalAlpha = 1 - p.t; MG.emo(g, p.e, p.x, p.y - p.t * 90, 60 + p.t * 40); D.label(p.n, p.x, p.y - 60 - p.t * 90, 22, '#e0457b'); g.globalAlpha = 1; }
+      // lekene som er funnet, vises øverst
+      let fx = 330; for (const t of this.toys) if (t.found) { MG.emo(g, t.e, fx, 30, 40); fx += 46; }
       // telling
       D.rr(20, 20, 280, 56, 28, 'rgba(18,23,54,.85)'); D.text(`🧸 ${this.found} / ${this.n}`, 160, 49, 28, '#fff');
       if (this.state === 'play') D.label(hint ? 'SE ETTER DEN SOM BLINKER!' : 'TRYKK PÅ LEKENE DU SER!', 600, 30 + 750, 24);

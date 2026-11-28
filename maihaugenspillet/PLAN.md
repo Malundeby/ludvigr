@@ -290,3 +290,15 @@ Ludvig valgte 1, 3, 4, 10, 12, 17 og 18. Alle penger går til lommeboka, og skå
 - 17 Breisjøen, Ro om kapp: trykk venstre og høyre åre om hverandre (eller piltastene) for å ro mot en datamaskinbåt. Ved hver av de tre bøyene kommer et stykke, og riktig svar gir fart. Seier gir 15 kr, mål gir 5 kr, og hver riktig bøye gir 2 kr.
 - 18 Øygarden, Fang hønene: høner løper rundt i tunet. Trykk på dem for å fange dem. Så teller du eggene i redene og selger dem.
 - Spillene står på topplista med egne navn, og serveren tar imot resultatene deres.
+
+## Bygget 28. november 2026: forbedringer av de nye spillene (gjennomgang for moro og iPad)
+
+- Alle minispill: på eldre eller trege enheter (lett modus) tegnes spillene med vanlig oppløsning i stedet for dobbel, og emoji tegnes én gang og gjenbrukes. Begge deler gir jevnere spill på gammel iPad.
+- Sorter brevene: brevet kan dras til postkassen (trykk på kassen virker fortsatt). Hver fjerde er en pakke som gir 4 kr. Tre riktige på rad gir 1 kr ekstra, og flammer viser rekka.
+- Lag en stol: stolen males med fingeren. Velg farge, gni over stolen, og fargen fyller den nedenfra.
+- Finn lekene: navnet på leka leses opp og vises når du finner den, og lekene du har funnet, står øverst.
+- Bygg en hytte: en stokk rett på midten gir PERFEKT og 1 kr ekstra, med gnister. Ferdig hytte får flagg og røyk fra pipa.
+- Mat endene: andunger svømmer etter endene, en fisk hopper av og til, og noen ganger kommer en gullfarget and med krone som gir 3 kr.
+- Ro om kapp: du ror mot bestemor. Båtene har kjølvann, ekstra fart vises med flammer, og det sies fra når ledelsen skifter.
+- Fang hønene: en rask hane som galer, og som gir 3 kr ekstra når du fanger den.
+- De fem eldste spillene (fiske, ved, eplejakt, kjerre, billettluka) er bare endret med raskere tegning.

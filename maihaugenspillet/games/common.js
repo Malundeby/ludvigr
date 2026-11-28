@@ -98,7 +98,7 @@
   let host = null, game = null, running = false, resolveFn = null, last = 0, sc = 1, ox = 0, oy = 0, dlgOpen = false;
 
   function fit() {
-    const w = stage.clientWidth, h = stage.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+    const w = stage.clientWidth, h = stage.clientHeight, dpr = document.body.classList.contains('lett') ? 1 : Math.min(2, devicePixelRatio || 1);
     sc = Math.min(w / LW, h / LH); ox = (w - LW * sc) / 2; oy = (h - LH * sc) / 2;
     cv.style.left = ox + 'px'; cv.style.top = oy + 'px'; cv.style.width = LW * sc + 'px'; cv.style.height = LH * sc + 'px';
     cv.width = Math.round(LW * sc * dpr); cv.height = Math.round(LH * sc * dpr);
@@ -252,7 +252,20 @@
   };
   MG.starsFor = misses => misses === 0 ? 3 : misses <= 2 ? 2 : 1;
   // Tegn et emoji midt på (x, y)
-  MG.emo = (g, ch, x, y, size) => { g.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(ch, x, y); };
+  // Emoji tegnes én gang til et lite bilde og gjenbrukes, fordi tekst med emoji er tregt å tegne på eldre iPad.
+  const emoCache = {};
+  MG.emo = (g, ch, x, y, size) => {
+    const s = Math.max(8, Math.round(size / 4) * 4), k = ch + s;
+    let c = emoCache[k];
+    if (!c) {
+      const r = 2, w = Math.ceil(s * 1.4);
+      c = document.createElement('canvas'); c.width = c.height = w * r;
+      const cg = c.getContext('2d'); cg.scale(r, r);
+      cg.font = `${s}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; cg.textAlign = 'center'; cg.textBaseline = 'middle'; cg.fillText(ch, w / 2, w / 2 + s * 0.06);
+      c.w = w; emoCache[k] = c;
+    }
+    g.drawImage(c, x - c.w / 2, y - c.w / 2, c.w, c.w);
+  };
 
   // --- åpne et spill ---
   MG.open = function (name, h) {

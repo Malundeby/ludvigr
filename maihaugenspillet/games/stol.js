@@ -10,24 +10,33 @@
       this.t = 0; this.state = 'intro'; this.chair = 0; this.misses = 0; this.coins = 0; this.sold = 0;
       this.flash = null; this.lastX = null; this.sawX = 0; this.chips = [];
       this.reset();
-      api.dialog('<div class="row2 sayrow"><h3>LAG EN STOL 🛠️</h3></div><p>DRA SAGA FRAM OG TILBAKE FOR Å SAGE FIRE BEIN.<br>SÅ REGNER DU, MALER OG SELGER STOLEN.</p>',
+      api.dialog('<div class="row2 sayrow"><h3>LAG EN STOL 🛠️</h3></div><p>DRA SAGA FRAM OG TILBAKE FOR Å SAGE FIRE BEIN.<br>SÅ REGNER DU, MALER STOLEN MED FINGEREN OG SELGER DEN.</p>',
         [['START', 1]], { sayText: 'Lag en stol. Dra saga fram og tilbake for å sage fire bein. Så skal du regne, male og selge stolen.' })
         .then(() => { this.state = 'saw'; this.api.say('Dra saga fram og tilbake!'); });
     },
-    reset() { this.legs = 0; this.work = 0; this.color = null; this.spiler = 0; },
+    reset() { this.legs = 0; this.work = 0; this.color = null; this.spiler = 0; this.coat = 0; this.brush = null; },
     down(x, y) {
       if (this.state === 'saw') this.lastX = x;
-      if (this.state === 'paint') for (let i = 0; i < PAINT.length; i++) if (Math.hypot(x - (300 + i * 200), y - 640) < 70) this.paint(i);
+      if (this.state === 'paint') {
+        for (let i = 0; i < PAINT.length; i++) if (Math.abs(x - 1060) < 80 && Math.abs(y - (190 + i * 140)) < 60) return this.pick(i);
+        if (this.color) this.brush = [x, y];
+      }
     },
-    move(x) {
+    move(x, y) {
+      if (this.state === 'paint' && this.brush && this.color) {
+        if (x > 420 && x < 780 && y > 110 && y < 620) { this.coat = Math.min(1, this.coat + Math.hypot(x - this.brush[0], y - this.brush[1]) / 3800); if (Math.random() < 0.06) this.api.sfx('tick'); }
+        this.brush = [x, y]; this.bx = x; this.by = y;
+        if (this.coat >= 1) { this.brush = null; this.paint(); }
+        return;
+      }
       if (this.state !== 'saw' || this.lastX === null) return;
       this.addWork(Math.abs(x - this.lastX)); this.sawX = Math.max(-160, Math.min(160, this.sawX + (x - this.lastX))); this.lastX = x;
     },
-    up() { this.lastX = null; },
+    up() { this.lastX = null; this.brush = null; },
     key(k, d) {
       if (!d) return;
       if (this.state === 'saw' && (k === 'ArrowLeft' || k === 'ArrowRight')) { const dir = k === 'ArrowLeft' ? -1 : 1; if (dir !== this.kdir) { this.addWork(140); this.sawX = dir * 120; } this.kdir = dir; }
-      if (this.state === 'paint' && /^[1-4]$/.test(k)) this.paint(+k - 1);
+      if (this.state === 'paint' && /^[1-4]$/.test(k)) { this.pick(+k - 1); this.coat = Math.min(1, this.coat + 0.25); if (this.coat >= 1) this.paint(); }
     },
     addWork(d) {
       this.work += Math.min(d, 200);
@@ -46,10 +55,11 @@
       else { q = `DU HAR ${t.a} SPILER OG BRUKER ${t.b}.<br>HVOR MANGE HAR DU IGJEN?`; sp = `Du har ${t.a} spiler og bruker ${t.b}. Hvor mange har du igjen?`; }
       const ok = await a.ask(q, t.ans, sp, `<span>${t.a}</span><span class="op">${t.op}</span><span>${t.b}</span><span class="op">=</span><span class="q">?</span>`);
       a.mathResult(ok); if (!ok || !a.firstTry()) this.misses++; if (ok) this.coins += 2;
-      this.spiler = 1; this.state = 'paint'; a.say('Hvilken farge skal stolen ha? Trykk på en malingsboks.');
+      this.spiler = 1; this.state = 'paint'; a.say('Velg en farge, og mal stolen med fingeren!');
     },
-    paint(i) {
-      this.color = PAINT[i][0]; this.state = 'busy'; this.api.sfx('pop'); this.api.say('Fin farge!');
+    pick(i) { this.color = PAINT[i][0]; this.api.sfx('pop'); this.api.say(PAINT[i][1].toLowerCase() + '. Mal stolen!'); },
+    paint() {
+      this.state = 'busy'; this.api.sfx('win'); this.api.say('Så fin stol!'); this.flash = { txt: 'FERDIG MALT! ✨', t: 1.2 };
       setTimeout(() => { if (!this.dead) this.sell(); }, 900);
     },
     async sell() {
@@ -119,12 +129,18 @@
       }
       for (const c of this.chips) { g.fillStyle = '#e0bd84'; g.fillRect(c.x, c.y, 6, 4); }
       // stolen som lages
-      this.drawChair(g, 1010, 380, 0.9, this.legs, this.color, this.spiler);
+      if (this.state === 'paint' || (this.state === 'busy' && this.coat >= 1)) {
+        const top = 620 - 510 * this.coat;
+        this.drawChair(g, 600, 430, 1.5, 4, null, 1);
+        if (this.color) { g.save(); g.beginPath(); g.rect(400, top, 400, 700); g.clip(); this.drawChair(g, 600, 430, 1.5, 4, this.color, 1); g.restore(); }
+        if (this.state === 'paint') {
+          for (let i = 0; i < PAINT.length; i++) { const y = 190 + i * 140; D.rr(1000, y - 50, 120, 100, 14, PAINT[i][0], this.color === PAINT[i][0] ? '#fff' : '#121736', this.color === PAINT[i][0] ? 8 : 4); D.rr(996, y - 60, 128, 18, 8, '#9aa3ad', '#4b5361', 3); }
+          D.rr(80, 300, 40, 300, 20, 'rgba(18,23,54,.6)'); D.rr(84, 596 - 292 * this.coat, 32, 292 * this.coat, 16, this.color || '#7ee081');
+          if (this.brush) { g.fillStyle = this.color; g.beginPath(); g.arc(this.bx, this.by, 26, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); }
+        }
+      } else this.drawChair(g, 1010, 380, 0.9, this.legs, this.color, this.spiler);
       D.rr(20, 20, 280, 50, 25, 'rgba(18,23,54,.85)'); D.text(`🛠️ STOL ${Math.min(CHAIRS, this.chair + 1)} AV ${CHAIRS}`, 160, 46, 24, '#fff');
-      if (this.state === 'paint') {
-        D.label('VELG FARGE!', 600, 540, 34, '#e0457b');
-        for (let i = 0; i < PAINT.length; i++) { const x = 300 + i * 200; D.rr(x - 60, 590, 120, 100, 14, PAINT[i][0], '#121736', 4); D.rr(x - 64, 580, 128, 20, 8, '#9aa3ad', '#4b5361', 3); D.text(PAINT[i][1], x, 718, 22, '#fff'); }
-      }
+      if (this.state === 'paint') D.label(this.color ? 'MAL STOLEN MED FINGEREN!' : 'VELG EN FARGE TIL HØYRE!', 600, 760, 28, '#e0457b');
       if (this.flash) D.label(this.flash.txt, 600, 260, 38, '#3e9a41');
       else if (this.state === 'saw') D.label('DRA SAGA FRAM OG TILBAKE!', 600, 760, 26);
     }

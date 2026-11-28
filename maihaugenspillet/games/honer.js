@@ -8,8 +8,9 @@
       this.t = 0; this.state = 'intro'; this.misses = 0; this.correct = 0; this.caught = 0; this.flash = null; this.feathers = [];
       const lvl = api.math(); this.n = lvl <= 1 ? 5 : lvl <= 3 ? 6 : 8;
       this.hens = Array.from({ length: this.n }, () => this.newHen());
-      api.dialog(`<div class="row2 sayrow"><h3>FANG HØNENE 🐔</h3></div><p>${this.n} HØNER HAR LØPT UT AV HØNSEHUSET!<br>TRYKK PÅ HØNENE FOR Å FANGE DEM.</p>`,
-        [['START', 1]], { sayText: `Fang hønene. ${this.n} høner har løpt ut av hønsehuset! Trykk på hønene for å fange dem.` })
+      this.hens[0].rooster = true; this.roosterT = 0;
+      api.dialog(`<div class="row2 sayrow"><h3>FANG HØNENE 🐔</h3></div><p>${this.n} HØNER HAR LØPT UT AV HØNSEHUSET!<br>TRYKK PÅ HØNENE FOR Å FANGE DEM.<br>HANEN ER RASKEST, MEN GIR 3 KR EKSTRA 🐓</p>`,
+        [['START', 1]], { sayText: `Fang hønene. ${this.n} høner har løpt ut av hønsehuset! Trykk på hønene for å fange dem. Hanen er raskest, men gir tre kroner ekstra.` })
         .then(() => { this.state = 'play'; });
     },
     newHen() { return { x: MG.rnd(120, 820), y: MG.rnd(300, 720), vx: 0, vy: 0, turn: 0, ph: MG.rnd(0, 6), fly: null, white: Math.random() < 0.5 }; },
@@ -20,7 +21,8 @@
       if (best) {
         best.fly = { t: 0, x0: best.x, y0: best.y }; this.api.sfx('good'); this.caught++;
         for (let i = 0; i < 6; i++) this.feathers.push({ x: best.x, y: best.y, vx: MG.rnd(-150, 150), vy: MG.rnd(-200, -50), t: 0 });
-        this.api.say(MG.pick(['Tok den!', 'Fanget!', 'Inn i hønsehuset!']));
+        if (best.rooster) { this.flash = { txt: 'DU FANGET HANEN! +3 KR 🐓', t: 1.6, good: true }; this.api.sfx('coin'); this.api.say('Kykeliky! Du fanget hanen!'); }
+        else this.api.say(MG.pick(['Tok den!', 'Fanget!', 'Inn i hønsehuset!']));
         return;
       }
       // hønene i nærheten blir skremt og løper vekk
@@ -32,7 +34,9 @@
       if (this.flash) { this.flash.t -= dt; if (this.flash.t <= 0) this.flash = null; }
       this.feathers = this.feathers.filter(f => { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 300 * dt; return f.t < 1; });
       if (this.state !== 'play' && this.state !== 'intro') return;
-      const left = this.hens.filter(h => !h.home && !h.fly).length, sp = 70 + (this.n - left) * 18;
+      const left = this.hens.filter(h => !h.home && !h.fly).length, sp0 = 70 + (this.n - left) * 18;
+      this.roosterT -= dt;
+      const r = this.hens[0]; if (this.state === 'play' && !r.home && !r.fly && this.roosterT <= 0 && Math.random() < dt * 0.15) { this.roosterT = 6; this.api.say('Kykeliky!'); r.crow = 0.8; }
       for (const h of this.hens) {
         h.ph += dt * 10;
         if (h.home) continue;
@@ -42,6 +46,7 @@
           continue;
         }
         h.turn -= dt;
+        const sp = h.rooster ? sp0 * 1.5 : sp0; if (h.crow > 0) h.crow -= dt;
         if (h.turn <= 0) { const a = MG.rnd(0, 6.28), s = Math.random() < 0.3 ? 0 : sp; h.vx = Math.cos(a) * s; h.vy = Math.sin(a) * s; h.turn = MG.rnd(0.6, 1.8); }
         h.x += h.vx * dt; h.y += h.vy * dt;
         if (h.x < 70 || h.x > 880) { h.vx *= -1; h.x = Math.max(70, Math.min(880, h.x)); }
@@ -67,14 +72,15 @@
           `Kunden kjøper ${k} av de ${sum} eggene. Hvor mange egg har du igjen?`, `<span>${sum}</span><span class="op">−</span><span>${k}</span><span class="op">=</span><span class="q">?</span>`);
         a.mathResult(ok2); if (!ok2 || !a.firstTry()) this.misses++; if (ok2) this.correct++;
       }
-      const coins = this.n + sold + this.correct * 2;
+      const coins = this.n + sold + this.correct * 2 + 3;
       a.finish({ stars: MG.starsFor(this.misses), coins, text: `DU FANGET ${this.n} HØNER OG SOLGTE EGG.<br>DU TJENTE ${coins} KR.` });
     },
     hen(g, h) {
       const D = this.api.D, x = h.x, y = h.y - Math.abs(Math.sin(h.ph)) * (h.vx || h.vy || h.fly ? 6 : 1), dir = h.vx < 0 ? -1 : 1;
       g.save(); g.translate(x, y); g.scale(dir, 1);
       g.fillStyle = 'rgba(0,0,0,.15)'; g.beginPath(); g.ellipse(0, 34, 34, 9, 0, 0, 7); g.fill();
-      g.fillStyle = h.white ? '#fff' : '#b5703a'; g.strokeStyle = '#121736'; g.lineWidth = 3;
+      if (h.rooster) { for (const [c, a] of [['#2b9aa0', -0.5], ['#3e9a41', -0.9], ['#e0453a', -0.2]]) { g.save(); g.translate(-28, -2); g.rotate(a); g.fillStyle = c; g.beginPath(); g.ellipse(-22, 0, 26, 9, 0, 0, 7); g.fill(); g.restore(); } }
+      g.fillStyle = h.rooster ? '#c0453a' : h.white ? '#fff' : '#b5703a'; g.strokeStyle = '#121736'; g.lineWidth = 3;
       g.beginPath(); g.ellipse(0, 6, 34, 26, 0, 0, 7); g.fill(); g.stroke();
       g.beginPath(); g.moveTo(-30, -4); g.lineTo(-48, -22); g.lineTo(-40, 6); g.closePath(); g.fill(); g.stroke();
       g.beginPath(); g.arc(26, -18, 16, 0, 7); g.fill(); g.stroke();
@@ -83,6 +89,7 @@
       D.circ(30, -21, 3, '#121736');
       g.strokeStyle = '#ffb03d'; g.lineWidth = 4; g.beginPath(); g.moveTo(-6, 30); g.lineTo(-8, 40); g.moveTo(8, 30); g.lineTo(10, 40); g.stroke();
       g.restore();
+      if (h.crow > 0) D.label('KYKELIKY!', x, y - 70, 20, '#e0453a');
     },
     draw(g) {
       const D = this.api.D;
@@ -101,7 +108,7 @@
       D.rr(H.x - 70, H.y - 40, 140, 44, 20, '#fff', '#121736', 3); D.text(`🐔 ${home} / ${this.n}`, H.x, H.y - 17, 26, '#121736');
       for (const h of this.hens) if (!h.home) this.hen(g, h);
       for (const f of this.feathers) { g.fillStyle = `rgba(255,255,255,${1 - f.t})`; g.beginPath(); g.ellipse(f.x, f.y, 8, 4, f.t * 5, 0, 7); g.fill(); }
-      if (this.flash) D.label(this.flash.txt, 600, 120, 36, '#e0457b');
+      if (this.flash) D.label(this.flash.txt, 520, 100, 34, this.flash.good ? '#3e9a41' : '#e0457b');
       else if (this.state === 'play') D.label('TRYKK PÅ HØNENE FOR Å FANGE DEM!', 520, 100, 26);
     }
   };
