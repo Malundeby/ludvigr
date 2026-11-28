@@ -522,7 +522,7 @@
     if (!paused) needs(dt, mag > 0);
     moveOthers(dt); netTick();
     place(); updateNear(false);
-    saveT += dt; if (saveT > 2 && G) { saveT = 0; store.set('mh-p-' + P, snapshot()); }
+    saveT += dt; if (saveT > 2 && G) { saveT = 0; store.set('mh-p-' + P, snapshot()); if (mag > 0 || G.x !== Math.round(S.x)) { G.ts = Date.now(); dirty = true; } }
     requestAnimationFrame(frame);
   }
 
