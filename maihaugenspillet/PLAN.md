@@ -227,7 +227,7 @@ Besøkende i parken (passiv inntekt)
 - Minispill på lave skjermer (mobil på langs): mindre dialoger som kan rulles, og tallplata står ved siden av spørsmålet, så OK alltid synes. På høykant vises «snu telefonen».
 - Eldre iPad (iOS 12): bruker ikke `inset` i CSS, og har en liten erstatning for pointer-hendelser laget av berøringshendelser, så styringsringen, byggingen og minispillene virker.
 
-## Avklart 28. november 2026: hakking på eldre enheter (ikke bygget ennå)
+## Avklart og bygget 28. november 2026: hakking på eldre enheter
 
 Problemet: på den gamle iPaden (iOS 12) går det frys, hopp, frys, hopp hele tiden mens gutten går. Mest sannsynlig årsak er at de store SVG-kartene (opptil 240 kB) tegnes på nytt hver gang kameraet flytter seg, og at iPaden ikke blir ferdig før neste bilde.
 
@@ -240,3 +240,9 @@ Løsningen er delt, så nye enheter ikke taper noe:
 - Lagring og nettverk spres, så de ikke kommer i samme bilderute.
 - Et lite skript lager bildene fra SVG-kartene, så det er lett å lage dem på nytt når et kart endres.
 - Teller for bilder per sekund i et hjørne, bare når adressen slutter med ?fps. Brukes til å måle på den gamle iPaden før og etter.
+
+Slik ble det bygget:
+- Bildene ligger i bilder/: kartN.jpg (2400 × 1650) for lett modus, kartN-mid.jpg til det store kartet og kartN-lite.jpg til minikartet. Lages med sh verktoy/lag-kartbilder.sh (trenger rsvg-convert og ImageMagick). Kjør skriptet hver gang et kart endres.
+- Lett modus slås på for iOS 12 og eldre, med ?lett i adressen, eller av seg selv hvis spillet går under 24 bilder per sekund to ganger på rad (3 sekunder hver gang). Valget huskes på enheten. ?lett=0 slår det av og glemmer det.
+- Kartet, de besøkende og de andre spillerne har egne lag, så kartet ikke tegnes på nytt når noe flytter seg. Prikken i minikartet flyttes bare når den flytter seg synlig.
+- Telleren (?fps) står nederst på midten og viser LETT når lett modus er på.
