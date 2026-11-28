@@ -1,0 +1,101 @@
+# Maihaugenspillet: plan for de fem første spillene
+
+Status: planlagt, ikke bygget. Ikke start byggingen før eieren sier at det er klart.
+Sist oppdatert: 28. november 2026.
+
+## Felles regler
+
+- Spilleren er Ludvig (6 år). Han kan pluss og minus, også med tall over 100.
+- Penger: **Maihaugen kroner** med egen tegning. Valører 1, 5, 10, 20 og en 50-lapp.
+- Lommeboka vises hele tiden på siden av skjermen.
+- Penger tjenes i Fiske, Hogg ved, Labyrint (epler), Hest og kjerre og ved å løse oppgaver i kiosken. Penger brukes i kiosker og på toalettet.
+- Prisene er faste. Pengemengden endres med oppgaver løst og ting kjøpt.
+- Man går aldri under null kroner. Toalettet er gratis hvis man er blakk.
+- Hvert spill gir 1 til 3 stjerner. Man får bare mynter for nye stjerner når man spiller samme spill igjen (bortsett fra salg av fisk, ved, epler og turer, som alltid gir penger).
+- Målere: **sult** og **blære** (og tørst). Mat fyller sult. Drikke fyller tørst og blære. Full blære: man må finne et utedo innen en viss tid. Tom sult: gutten går litt saktere. Aldri noe farlig.
+- Matte tilpasser seg: priser starter på 5 til 30 kr. Oppgavene blir vanskeligere ved riktige svar og lettere etter flere feil på rad.
+- Korte tekster med store bokstaver og høyttalerknapp for opplesning, som resten av spillet.
+- Når alle 20 stedene har minst én stjerne: diplom eller pokal fra Maihaugen.
+
+## Spillere og lagring
+
+- Fem spillere: **L, K, Ø, M, V**. Man velger bokstav før START.
+- Hver spiller har egen lommebok, stjerner, sult, blære og posisjon på kartet.
+- Lagring: **Upstash Redis via Vercel** (prosjektet ludvigr). Små API-funksjoner for «hent» og «lagre».
+- Lagrer et par sekunder etter hver endring og når man går ut. Henter siste tilstand når man velger bokstav, slik at fremgangen følger med på tvers av enheter.
+- Spiller samme bokstav på to enheter samtidig, vinner siste lagring. Vurder melding «L spiller allerede på en annen enhet».
+- Kun bokstaven lagres, ingen navn.
+- Upstash-koblingen gjøres i Vercel (kan gjøres i Chrome når vi bygger).
+
+## Plassering på kartene
+
+| Spill | Sted | Kart |
+|---|---|---|
+| Fiske | Fiskevollen (16) | Bygda nord |
+| Hogg ved | Åseng (8) | Setrene |
+| Labyrint | Prestegarden, eplehagen (14) | Bygda sør |
+| Hest og kjerre | Bjørnstad (19), tur rundt gården | Bygda nord |
+| Kiosk | Torget (2) | Byen |
+| Kiosk | Sletmoen handel (15) | Bygda sør |
+| Kiosk | Dansarvollen (7) | Setrene |
+| Utedo med hjerte i døra | ett på hvert kart, telles ikke blant de 20 | alle |
+
+Kioskene har litt ulikt utvalg.
+
+## Spill 1: Fiske
+
+Tre trinn, alle med timing:
+1. **Kast:** en kraftmåler svinger fram og tilbake. Trykk på riktig styrke. Fiskeskygger synes i vannet, og man må treffe nær dem. Store fisk står lenger ute.
+2. **Napp:** duppen rykker litt flere ganger (fisken smaker). Når den går helt under, har man under ett sekund på å trykke. For tidlig: fisken svømmer bort.
+3. **Sveiv inn:** hold knappen for å sveive. Når fisken kjemper, blir snøret rødt, og man må slippe, ellers ryker det. Store fisk kjemper oftere.
+
+Fisk: liten abbor, større ørret, sjelden gullfisk. En runde er fem kast. Fisken selges i fiskebua for mynter.
+
+## Spill 2: Handling (kiosker og toalett)
+
+- Faste priser på skilt, for eksempel bolle 5 kr, saft 8 kr, is 12 kr.
+- Tre nivåer i matte:
+  1. Betal riktig beløp ved å trykke på mynter i lommeboka (telle).
+  2. Kjøp to ting og si hva det koster til sammen (pluss).
+  3. Betal med for stor mynt og si hvor mye du får tilbake (minus).
+- **Jobb i kiosken:** stå bak disken, kunder handler, få mynter for hvert riktig svar.
+- **Toalett:** drikke fyller blæremåleren. Full blære: finn et utedo innen en viss tid. Utedoet kan koste for eksempel 5 kr (gratis hvis blakk).
+
+## Spill 3: Hogg ved
+
+- Kubben står på hoggestabben. En markør beveger seg over den. Trykk når markøren er midt på, så deler kubben seg.
+- Bom: øksa setter seg fast, trykk raskt flere ganger for å få den løs.
+- Bitene stables. Ti biter blir én sekk.
+- Kunder vil kjøpe et antall sekker, for eksempel «3 sekker à 5 kr». Man selger bare når man regner riktig.
+
+## Spill 4: Labyrint
+
+Egen labyrint (ikke kopi av Flåklypa-spillet), i samme ånd som Pac-Man.
+- Gå gjennom gangene og plukk epler. Biene følger etter.
+- En honningkrukke får biene til å sovne en kort stund.
+- Tre liv. Stukket: mist ett liv.
+- Tre baner:
+  1. Frukthagen: hekker, enkle ganger, to bier.
+  2. Gården: gjerder og høystakker, tre bier.
+  3. Skogen: trær og stier, fire raskere bier.
+- Gutten går i rutenett og svinger med sveip eller styrespak (husker svingen til neste kryss).
+- Eplene selges for mynter.
+
+## Spill 5: Hest og kjerre (sommer)
+
+- Kjør hest og kjerre langs en løype med svinger, bakker og grøfter/steiner.
+- Gjestene betaler når de går på, for eksempel 10 kr hver.
+- Hver gjest har et ansikt: glad, grønn i fjeset, kaster opp (morsomt tegnet, ikke ekkelt).
+- Kvalme kommer av krappe svinger i høy fart, å treffe hindringer og humper.
+- Gjester som kastet opp, vil ha pengene tilbake etter turen. Man regner ut hva man sitter igjen med.
+- Lengre turer gir mer betalt, men større risiko.
+
+## Rekkefølge når vi bygger
+
+1. Spillervalg (L, K, Ø, M, V) og lagring i Upstash Redis.
+2. Lommebok, sult og blære, utedo på hvert kart.
+3. Kiosk med matteoppgaver.
+4. Fiske.
+5. Hogg ved.
+6. Labyrint.
+7. Hest og kjerre.
