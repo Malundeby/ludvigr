@@ -20,9 +20,9 @@
   .b.green { background: #7ee081; box-shadow: 0 5px 0 #3e9a41; color: #0d3310; }
   .b.red { background: #ff6b6b; box-shadow: 0 5px 0 #b33; color: #fff; }
   #check { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: none; z-index: 11;
-           background: #fffdf5; border-radius: 18px; padding: 14px; box-shadow: 0 10px 30px #0006; width: min(96vw, 720px); }
+           background: #fffdf5; border-radius: 18px; padding: 14px; box-shadow: 0 10px 30px #0006; width: min(98vw, 920px); }
   #check .docs { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
-  .doc { flex: 1 1 300px; border-radius: 12px; padding: 12px; font-size: 15px; line-height: 1.5; }
+  .doc { flex: 1 1 250px; border-radius: 12px; padding: 12px; font-size: 15px; line-height: 1.5; }
   .pass { background: #7a1f2b; color: #fff; display: flex; gap: 12px; }
   .pass .photo { width: 80px; height: 96px; border-radius: 8px; background: #dfe7f0; position: relative; flex: none; overflow: hidden; }
   .pass .face { position: absolute; left: 18px; top: 26px; width: 44px; height: 48px; border-radius: 50%; }
@@ -32,6 +32,20 @@
   .doc h3 { font-size: 15px; letter-spacing: 1px; margin-bottom: 4px; }
   .bad { color: #ffdd57; }
   #check .row { display: flex; gap: 14px; justify-content: center; margin-top: 12px; }
+  .xray { flex: 1 1 200px; background: #06213f; color: #9fe8ff; border: 2px solid #1c5d8f; }
+  .xray .items { font-size: 30px; letter-spacing: 6px; margin-top: 4px; filter: drop-shadow(0 0 6px #5fd4ff) saturate(0.6); }
+  #quote { background: #fff; border: 2px solid #ccc; border-radius: 14px; padding: 6px 12px; margin: 0 auto 10px; width: fit-content;
+           max-width: 95%; font-size: 17px; font-weight: bold; color: #333; position: relative; }
+  #quote:after { content: ""; position: absolute; left: 30px; bottom: -10px; border: 10px solid transparent; border-top-color: #ccc; border-bottom: 0; }
+  #stamp { position: absolute; left: 50%; top: 42%; font-size: 48px; font-weight: 900; padding: 4px 22px; border: 7px solid; border-radius: 14px;
+           letter-spacing: 4px; opacity: 0; pointer-events: none; background: #fff8; transform: translate(-50%, -50%) rotate(-14deg); }
+  #stamp.go { animation: stamp .35s ease-out forwards; }
+  @keyframes stamp { 0% { opacity: 0; transform: translate(-50%, -50%) rotate(-14deg) scale(3); }
+                     60% { opacity: 1; transform: translate(-50%, -50%) rotate(-14deg) scale(.9); }
+                     100% { opacity: .95; transform: translate(-50%, -50%) rotate(-14deg) scale(1); } }
+  #streak { position: fixed; top: 48px; right: 10px; background: #ff7a00; color: #fff; padding: 6px 12px; border-radius: 12px; font-weight: bold;
+            z-index: 10; display: none; animation: pop .4s; }
+  @keyframes pop { 0% { transform: scale(1.8); } 100% { transform: scale(1); } }
   #fb { text-align: center; font-weight: bold; font-size: 18px; margin-top: 8px; min-height: 24px; }
   #pad { position: fixed; left: 16px; bottom: 16px; display: grid; grid-template-columns: repeat(3, 56px); gap: 6px; z-index: 10; }
   #pad button { width: 56px; height: 56px; border-radius: 12px; border: none; background: #0007; color: #fff; font-size: 24px; }
@@ -50,16 +64,20 @@
 <body>
 <a href="/" class="home">← Hjem</a>
 <div id="msg">Gå inn på flyplassen!</div>
-<div id="score">Riktige: 0 · Feil: 0</div>
+<div id="score">⭐ 0 poeng · ✔ 0 · ✖ 0 · 🚓 0</div>
+<div id="streak"></div>
 <div id="act"><button class="b green" id="actBtn">Start</button></div>
 <div id="check">
+  <div id="quote"></div>
   <div class="docs">
     <div class="doc pass">
       <div class="photo"><div class="shirt" id="pShirt"></div><div class="face" id="pFace"></div><div class="hair" id="pHair"></div><div id="pMust" style="display:none;position:absolute;left:24px;top:56px;width:32px;height:6px;background:#111;border-radius:3px"></div><div id="pMask" style="display:none;position:absolute;left:18px;top:40px;width:44px;height:9px;background:#111;border-radius:4px"></div></div>
       <div><h3>PASS · NORGE</h3><div id="passTxt"></div></div>
     </div>
     <div class="doc ticket"><h3>BOARDINGKORT</h3><div id="tixTxt"></div></div>
+    <div class="doc xray"><h3>🧳 BAGASJE-RØNTGEN</h3><div class="items" id="bagTxt"></div><div style="font-size:12px;opacity:.8">Ikke lov: 🐊 🐍 🧨 🦈</div></div>
   </div>
+  <div id="stamp"></div>
   <div id="fb"></div>
   <div class="row">
     <button class="b green" id="yes">✔ Slipp inn (Y)</button>
@@ -217,7 +235,7 @@ const myPlane = makePlane(0xe0457b, 0x2b3a8c);       // døra ved x = -6 + 10 = 
 myPlane.position.set(-6, 4, -26);
 const plane2 = makePlane(0x2fd3a6); plane2.position.set(-45, 4, -40); plane2.rotation.y = 0.3;
 const plane3 = makePlane(0xffb238, 0xff5d73); plane3.position.set(-180, 4, -100);
-walls.push([-30, 18, -29, -23]); // flyet
+const planeWall = [-30, 18, -29, -23]; walls.push(planeWall); // flyet
 let plane3speed = 0;
 
 // ---------- Mennesker ----------
@@ -254,6 +272,7 @@ function makePerson(skin, hair, shirt, pants = 0x333344, robber = false) {
   const sh = robber ? stripes() : shirt;
   box(0.9, 1, 0.5, sh, 0, 1.4, 0, g);
   const armL = box(0.22, 0.9, 0.25, sh, -0.58, 1.4, 0, g), armR = box(0.22, 0.9, 0.25, sh, 0.58, 1.4, 0, g);
+  [armL, armR].forEach(a => { a.geometry.translate(0, -0.45, 0); a.position.y = 1.85; });
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.35, 14, 10), M(skin)); head.position.y = 2.15; head.castShadow = true; g.add(head);
   const hairM = new THREE.Mesh(new THREE.SphereGeometry(0.37, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), M(hair)); hairM.position.y = 2.2; g.add(hairM);
   if (robber) makeRobberGear(g);
@@ -264,7 +283,194 @@ function animWalk(p, moving, dt) {
   const u = p.userData; if (moving) u.phase += dt * 10;
   const a = moving ? Math.sin(u.phase) * 0.6 : 0;
   u.legL.rotation.x = a; u.legR.rotation.x = -a; u.armL.rotation.x = -a * 0.6; u.armR.rotation.x = a * 0.6;
+  if (u.handsUp) { u.armL.rotation.x = u.armR.rotation.x = Math.PI + Math.sin(performance.now() / 120) * 0.15; }
+  else if (u.wave > 0) { u.wave -= dt; u.armR.rotation.x = -2.7 + Math.sin(u.wave * 14) * 0.4; }
 }
+
+// ---------- Mer liv i terminalen ----------
+const terminalTick = [];          // små animasjoner som oppdateres hver frame
+let sayHold = 0;                  // holder en beskjed synlig en stund
+function sayTemp(t, sec = 2.5) { say(t); sayHold = sec; }
+function hint(t) { if (sayHold <= 0) say(t); }
+const pt = new THREE.Vector3();
+(function buildTerminal() {
+  // --- Avgangstavler på begge endeveggene ---
+  const boards = [];
+  function board(x, z, rotY) {
+    const cv = document.createElement("canvas"); cv.width = 768; cv.height = 300;
+    const tex = new THREE.CanvasTexture(cv);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(9.2, 3.6), new THREE.MeshBasicMaterial({ map: tex }));
+    m.position.set(x, 4.4, z); m.rotation.y = rotY; scene.add(m);
+    box(0.15, 4, 9.6, 0x1b1e23, x - Math.sin(rotY) * 0.1, 4.4, z);
+    boards.push({ g: cv.getContext("2d"), tex });
+  }
+  board(-29.6, 0, Math.PI / 2); board(29.6, -1, -Math.PI / 2);
+  const FLIGHTS = [["10:15", "LR 14", "LONDON", "1"], ["10:40", "SK 802", "ROMA", "4"], ["11:05", "DY 77", "BERLIN", "2"],
+                   ["11:30", "LR 41", "PARIS", "3"], ["12:00", "LR 15", "MADRID", "5"], ["12:20", "AY 3", "TROMSØ", "6"]];
+  const OTHER = [["FORSINKET", "#ff6b6b"], ["I RUTE", "#7ee081"], ["STENGT", "#aaa"], ["I RUTE", "#7ee081"], ["SNART", "#8fd3ff"]];
+  let bt = 0, blink = false;
+  function drawBoards() {
+    blink = !blink;
+    const me = phase === "walk" ? ["GÅ TIL GATE", "#ffcf2e"] : phase === "boarding" ? [blink ? "BOARDING" : "", "#3dff6a"] : ["AVGANG ✈", "#8fd3ff"];
+    boards.forEach(({ g, tex }) => {
+      g.fillStyle = "#0b1630"; g.fillRect(0, 0, 768, 300);
+      g.fillStyle = "#ffcf2e"; g.font = "bold 34px monospace"; g.textAlign = "left"; g.fillText("AVGANGER  ✈", 20, 42);
+      g.fillStyle = "#7f8db0"; g.font = "bold 20px monospace";
+      ["TID", "FLY", "TIL", "GATE", "STATUS"].forEach((h, i) => g.fillText(h, [20, 120, 250, 420, 510][i], 78));
+      FLIGHTS.forEach((f, r) => {
+        const y = 114 + r * 32, st = r === 0 ? me : OTHER[r - 1];
+        g.fillStyle = r === 0 ? "#fff" : "#d8e0f0"; g.font = `bold ${r === 0 ? 24 : 22}px monospace`;
+        f.forEach((v, i) => g.fillText(v, [20, 120, 250, 430][i], y));
+        g.fillStyle = st[1]; g.fillText(st[0], 510, y);
+      });
+      tex.needsUpdate = true;
+    });
+  }
+  bt = 1;
+  terminalTick.push(dt => { bt += dt; if (bt > 0.5) { bt = 0; drawBoards(); } });
+
+  // --- Sikkerhetskontroll: røntgenbånd og metalldetektor ---
+  box(8, 0.85, 1.2, 0x3c414a, -12, 0.43, 3);
+  box(8, 0.05, 1.0, 0x111111, -12, 0.88, 3);
+  box(2.4, 1.6, 1.6, 0xd9dde6, -12, 1.5, 3);
+  sign("RØNTGEN", -12, 2.0, 3.82, 2.2, 0.45, "#c22");
+  walls.push([-16, -8, 2.3, 3.7]);
+  const trays = [];
+  for (let i = 0; i < 4; i++) {
+    const t = new THREE.Group();
+    box(0.9, 0.12, 0.7, 0x777777, 0, 0, 0, t);
+    box(0.55, 0.35, 0.35, pick([0xff5d73, 0x3ec6e0, 0xffb238, 0xb36bff]), 0, 0.22, 0, t);
+    t.position.set(-15.6 + i * 2, 0.97, 3); scene.add(t); trays.push(t);
+  }
+  const ARCH = { x: -12, z: 5.9 };
+  box(0.3, 2.6, 0.3, 0xb7bcc9, ARCH.x, 1.3, 5.0); box(0.3, 2.6, 0.3, 0xb7bcc9, ARCH.x, 1.3, 6.8);
+  box(0.3, 0.35, 2.1, 0xb7bcc9, ARCH.x, 2.75, 5.9);
+  const archLamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0x555555 }));
+  archLamp.position.set(ARCH.x, 3.05, 5.9); scene.add(archLamp);
+  walls.push([ARCH.x - 0.3, ARCH.x + 0.3, 4.75, 5.25], [ARCH.x - 0.3, ARCH.x + 0.3, 6.55, 7.05]);
+  sign("SIKKERHETSKONTROLL", -12, 4.4, 4.5, 7, 0.9, "#2b3a8c");
+  const guard = makePerson(0xc68642, 0x111111, 0x444a55, 0x222222);
+  guard.position.set(-10.4, 0, 7.4); guard.rotation.y = -Math.PI / 2; walls.push([-10.8, -10, 7, 7.8]);
+  let prevX = null, lampT = 0;
+  terminalTick.push(dt => {
+    trays.forEach(t => { t.position.x += dt * 1.1; if (t.position.x > -8.4) t.position.x = -15.6; });
+    const P = player.position;
+    if (prevX !== null && (prevX - ARCH.x) * (P.x - ARCH.x) < 0 && Math.abs(P.z - ARCH.z) < 0.8 && phase === "walk") {
+      if (Math.random() < 0.35) { archLamp.material.color.set(0xff2222); beep(1400, 0.5, 0.08); sayTemp("PIIIP! 🚨 Har du glemt nøklene i lomma? 😄"); }
+      else { archLamp.material.color.set(0x33ff55); beep(1000, 0.12); sayTemp("Pip! ✔ Alt i orden, du kan gå videre."); }
+      lampT = 1.5;
+    }
+    prevX = P.x;
+    if (lampT > 0 && (lampT -= dt) <= 0) archLamp.material.color.set(0x555555);
+  });
+
+  // --- Bagasjebånd med kofferter som går rundt ---
+  box(8.4, 0.6, 3.4, 0x55555c, -22, 0.3, 4);
+  box(6.2, 0.9, 1.2, 0xb7bcc9, -22, 0.45, 4);
+  walls.push([-26.2, -17.8, 2.3, 5.7]);
+  sign("BAGASJE 🧳", -22, 3.8, 4, 4.4, 0.9, "#2b3a8c");
+  const bags = [];
+  for (let i = 0; i < 9; i++) {
+    const b = box(0.8, 0.5, 0.55, pick([0xff5d73, 0x3ec6e0, 0x7ee081, 0xb36bff, 0xffb238, 0x5b8cff, 0x333333]), 0, 0.85, 0);
+    b.userData.a = i / 9 * Math.PI * 2; bags.push(b);
+  }
+  terminalTick.push(dt => bags.forEach(b => {
+    b.userData.a += dt * 0.3; const a = b.userData.a;
+    b.position.set(-22 + Math.cos(a) * 3.7, 0.85, 4 + Math.sin(a) * 1.3); b.rotation.y = -a;
+  }));
+
+  // --- Kafé og iskiosk ---
+  box(8, 1.2, 1, 0xb5651d, 22, 0.6, 5.2);
+  box(8.2, 0.12, 1.2, 0xf3e2b3, 22, 1.26, 5.2);
+  box(8, 2.6, 0.6, 0x8d5524, 22, 1.3, 9.3);
+  for (let i = 0; i < 8; i++) box(1, 0.25, 5, i % 2 ? 0xffffff : 0xe0457b, 18.5 + i, 3.35, 7.2);
+  box(0.2, 3.3, 0.2, 0xdddddd, 18.2, 1.65, 4.9); box(0.2, 3.3, 0.2, 0xdddddd, 25.8, 1.65, 4.9);
+  sign("KAFÉ ☕  IS 🍦", 22, 4.05, 4.66, 7.6, 1.0, "#e0457b", Math.PI);
+  sign("KAFÉ ☕  IS 🍦", 22, 3.0, 9.65, 7.6, 1.0, "#e0457b");
+  box(1, 1.1, 0.7, 0x222222, 19.2, 1.85, 5.3);
+  for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.09, 0.28, 10), M(0xffffff)); c.position.set(20.3 + i * 0.35, 1.46, 5.0); scene.add(c); }
+  box(2.2, 0.5, 0.9, glass, 24.4, 1.57, 5.2);
+  [0xff9bd0, 0x6b3e1f, 0xfff4d6, 0xffe066, 0x8fe08a, 0xff6b6b].forEach((c, i) => {
+    const s = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), M(c)); s.position.set(23.6 + i * 0.33, 1.5, 5.2); scene.add(s);
+  });
+  for (let i = 0; i < 10; i++) box(0.5, 0.6, 0.3, pick([0xff5d73, 0x3ec6e0, 0xffb238, 0x7ee081, 0xb36bff]), 18.6 + i * 0.75, 1.9, 8.95);
+  walls.push([17.9, 26.1, 4.6, 9.9]);
+  const barista = makePerson(0xffdbac, 0xd2691e, 0xffffff, 0x333344);
+  barista.position.set(22, 0, 7.4); barista.rotation.y = Math.PI;
+  let wave = 0;
+  terminalTick.push(dt => {
+    wave += dt; const near = player.position.distanceTo(barista.position) < 6;
+    barista.userData.armR.rotation.x = near ? -2.6 + Math.sin(wave * 8) * 0.4 : 0;
+    if (near && phase === "walk" && sayHold <= 0 && Math.random() < dt * 0.5) sayTemp(pick(["Hei! Vil du ha en is? 🍦", "Varm kakao? ☕", "Husk å drikke vann før flyturen! 💧"]), 2.5);
+  });
+
+  // --- Informasjonsskranke ---
+  const info = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 1.1, 20), M(0xffffff)); info.position.set(8, 0.55, 6); info.castShadow = true; scene.add(info);
+  const infoTop = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.12, 20), M(0x2b3a8c)); infoTop.position.set(8, 1.15, 6); scene.add(infoTop);
+  sign("ℹ INFO", 8, 3.0, 5.98, 2.2, 0.7, "#2b3a8c", Math.PI); sign("ℹ INFO", 8, 3.0, 6.02, 2.2, 0.7, "#2b3a8c");
+  const infoLady = makePerson(0x8d5524, 0x111111, 0x2b3a8c, 0x1b2550); infoLady.position.set(8, 0, 7.4); infoLady.rotation.y = Math.PI;
+  walls.push([6.7, 9.3, 4.7, 7.9]);
+
+  // --- Brus- og snacksautomater ---
+  [[-2.6, 0xe0453b, "BRUS"], [-1.2, 0x2b7bd8, "SNACKS"]].forEach(([z, c, t]) => {
+    box(0.9, 2.3, 1.2, c, 29.1, 1.15, z);
+    box(0.05, 1.1, 0.85, glass, 28.63, 1.25, z);
+    sign(t, 28.6, 2.05, z, 1.0, 0.32, "#000", -Math.PI / 2);
+  });
+  walls.push([28.5, 30, -3.3, -0.5]);
+
+  // --- Reisende med trillekofferter ---
+  const travelers = [];
+  [[-25, -6, 0.5, 2.2, 0xff7bd5], [-7, -24, 1.4, 1.7, 0x7ee081], [6, 26, 1.0, 2.0, 0xffb238], [26, 10, 2.2, 1.5, 0x3ec6e0]].forEach(([x1, x2, z, sp, shirt]) => {
+    const p = makePerson(pick([0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac]), pick([0x2b1b0e, 0xe6c35c, 0x8b4513, 0xc0c0c0]), shirt);
+    const bag = new THREE.Group(); box(0.5, 0.7, 0.3, pick([0x333333, 0x5b8cff, 0xe0457b]), 0, 0.4, 0, bag);
+    box(0.06, 0.6, 0.06, 0x888888, 0, 1.0, 0, bag); bag.position.set(0.55, 0, -0.6); p.add(bag);
+    p.position.set(x1, 0, z); travelers.push({ p, x1, x2, z, sp, dir: 1 });
+  });
+  terminalTick.push(dt => travelers.forEach(t => {
+    const goal = t.dir > 0 ? t.x2 : t.x1, dx = goal - t.p.position.x;
+    if (Math.abs(dx) < 0.1) { t.dir *= -1; return; }
+    t.p.position.x += Math.sign(dx) * Math.min(Math.abs(dx), t.sp * dt);
+    t.p.rotation.y = Math.sign(dx) * Math.PI / 2; animWalk(t.p, true, dt);
+  }));
+
+  // --- Robotstøvsuger som kjører rundt ---
+  const robot = new THREE.Group();
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.18, 20), M(0x3c414a)); disc.position.y = 0.12; robot.add(disc);
+  const bump = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.47, 0.06, 20), M(0x888888)); bump.position.y = 0.08; robot.add(bump);
+  const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0x3dff6a })); eye.position.set(0, 0.24, 0.3); robot.add(eye);
+  robot.position.set(-5, 0, -1); scene.add(robot);
+  let rAng = 1, rT = 0;
+  terminalTick.push(dt => {
+    rT += dt; eye.material.color.set(Math.floor(rT * 3) % 2 ? 0x3dff6a : 0x116622);
+    const nx = robot.position.x + Math.sin(rAng) * 1.4 * dt, nz = robot.position.z + Math.cos(rAng) * 1.4 * dt;
+    const hitPlayer = Math.hypot(nx - player.position.x, nz - player.position.z) < 0.9;
+    if (blocked(nx, nz, 0.45) || Math.abs(nx) > 28.5 || nz > 9.2 || nz < -9.2 || hitPlayer) {
+      rAng += Math.PI / 2 + Math.random() * Math.PI;
+      if (hitPlayer && phase === "walk") { beep(1800, 0.05); sayTemp("Bip bop! 🤖 Robotstøvsugeren sier unnskyld!", 1.8); }
+    } else { robot.position.x = nx; robot.position.z = nz; }
+    robot.rotation.y = rAng;
+  });
+
+  // --- Utenfor: flagg og bagasjetraller ---
+  const fcv = document.createElement("canvas"); fcv.width = 132; fcv.height = 96; const fg = fcv.getContext("2d");
+  fg.fillStyle = "#ba0c2f"; fg.fillRect(0, 0, 132, 96); fg.fillStyle = "#fff"; fg.fillRect(36, 0, 24, 96); fg.fillRect(0, 36, 132, 24);
+  fg.fillStyle = "#00205b"; fg.fillRect(42, 0, 12, 96); fg.fillRect(0, 42, 132, 12);
+  const flagMat = new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(fcv), side: THREE.DoubleSide });
+  const flags = [];
+  [-8, 8].forEach(x => {
+    box(0.15, 8, 0.15, 0xeeeeee, x, 4, 13); walls.push([x - 0.2, x + 0.2, 12.8, 13.2]);
+    const piv = new THREE.Group(); piv.position.set(x, 7.1, 13); scene.add(piv);
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.7), flagMat); f.position.x = 1.2; piv.add(f); flags.push(piv);
+  });
+  let ft = 0;
+  terminalTick.push(dt => { ft += dt; flags.forEach((f, i) => f.rotation.y = Math.sin(ft * 2 + i) * 0.35); });
+  for (let i = 0; i < 3; i++) {
+    const x = -12 + i * 0.5;
+    box(1.4, 0.08, 0.8, 0xb7bcc9, x, 0.45, 12.6); box(0.08, 1.0, 0.8, 0xb7bcc9, x - 0.7, 0.9, 12.6);
+  }
+  walls.push([-13, -10.3, 12.1, 13.1]);
+})();
 
 // spiller (flyplassansatt i uniform)
 const player = makePerson(0xf1c27d, 0xe6c35c, 0x2b3a8c, 0x1b2550);
@@ -291,10 +497,17 @@ function blocked(x, z, r = 0.5) {
 const closeBtn = document.getElementById("closeBtn"), hud = document.getElementById("hud"), fpad = document.getElementById("fpad");
 const msg = document.getElementById("msg"), act = document.getElementById("act"), actBtn = document.getElementById("actBtn");
 const check = document.getElementById("check"), fb = document.getElementById("fb"), scoreEl = document.getElementById("score");
-let phase = "walk", score = { ok: 0, bad: 0 }, passengers = [], current = null, approved = 0, followTarget = player, takeoffT = 0;
+let phase = "walk", score = { ok: 0, bad: 0, pts: 0, caught: 0, streak: 0 }, passengers = [], current = null, approved = 0, followTarget = player, takeoffT = 0;
 const NAMES = ["Emma Hansen", "Noah Berg", "Olivia Lie", "Jakob Moen", "Nora Dahl", "Filip Strand", "Sofie Bakke", "Lucas Holm",
                "Ella Vik", "Oskar Lund", "Maja Ruud", "William Aas", "Ingrid Sæther", "Aksel Brekke", "Leah Nilsen"];
 const N_PASS = 8;
+const OK_ITEMS = ["👕", "🧦", "📚", "🧸", "🪥", "🎧", "🍫", "📷", "👟", "🕶️", "🧢", "🍌", "🎮", "🧴", "☂️", "🥪"];
+const BAD_ITEMS = [["🐊", "en krokodille"], ["🐍", "en slange"], ["🧨", "fyrverkeri"], ["🦈", "en hai"]];
+const LINES = ["Hei! Jeg gleder meg sånn til London! 🇬🇧", "God dag! Får jeg vindusplass?", "Jeg har med kanelboller til bestemor. 😋",
+  "Første gang jeg flyr! Litt nervøs... 😬", "Skal på fotballkamp i London! ⚽", "Kan jeg få et klistremerke? 😊", "Puh! Jeg rakk flyet!",
+  "Er det film på flyet? 🍿", "Jeg skal besøke tante Gunn!", "Hallo, kaptein! Er du pilot også?"];
+const ROBBER_LINES = ["Ehm... jeg er helt vanlig, altså. 😅", "Ikke se på posene mine! 💰", "Penger? Hvilke penger?", "Fort, fort, slipp meg gjennom!",
+  "Jeg har ALDRI vært i en bank. Aldri.", "Fin bart, ikke sant? Den er ekte. 🥸"];
 function say(t) { msg.textContent = t; }
 function showAct(text, fn) { actBtn.textContent = text; actBtn.onclick = () => { act.style.display = "none"; fn(); }; act.style.display = "block"; }
 
@@ -303,14 +516,19 @@ function makePassengers() {
   const robberSlots = [1 + Math.floor(Math.random() * 3), 4 + Math.floor(Math.random() * 4)].slice(0, Math.random() < 0.5 ? 1 : 2);
   for (let i = 0; i < N_PASS; i++) {
     const skin = pick(SKIN), hair = pick(HAIR), shirt = pick(SHIRT);
-    let problem = Math.random() < 0.35 ? pick(["expired", "flight", "photo", "name"]) : null;
+    let problem = Math.random() < 0.4 ? pick(["expired", "flight", "photo", "name", "bag"]) : null;
     if (robberSlots.includes(i)) problem = "robber";
     const p = makePerson(skin, hair, shirt, pick([0x333344, 0x1e3a5f, 0x5a3b1f, 0x444444]), problem === "robber");
     p.position.set((i % 2 ? 1 : -1) * 0.2, 0, 16 + i * 1.6);
     const name = names[i];
     let photoHair = hair, photoSkin = skin;
     if (problem === "photo") { photoHair = pick(HAIR.filter(h => h !== hair)); photoSkin = pick(SKIN.filter(s => s !== skin)); }
-    passengers.push({ mesh: p, name, problem, robber: problem === "robber", skin, hair, shirt, photoHair, photoSkin,
+    const bag = [...OK_ITEMS].sort(() => Math.random() - 0.5).slice(0, 4);
+    let badItem = null;
+    if (problem === "bag") { badItem = pick(BAD_ITEMS); bag[Math.floor(Math.random() * 4)] = badItem[0]; }
+    if (problem === "robber") { bag[0] = "💰"; bag[2] = "💰"; }
+    const quote = pick(problem === "robber" ? ROBBER_LINES : LINES);
+    passengers.push({ mesh: p, name, problem, bag, badItem, quote, robber: problem === "robber", skin, hair, shirt, photoHair, photoSkin,
       passName: name, tixName: problem === "name" ? pick(names.filter(n => n !== name)) : name,
       expiry: problem === "expired" ? `${Math.floor(Math.random() * 28) + 1}.${Math.floor(Math.random() * 12) + 1}.${2019 + Math.floor(Math.random() * 6)}`
                                      : `${Math.floor(Math.random() * 28) + 1}.${Math.floor(Math.random() * 12) + 1}.${2028 + Math.floor(Math.random() * 6)}`,
@@ -338,22 +556,53 @@ function showDocs(p) {
   document.getElementById("pMask").style.display = p.robber ? "block" : "none";
   document.getElementById("passTxt").innerHTML = `<b>${p.passName}</b><br>Født: ${10 + Math.floor(Math.random() * 18)}.0${1 + Math.floor(Math.random() * 9)}.19${60 + Math.floor(Math.random() * 40)}<br>Gyldig til: <b>${p.expiry}</b>`;
   document.getElementById("tixTxt").innerHTML = `Navn: <b>${p.tixName}</b><br>Fly: <b>${p.flight}</b><br>Gate: 1 · Sete: ${p.seat}<br>Dato: 27.11.2026`;
-  fb.textContent = "Sjekk pass og boardingkort. Er alt riktig?"; fb.style.color = "#333";
+  document.getElementById("bagTxt").textContent = p.bag.join(" ");
+  document.getElementById("quote").textContent = "💬 " + p.quote;
+  stampEl.className = ""; stampEl.style.opacity = 0;
+  fb.textContent = "Sjekk pass, boardingkort og bagasje. Er alt i orden?"; fb.style.color = "#333";
   check.style.display = "block";
 }
-const REASON = { robber: "Det var en SKURK med pengeposer fra ranet! 🚓", expired: "Passet var utgått.", flight: "Boardingkortet var til et annet fly.", photo: "Bildet i passet var ikke av denne personen.", name: "Navnet på boardingkortet stemte ikke med passet." };
+const REASON = { robber: () => "Det var en SKURK med pengeposer fra ranet! 🚓", expired: () => "Passet var utgått.", flight: () => "Boardingkortet var til et annet fly.",
+  photo: () => "Bildet i passet var ikke av denne personen.", name: () => "Navnet på boardingkortet stemte ikke med passet.",
+  bag: p => `Det var ${p.badItem[1]} ${p.badItem[0]} i bagasjen!` };
+const stampEl = document.getElementById("stamp"), streakEl = document.getElementById("streak");
+function updateScore() {
+  scoreEl.textContent = `⭐ ${score.pts} poeng · ✔ ${score.ok} · ✖ ${score.bad} · 🚓 ${score.caught}`;
+  if (score.streak >= 3) { streakEl.textContent = `🔥 ${score.streak} på rad!`; streakEl.style.display = "block";
+    streakEl.style.animation = "none"; void streakEl.offsetWidth; streakEl.style.animation = ""; }
+  else streakEl.style.display = "none";
+}
+function stamp(allow) {
+  stampEl.textContent = allow ? "GODKJENT" : "AVVIST";
+  stampEl.style.color = stampEl.style.borderColor = allow ? "#1f8a2e" : "#d01f1f";
+  stampEl.className = ""; void stampEl.offsetWidth; stampEl.className = "go";
+  setTimeout(() => { beep(110, 0.2, 0.25); beep(70, 0.3, 0.2); }, 200);
+}
 function decide(allow) {
   if (!current || current.state !== "checking") return;
   const correct = allow === !current.problem;
-  correct ? score.ok++ : score.bad++;
-  scoreEl.textContent = `Riktige: ${score.ok} · Feil: ${score.bad}`;
-  fb.style.color = correct ? "#2a8a2e" : "#c22";
-  fb.textContent = (correct ? "✔ Riktig! " : "✖ Feil! ") + (current.problem ? REASON[current.problem] : "Alt var i orden.");
+  if (correct) { score.ok++; score.streak++; score.pts += 10 + Math.min(score.streak - 1, 5) * 2; }
+  else { score.bad++; score.streak = 0; }
   const p = current; current = null;
+  if (!allow && p.robber) { score.caught++; score.pts += 50; }
+  updateScore(); stamp(allow);
+  setTimeout(() => correct ? (beep(880, 0.08), beep(1320, 0.12)) : beep(200, 0.35, 0.08), 450);
+  fb.style.color = correct ? "#2a8a2e" : "#c22";
+  fb.textContent = (correct ? "✔ Riktig! " : "✖ Feil! ") + (p.problem ? REASON[p.problem](p) : "Alt var i orden.");
   if (allow && p.robber) say("Å nei! Skurken slapp om bord med pengene! 💰");
-  if (allow) { p.state = "waiting"; p.path = [new THREE.Vector3(3, 0, -4.6), new THREE.Vector3(7 + approved * 1.2, 0, -4.6), new THREE.Vector3(7 + approved * 1.2, 0, -8.6)]; approved++; }
-  else { if (p.robber) { say("🚓 Politiet tar skurken! Bra jobba!"); policeSiren(); } p.state = "leave"; p.path = [new THREE.Vector3(-3, 0, -3), new THREE.Vector3(-3, 0, 9), new THREE.Vector3(-2, 0, 30), new THREE.Vector3(-60, 0, 30)]; }
-  setTimeout(() => { if (phase === "boarding") { check.style.display = "none"; nextPassenger(); } }, 1600);
+  if (allow) {
+    p.state = "waiting"; p.mesh.userData.wave = 1.6;
+    p.path = [new THREE.Vector3(3, 0, -4.6), new THREE.Vector3(3, 0, -8.6), new THREE.Vector3(7 + approved * 1.2, 0, -8.6)]; approved++;
+  } else if (p.robber) {
+    say("🚨 Skurken prøver å stikke av! Politiet er på vei!"); policeSiren();
+    p.state = "fleeing"; p.speed = 5;
+    p.path = [new THREE.Vector3(-2.6, 0, -3), new THREE.Vector3(-2.4, 0, 6.2)];
+    p.onDone = () => { p.state = "caught"; p.mesh.userData.handsUp = true; p.mesh.rotation.y = 0; say("🙌 Skurken er fanget ved døra! Politiet kommer..."); };
+    callPolice(p);
+  } else {
+    p.state = "leave"; p.path = [new THREE.Vector3(-3, 0, -3), new THREE.Vector3(-2.4, 0, 9), new THREE.Vector3(-2, 0, 30), new THREE.Vector3(-60, 0, 30)];
+  }
+  setTimeout(() => { if (phase === "boarding") { check.style.display = "none"; nextPassenger(); } }, 1800);
 }
 document.getElementById("yes").onclick = () => decide(true);
 document.getElementById("no").onclick = () => decide(false);
@@ -379,18 +628,20 @@ function startBoarding() {
   phase = "boarding"; player.position.set(0, 0, -7.4); player.rotation.y = 0;
   myPlane.userData.door.material.color.set(0x222222);
   // kamera bak deg, så du ser passasjerene i ansiktet
-  controls.target.set(0, 1.7, -5.2); camera.position.set(-2.5, 3.4, -9.4);
-  say("Boarding er åpen! Sjekk pass og boardingkort. Steng boarding med B.");
+  controls.enabled = true; controls.target.set(0, 1.7, -5.2); camera.position.set(-2.5, 3.4, -9.4);
+  say("Boarding er åpen! Sjekk pass, boardingkort og bagasje. Skurker blir hentet av politiet! 🚓");
   closeBtn.style.display = "block";
   makePassengers(); nextPassenger();
 }
 function finishBoarding() {
-  say(`Alle er sjekket! ${approved} venter på flyet. Trykk B for å stenge boarding.`);
+  const rank = score.bad === 0 ? "SJEFSVAKT ⭐⭐⭐" : score.bad <= 2 ? "Supervakt ⭐⭐" : "Vakt ⭐";
+  say(`Alle er sjekket! Du fikk ${score.pts} poeng og er ${rank}! Trykk B for å stenge boarding.`);
 }
 function closeBoarding() {
   if (phase !== "boarding") return;
   phase = "walkToPlane"; closeBtn.style.display = "none"; check.style.display = "none"; current = null;
   passengers.forEach(p => { if (["queue", "atDesk", "checking"].includes(p.state)) { p.state = "leave"; p.path = [new THREE.Vector3(-3, 0, 9), new THREE.Vector3(-2, 0, 30), new THREE.Vector3(-60, 0, 30)]; } });
+  wcam.yaw = -0.5; wcam.pitch = 0.35; wcam.cur = 4;
   say("Boarding stengt! Gå til flyet gjennom gangbroen bak skranken (til høyre).");
   beep(400, 0.3);
 }
@@ -402,7 +653,7 @@ function enterPlane() {
   let k = 0;
   passengers.forEach(p => { if (p.state === "waiting") { p.state = "toPlane"; p.delay = k++ * 0.9;
     p.path = [new THREE.Vector3(4.2, 0, -8.6), new THREE.Vector3(4.2, 0, -10.5), new THREE.Vector3(4.2, 1.6, -22.5)]; } });
-  followTarget = myPlane; controls.target.set(-6, 4, -26); camera.position.set(25, 18, -2);
+  followTarget = myPlane; controls.enabled = true; controls.target.set(-6, 4, -26); camera.position.set(25, 18, -2);
 }
 
 // ---------- Cockpit i 3D ----------
@@ -452,7 +703,7 @@ function applyLook() { camera.rotation.set(-0.3 + lookPitch, -Math.PI / 2 + look
 function enterCockpit() {
   if (phase !== "boardPlane") return;
   phase = "cockpit"; cockpit.visible = true; myPlane.userData.door.material.color.set(0xccccdd);
-  walls.pop(); plane3.visible = false; myPlane.rotation.order = "YZX";
+  walls.splice(walls.indexOf(planeWall), 1); plane3.visible = false; myPlane.rotation.order = "YZX";
   scene.fog.near = 700; scene.fog.far = 3500; camera.far = 6000; camera.updateProjectionMatrix();
   camToCockpit(); hud.style.display = "block"; fpad.style.display = "flex"; buildMapBg();
   document.getElementById("help").style.display = "none";
@@ -716,11 +967,129 @@ const rr = (a, b) => a + Math.random() * (b - a);
   [[-60, 0x5b8cff], [-10, 0x2fd3a6], [45, 0xffb238]].forEach(([dx, c]) => { const pl = makePlane(c); pl.position.set(LX + dx, 4, LZ + 40); pl.rotation.y = Math.PI / 2; });
 })();
 
+// ---------- Gå-kamera (følger bak spilleren) ----------
+// Kameraet ligger alltid på en linje bak spilleren. Inne i terminalen kortes linja
+// av (i stedet for å klemme hver akse), så kameraet aldri havner foran deg.
+const wcam = { yaw: 0, pitch: 0.38, dist: 11, cur: 11 };
+const walkCamOn = () => (phase === "walk" || phase === "walkToPlane") && !inCockpit;
+let camDrag = null;
+renderer.domElement.addEventListener("pointerdown", e => { camDrag = [e.clientX, e.clientY]; });
+addEventListener("pointerup", () => { camDrag = null; });
+renderer.domElement.addEventListener("pointermove", e => {
+  if (!camDrag || !walkCamOn()) return;
+  const dx = e.clientX - camDrag[0], dy = e.clientY - camDrag[1]; camDrag = [e.clientX, e.clientY];
+  wcam.yaw -= dx * 0.006; wcam.pitch = Math.max(0.12, Math.min(0.9, wcam.pitch + dy * 0.004));
+});
+renderer.domElement.addEventListener("wheel", e => {
+  if (!walkCamOn()) return; e.preventDefault();
+  wcam.dist = Math.max(5, Math.min(24, wcam.dist * (e.deltaY > 0 ? 1.1 : 0.9)));
+}, { passive: false });
+const camT = new THREE.Vector3(), camDir = new THREE.Vector3();
+function walkCamera(dt) {
+  controls.enabled = false;
+  camT.copy(player.position); camT.y += 1.6;
+  camDir.set(Math.sin(wcam.yaw) * Math.cos(wcam.pitch), Math.sin(wcam.pitch), Math.cos(wcam.yaw) * Math.cos(wcam.pitch));
+  let d = wcam.dist;
+  const P = player.position;
+  if (Math.abs(P.x) < 30 && P.z < 10 && P.z > -10.3) {
+    const lim = (p, v, lo, hi) => v > 1e-4 ? (hi - p) / v : v < -1e-4 ? (lo - p) / v : Infinity;
+    d = Math.min(d, lim(camT.x, camDir.x, -29.3, 29.3));   // glassveggene foran/bak kan vi se gjennom
+    d = Math.max(d, 3.5);
+  }
+  wcam.cur = d < wcam.cur ? d : wcam.cur + (d - wcam.cur) * Math.min(1, dt * 2.5);
+  camera.position.copy(camT).addScaledVector(camDir, wcam.cur);
+  camera.lookAt(camT);
+  controls.target.copy(camT);
+}
+
+function stepWalker(p, dt) {
+  const m = p.mesh; if (!m.visible) return;
+  if (p.delay > 0) { p.delay -= dt; animWalk(m, false, dt); return; }
+  const tgt = p.path[0]; let moving = false;
+  if (tgt) {
+    const d = new THREE.Vector3().subVectors(tgt, m.position); const dist = d.length();
+    if (dist > 0.05) { const st = Math.min(dist, (p.speed || 3.2) * dt); m.position.addScaledVector(d.normalize(), st); m.rotation.y = Math.atan2(d.x, d.z); moving = true; }
+    else {
+      p.path.shift();
+      if (!p.path.length) {
+        if (p.state === "atDesk") { p.state = "checking"; m.rotation.y = Math.PI; showDocs(p); }
+        if (p.state === "waiting") m.rotation.y = Math.PI;
+        if (p.state === "toPlane" || p.state === "leave") m.visible = false;
+        if (p.onDone) { const f = p.onDone; p.onDone = null; f(); }
+      }
+    }
+  }
+  animWalk(m, moving, dt);
+}
+
+// ---------- Politi ----------
+const V3 = (x, z) => new THREE.Vector3(x, 0, z);
+const policeCar = new THREE.Group();
+box(4.6, 1.2, 2.1, 0xffffff, 0, 0.8, 0, policeCar); box(2.6, 0.9, 1.9, 0x223344, -0.2, 1.8, 0, policeCar);
+box(4.62, 0.3, 2.12, 0x1c3faa, 0, 0.75, 0, policeCar); box(4.64, 0.14, 2.14, 0xffd200, 0, 1.0, 0, policeCar);
+(function () {
+  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 64; const g = cv.getContext("2d");
+  g.fillStyle = "#1c3faa"; g.fillRect(0, 0, 256, 64); g.fillStyle = "#fff"; g.font = "bold 46px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("POLITI", 128, 34);
+  const mat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv) });
+  for (const s of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.6), mat); m.position.set(0.2, 0.75, s * 1.075); if (s < 0) m.rotation.y = Math.PI; policeCar.add(m); }
+  for (const [x, z] of [[1.5, 1], [1.5, -1], [-1.5, 1], [-1.5, -1]]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.3, 12), M(0x111111)); w.rotation.x = Math.PI / 2; w.position.set(x, 0.45, z); policeCar.add(w); }
+})();
+box(0.5, 0.15, 1.4, 0x333333, -0.2, 2.32, 0, policeCar);
+const blueL = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.25, 0.6), new THREE.MeshBasicMaterial({ color: 0x2244ff })); blueL.position.set(-0.2, 2.5, -0.35); policeCar.add(blueL);
+const blueR = blueL.clone(); blueR.material = blueL.material.clone(); blueR.position.z = 0.35; policeCar.add(blueR);
+policeCar.position.set(-110, 0, 30); scene.add(policeCar);
+function makeOfficer(skin, hair) {
+  const o = makePerson(skin, hair, 0x1b2a4a, 0x111a2e);
+  const cv = document.createElement("canvas"); cv.width = 128; cv.height = 64; const g = cv.getContext("2d");
+  g.fillStyle = "#d8ff3a"; g.fillRect(0, 0, 128, 64); g.fillStyle = "#1c3faa"; g.font = "bold 30px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("POLITI", 64, 34);
+  const vest = box(0.96, 0.7, 0.56, new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv) }), 0, 1.5, 0, o);
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.38, 0.2, 14), M(0x111a2e)); cap.position.y = 2.45; o.add(cap);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.405, 0.405, 0.07, 14), M(0xffffff)); band.position.y = 2.39; o.add(band);
+  o.visible = false; return { mesh: o, path: [], state: "police", speed: 4.2 };
+}
+const officers = [makeOfficer(0xe0ac69, 0x2b1b0e), makeOfficer(0xffdbac, 0xe6c35c)];
+const police = { busy: false, queue: [], target: null, onArrive: null, siren: false, t: 0 };
+function driveCar(x, cb) { police.target = x; police.onArrive = cb; }
+function callPolice(r) { police.queue.push(r); if (!police.busy) nextArrest(); }
+function nextArrest() {
+  const r = police.queue.shift(); if (!r) { police.busy = false; return; }
+  police.busy = true; police.siren = true;
+  driveCar(-4, () => {
+    let n = 0;
+    officers.forEach((o, i) => {
+      o.mesh.visible = true; o.mesh.position.set(-4.5 + i * 1.4, 0, 28.4); o.speed = 4.5;
+      o.path = [V3(-1.9 + i * 1.2, 12), i ? V3(-1.6, 7.3) : V3(-3.1, 7.2)];
+      o.onDone = () => { if (++n === 2) grab(r); };
+    });
+  });
+}
+function grab(r) {
+  say("👮 Politiet tok skurken! Bra jobba, vakt! 🎉"); beep(660, 0.1); beep(990, 0.15);
+  r.state = "escort"; r.speed = 2.6; r.mesh.userData.handsUp = true; r.path = [V3(-1.7, 12), V3(-3.6, 28.2)];
+  officers.forEach((o, i) => { o.speed = 2.6; o.path = [V3(-2.6 + i * 1.8, 12.4), V3(-4.5 + i * 1.8, 28.4)]; });
+  r.onDone = () => {
+    r.mesh.visible = false; officers.forEach(o => o.mesh.visible = false); policeSiren();
+    driveCar(150, () => { policeCar.position.x = -110; police.siren = false; nextArrest(); });
+  };
+}
+function policeTick(dt) {
+  police.t += dt;
+  const on = police.siren && Math.floor(police.t * 6) % 2;
+  blueL.material.color.set(police.siren ? (on ? 0x2244ff : 0x0a0a33) : 0x223366);
+  blueR.material.color.set(police.siren ? (on ? 0x0a0a33 : 0x2244ff) : 0x223366);
+  if (police.target === null) return;
+  const dx = police.target - policeCar.position.x;
+  if (Math.abs(dx) < 0.1) { policeCar.position.x = police.target; police.target = null; const f = police.onArrive; police.onArrive = null; f && f(); return; }
+  policeCar.position.x += Math.sign(dx) * Math.min(Math.abs(dx), Math.min(24, Math.abs(dx) * 1.4 + 3) * dt);
+}
+
 // ---------- Løkke ----------
 const clock = new THREE.Clock();
 const fwd = new THREE.Vector3(), right = new THREE.Vector3();
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
+  if (sayHold > 0) sayHold -= dt;
+  terminalTick.forEach(f => f(dt));
   // spiller
   if (phase === "walk" || phase === "walkToPlane") {
     camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize(); right.crossVectors(fwd, new THREE.Vector3(0, 1, 0));
@@ -736,38 +1105,26 @@ function loop() {
       if (!blocked(player.position.x, player.position.z + mz)) player.position.z += mz;
       player.rotation.y = Math.atan2(mx, mz);
     }
+    // hjelp spilleren inn i den smale gangbroen
+    if (phase === "walkToPlane" && moving && player.position.z < -8.6 && Math.abs(player.position.x - 4.2) < 2.2)
+      player.position.x += (4.2 - player.position.x) * Math.min(1, dt * 5);
     player.position.y = Math.max(0, Math.min(1, (-10 - player.position.z) / 12.5)) * 1.6;
     animWalk(player, moving, dt);
     if (phase === "walk") {
       const inside = Math.abs(player.position.x) < 30 && Math.abs(player.position.z) < 10;
       const nearDesk = player.position.distanceTo(new THREE.Vector3(0, 0, -7.4)) < 3;
-      if (nearDesk) { say("Du er ved Gate 1!"); if (act.style.display !== "block") showAct("START BOARDING (E)", startBoarding); }
-      else { act.style.display = "none"; say(inside ? "Gå bak den gule skranken ved GATE 1 (bakerst)." : "Gå inn på flyplassen gjennom glassdøra!"); }
+      if (nearDesk) { hint("Du er ved Gate 1!"); if (act.style.display !== "block") showAct("START BOARDING (E)", startBoarding); }
+      else { act.style.display = "none"; hint(inside ? "Gå bak den gule skranken ved GATE 1 (bakerst)." : "Gå inn på flyplassen gjennom glassdøra!"); }
     } else {
-      if (player.position.z < -10.3) say("Gå opp gangbroen til flydøra!");
+      if (player.position.z < -10.3) hint("Gå opp gangbroen til flydøra!");
       if (player.position.z < -22.2) enterPlane();
     }
   } else animWalk(player, false, dt);
 
-  // passasjerer
-  passengers.forEach(p => {
-    const m = p.mesh; if (!m.visible) return;
-    if (p.delay > 0) { p.delay -= dt; animWalk(m, false, dt); return; }
-    const tgt = p.path[0]; let moving = false;
-    if (tgt) {
-      const d = new THREE.Vector3().subVectors(tgt, m.position); const dist = d.length();
-      if (dist > 0.05) { const st = Math.min(dist, 3.2 * dt); m.position.addScaledVector(d.normalize(), st); m.rotation.y = Math.atan2(d.x, d.z); moving = true; }
-      else {
-        p.path.shift();
-        if (!p.path.length) {
-          if (p.state === "atDesk") { p.state = "checking"; m.rotation.y = Math.PI; showDocs(p); }
-          if (p.state === "waiting") m.rotation.y = Math.PI;
-          if (p.state === "toPlane" || p.state === "leave") m.visible = false;
-        }
-      }
-    }
-    animWalk(m, moving, dt);
-  });
+  // passasjerer og politi
+  passengers.forEach(p => stepWalker(p, dt));
+  officers.forEach(o => stepWalker(o, dt));
+  policeTick(dt);
   if (phase === "boardPlane" && !passengers.some(p => p.state === "toPlane" && p.mesh.visible)) enterCockpit();
 
   // blinkende knapp
@@ -800,12 +1157,14 @@ function loop() {
     camera.position.lerp(want, Math.min(1, dt * 3));
     controls.target.lerp(P.clone().add(new THREE.Vector3(0, 4, 0)), Math.min(1, dt * 6));
     camera.lookAt(controls.target);
+  } else if (walkCamOn()) {
+    walkCamera(dt);
   } else if (!inCockpit) {
     const tp = phase === "boarding" ? new THREE.Vector3(0, 1.7, -5.2) : followTarget.position.clone().add(new THREE.Vector3(0, followTarget === player ? 1.5 : 0, 0));
     const delta = tp.clone().sub(controls.target);
     controls.target.add(delta); camera.position.add(delta);
     controls.update();
-    if (player.visible && Math.abs(player.position.x) < 30 && player.position.z < 10 && player.position.z > -10.3) {
+    if (phase === "boarding") {
       camera.position.x = Math.max(-29.2, Math.min(29.2, camera.position.x));
       camera.position.z = Math.max(-9.4, Math.min(9.4, camera.position.z));
       camera.position.y = Math.max(1, Math.min(9, camera.position.y));
@@ -815,6 +1174,7 @@ function loop() {
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
+if (location.hash === "#debug") window.__fp = { police, officers, policeCar, camera, player, wcam, controls, decide, startBoarding, get phase() { return phase; }, get current() { return current; }, passengers };
 document.getElementById("guideBtn").onclick = () => toggleGuide();
 document.getElementById("camBtn").onclick = () => inCockpit ? camToOutside() : camToCockpit();
 loop();
