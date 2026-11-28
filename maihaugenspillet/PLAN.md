@@ -109,3 +109,46 @@ Egen labyrint (ikke kopi av Flåklypa-spillet), i samme ånd som Pac-Man.
 6. Hogg ved.
 7. Labyrint.
 8. Hest og kjerre.
+
+---
+
+# Neste del: byggeområde og billettluke
+
+Status: avklart 28. november 2026, ikke bygget. Ikke start før eieren sier at det er klart.
+
+## Byggeområdet
+
+- Kartet utvides til tre ruter i høyden: to nye ruter over Byen og Setrene (rad over dagens kart). Rutenettet blir 2 × 3.
+- De nye rutene har bare gress, noen trær og skogkant. Ingen hus og ingen vei fra start.
+- **Felles for alle spillere.** Alle fem bygger på samme område og ser hverandres hus. Lagres i Upstash (egen nøkkel, for eksempel `mh:bygg`).
+- Hammerknapp som åpner byggemenyen, bare på de to nye rutene.
+- Alt legges i et rutenett, lett å treffe på iPad.
+- **Vei:** man drar fingeren for å tegne vei. Svinger, T-kryss og kryss legger seg automatisk.
+- **Koster Maihaugen kroner:** cirka 2 kr per veibrikke, 20 til 60 kr per hus. Pengene trekkes fra den som bygger.
+- **Menyen:** byhus, tømmerhus med torvtak, stabbur, låve, kiosk, utedo, trær, gjerder og blomster.
+- **Flytte og rive:** man kan flytte og rive. Ved riving får man halvparten av prisen tilbake.
+- **Husene gjør noe:**
+  - En kiosk man bygger, fungerer som de andre kioskene.
+  - Et utedo man bygger, fungerer som de andre utedoene.
+  - Flere hus i byggeområdet gir flere besøkende i billettluka.
+- Hus blokkerer gutten (kollisjon). Vei er bare bakke.
+
+## Billettluka
+
+- Står ved Besøkssenteret der man starter (Byen).
+- En kø av besøkende. Hver sier hva de vil ha, for eksempel «2 voksne og 1 barn».
+- Man regner ut prisen, tar imot pengene og gir vekslepenger (samme matte-nivåer som kiosken).
+- Priser: **voksen 20 kr, barn 10 kr, honnør 15 kr**. Barn under 3 år er gratis (lurespørsmål innimellom).
+- **Man får hele billettprisen selv.**
+- **Tidspress:** utålmodige besøkende går hvis køen blir lang eller man bruker for lang tid.
+- **Besøkende vises på kartet:** noen av dem man slipper inn, går rundt på Maihaugen etterpå.
+- Flere hus i byggeområdet gir flere besøkende i køen.
+
+## Rekkefølge når vi bygger
+
+1. To nye kartruter øverst og flytting mellom dem.
+2. Byggemeny med vei (dra for å tegne) og hus i rutenett, felles lagring.
+3. Flytte, rive og halv pris tilbake.
+4. Billettluka med kø, priser og tidspress.
+5. Besøkende som går rundt på kartet.
+6. Kiosk og utedo man bygger, virker som de andre. Flere hus gir flere besøkende.
