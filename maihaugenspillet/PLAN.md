@@ -27,6 +27,15 @@ Sist oppdatert: 28. november 2026.
 - Kun bokstaven lagres, ingen navn.
 - Upstash-koblingen gjøres i Vercel (kan gjøres i Chrome når vi bygger).
 
+## Se hverandre på kartet
+
+- Flere kan spille samtidig med hver sin bokstav på hver sin enhet.
+- Hver enhet sender guttens posisjon og kart omtrent hvert sekund til Upstash, og henter de andres.
+- De andre spillerne vises som figurer i egen genserfarge med bokstaven over hodet. Bevegelsen glattes ut mellom oppdateringene.
+- På minikartet vises de andre som små prikker med bokstav.
+- Spillere som ikke har sendt noe på 15 sekunder, forsvinner fra kartet.
+- Ingen samspill i minispillene i første omgang. Kan utvides senere (for eksempel vinke, eller sitte på kjerra til hverandre).
+
 ## Plassering på kartene
 
 | Spill | Sted | Kart |
@@ -99,3 +108,4 @@ Egen labyrint (ikke kopi av Flåklypa-spillet), i samme ånd som Pac-Man.
 5. Hogg ved.
 6. Labyrint.
 7. Hest og kjerre.
+8. Se hverandre på kartet (kan flyttes fram, den bygger på punkt 1).
