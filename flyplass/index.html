@@ -101,7 +101,7 @@ import * as THREE from './lib/three.module.js';
 import { OrbitControls } from './lib/OrbitControls.js';
 
 // ---------- Oppsett ----------
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });   // hindrer at bakken flimrer gjennom på lang avstand
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
@@ -118,7 +118,7 @@ addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; cam
 scene.add(new THREE.HemisphereLight(0xffffff, 0x557744, 1.1));
 const sun = new THREE.DirectionalLight(0xffffff, 1.6);
 sun.position.set(40, 60, 30); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03;
 Object.assign(sun.shadow.camera, { left: -70, right: 70, top: 70, bottom: -70, far: 200 });
 scene.add(sun);
 
@@ -694,6 +694,7 @@ function camToCockpit() {
   camera.position.set(13.4, 0.95, 0); lookYaw = 0; lookPitch = 0; applyLook();
 }
 function camToOutside() {
+  chase.h = myPlane.rotation.y; chase.p = 0;
   inCockpit = false; scene.add(camera); controls.enabled = true; camera.fov = 55; camera.updateProjectionMatrix();
   const p = myPlane.position; controls.target.copy(p); controls.maxDistance = 250;
   camera.position.set(p.x - Math.cos(fl.h) * 45, p.y + 14, p.z + Math.sin(fl.h) * 45);
@@ -731,7 +732,7 @@ function pressButton(m) {
   if (u.key && u.key === want) {
     if (u.key === "land" && phase !== "runway") { say("Landingslys slår vi på når vi står på rullebanen."); beep(250, .2); return; }
     u.on = true; step++; beep(1200, .08);
-    if (u.key === "brake") { say("Parkeringsbrems av! Flyet takser ut til rullebanen..."); phase = "taxi"; taxiT = 0; }
+    if (u.key === "brake") { say("Parkeringsbrems av! Flyet takser ut til rullebanen..."); phase = "taxi"; taxiT = 0; lastDrag = 0; camToOutside(); }
     else if (u.key === "gas") { fl.thr = 1; say("FULL GASS! Vent til farten er over 90 knop, så trykker du ↑!"); }
     else if (u.key === "land") say("Landingslys på! Trykk GASS.");
     else say(`${u.label} er på! Neste knapp blinker.`);
@@ -752,7 +753,7 @@ function taxiStep(dt) {
   } else {
     myPlane.rotation.y += (0 - myPlane.rotation.y) * Math.min(1, dt * 3);
     if (Math.abs(myPlane.rotation.y) < 0.02) {
-      myPlane.rotation.y = 0; fl.h = 0; phase = "runway";
+      myPlane.rotation.y = 0; fl.h = 0; phase = "runway"; if (!inCockpit) camToCockpit();
       say("Vi står på rullebanen! Slå på LANDINGSLYS.");
     }
   }
@@ -978,7 +979,7 @@ addEventListener("pointerup", () => { camDrag = null; });
 renderer.domElement.addEventListener("pointermove", e => {
   if (!camDrag || !walkCamOn()) return;
   const dx = e.clientX - camDrag[0], dy = e.clientY - camDrag[1]; camDrag = [e.clientX, e.clientY];
-  wcam.yaw -= dx * 0.006; wcam.pitch = Math.max(0.12, Math.min(0.9, wcam.pitch + dy * 0.004));
+  wcam.dragT = Date.now(); wcam.yaw -= dx * 0.006; wcam.pitch = Math.max(0.12, Math.min(0.9, wcam.pitch + dy * 0.004));
 });
 renderer.domElement.addEventListener("wheel", e => {
   if (!walkCamOn()) return; e.preventDefault();
@@ -987,6 +988,9 @@ renderer.domElement.addEventListener("wheel", e => {
 const camT = new THREE.Vector3(), camDir = new THREE.Vector3();
 function walkCamera(dt) {
   controls.enabled = false;
+  // autokamera: når du går fremover, glir kameraet rolig inn bak deg
+  const fwdKey = keys["w"] || keys["arrowup"] || keys.pad_f;
+  if (fwdKey && Date.now() - (wcam.dragT || 0) > 1500) wcam.yaw += angDiff(player.rotation.y + Math.PI, wcam.yaw) * (1 - Math.exp(-dt * 1.8));
   camT.copy(player.position); camT.y += 1.6;
   camDir.set(Math.sin(wcam.yaw) * Math.cos(wcam.pitch), Math.sin(wcam.pitch), Math.cos(wcam.yaw) * Math.cos(wcam.pitch));
   let d = wcam.dist;
@@ -1083,6 +1087,9 @@ function policeTick(dt) {
   policeCar.position.x += Math.sign(dx) * Math.min(Math.abs(dx), Math.min(24, Math.abs(dx) * 1.4 + 3) * dt);
 }
 
+const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+const chase = { h: 0, p: 0 };
+
 // ---------- Løkke ----------
 const clock = new THREE.Clock();
 const fwd = new THREE.Vector3(), right = new THREE.Vector3();
@@ -1150,12 +1157,14 @@ function loop() {
   // kamera følger
   if (!inCockpit && cockpit.visible && Date.now() - lastDrag > 1500) {
     // jaktkamera: film bakfra og følg svinger og stigning
-    const P = myPlane.position, h = myPlane.rotation.y, pz = cockpit.visible ? fl.p : 0;
-    const back = new THREE.Vector3(-Math.cos(h) * Math.cos(pz), -Math.sin(pz), Math.sin(h) * Math.cos(pz));
-    const want = P.clone().addScaledVector(back, 48).add(new THREE.Vector3(0, 13, 0));
-    want.y = Math.max(want.y, 3);
-    camera.position.lerp(want, Math.min(1, dt * 3));
-    controls.target.lerp(P.clone().add(new THREE.Vector3(0, 4, 0)), Math.min(1, dt * 6));
+    // Kameraet sitter fast i forhold til flyet; bare vinklene glattes, så bakgrunnen ikke hakker.
+    const P = myPlane.position, k = 1 - Math.exp(-dt * 2.5);
+    chase.h += angDiff(myPlane.rotation.y, chase.h) * k;
+    chase.p += ((phase === "fly" ? fl.p * 0.6 : 0) - chase.p) * k;
+    const side = phase === "taxi" ? 0.6 : 0, hh = chase.h + side;      // litt fra siden mens vi takser
+    const dist = phase === "taxi" ? 40 : 48;
+    camera.position.set(P.x - Math.cos(hh) * Math.cos(chase.p) * dist, Math.max(3, P.y + 13 - Math.sin(chase.p) * dist), P.z + Math.sin(hh) * Math.cos(chase.p) * dist);
+    controls.target.set(P.x, P.y + 4, P.z);
     camera.lookAt(controls.target);
   } else if (walkCamOn()) {
     walkCamera(dt);
@@ -1174,7 +1183,7 @@ function loop() {
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
-if (location.hash === "#debug") window.__fp = { police, officers, policeCar, camera, player, wcam, controls, decide, startBoarding, get phase() { return phase; }, get current() { return current; }, passengers };
+if (location.hash === "#debug") window.__fp = { pressButton, btnMeshes, get inCockpit() { return inCockpit; }, myPlane, police, officers, policeCar, camera, player, wcam, controls, decide, startBoarding, get phase() { return phase; }, get current() { return current; }, passengers };
 document.getElementById("guideBtn").onclick = () => toggleGuide();
 document.getElementById("camBtn").onclick = () => inCockpit ? camToOutside() : camToCockpit();
 loop();
