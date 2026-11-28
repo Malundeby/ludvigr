@@ -226,3 +226,17 @@ Besøkende i parken (passiv inntekt)
 - Målere, lommebok og parkkasse er uendret foreløpig.
 - Minispill på lave skjermer (mobil på langs): mindre dialoger som kan rulles, og tallplata står ved siden av spørsmålet, så OK alltid synes. På høykant vises «snu telefonen».
 - Eldre iPad (iOS 12): bruker ikke `inset` i CSS, og har en liten erstatning for pointer-hendelser laget av berøringshendelser, så styringsringen, byggingen og minispillene virker.
+
+## Avklart 28. november 2026: hakking på eldre enheter (ikke bygget ennå)
+
+Problemet: på den gamle iPaden (iOS 12) går det frys, hopp, frys, hopp hele tiden mens gutten går. Mest sannsynlig årsak er at de store SVG-kartene (opptil 240 kB) tegnes på nytt hver gang kameraet flytter seg, og at iPaden ikke blir ferdig før neste bilde.
+
+Løsningen er delt, så nye enheter ikke taper noe:
+- Gamle eller trege enheter får kartene som ferdige bilder (PNG eller JPG) i stedet for SVG. Kollisjoner og alt annet er uendret.
+- Nye enheter beholder SVG som før og er like skarpe.
+- Lett modus slår seg på av seg selv på gamle eller trege enheter (for eksempel iOS 12, eller når det er få bilder per sekund en stund). I lett modus er det ingen blinking, puls eller skygger som går hele tiden.
+- Minikartet og det store kartet får små bilder for alle enheter i stedet for hele SVG-kartene.
+- Kameraet rundes av til hele piksler, og skalaen endres ikke mens man går.
+- Lagring og nettverk spres, så de ikke kommer i samme bilderute.
+- Et lite skript lager bildene fra SVG-kartene, så det er lett å lage dem på nytt når et kart endres.
+- Teller for bilder per sekund i et hjørne, bare når adressen slutter med ?fps. Brukes til å måle på den gamle iPaden før og etter.
