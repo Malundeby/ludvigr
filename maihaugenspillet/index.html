@@ -152,7 +152,8 @@
   #mini u { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; color: #fff; font-size: 9px; font-weight: 900; text-decoration: none; display: flex; align-items: center; justify-content: center; border: 1.5px solid #fff; z-index: 1; }
   #mini b { position: absolute; font-size: 11px; margin: -7px 0 0 -6px; }
   .players { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
-  .players button { width: 120px; height: 140px; border: none; border-radius: 26px; cursor: pointer; font-family: inherit; color: #fff; font-weight: 900; font-size: 64px;
+  .players button .crown { position: absolute; top: -30px; left: 50%; transform: translateX(-50%) rotate(-8deg); font-size: 44px; filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)); }
+  .players button { position: relative; width: 120px; height: 140px; border: none; border-radius: 26px; cursor: pointer; font-family: inherit; color: #fff; font-weight: 900; font-size: 64px;
                     display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 8px 0 rgba(0,0,0,.35); }
   .players button small { font-size: 18px; margin-top: 4px; }
   .players button:active { transform: translateY(5px); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
@@ -794,7 +795,8 @@
     net: () => netTick(true), changed: () => { if (G && blocked(S.map, S.x, S.y)) [S.x, S.y] = freeSpot(S.map, S.x, S.y); place(); } });
   // --- start: velg spiller ---
   let started = false;
-  $('players').innerHTML = PLAYERS.map(p => `<button type="button" data-p="${p}" style="background:${SHIRT[p]}">${p}<small id="pc-${p}"></small></button>`).join('');
+  // V først, med krone
+  $('players').innerHTML = ['V', ...PLAYERS.filter(p => p !== 'V')].map(p => `<button type="button" data-p="${p}" style="background:${SHIRT[p]}">${p === 'V' ? '<span class="crown">👑</span>' : ''}${p}<small id="pc-${p}"></small></button>`).join('');
   for (const p of PLAYERS) { const l = store.get('mh-p-' + p, null); if (l) $('pc-' + p).textContent = `${l.coins} KR`; }
   document.querySelectorAll('#players button').forEach(b => b.addEventListener('click', async () => {
     const p = b.dataset.p; startAudioOnce();
