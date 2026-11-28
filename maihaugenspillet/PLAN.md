@@ -224,3 +224,4 @@ Besøkende i parken (passiv inntekt)
 - Ingen synlig styringsring. Trykk på kartet, så går gutten dit (en blinkende ring viser målet). Hold og dra hvor som helst for å styre som før.
 - Gutten stopper hvis han går seg fast. Piltaster og dra avbryter turen.
 - Målere, lommebok og parkkasse er uendret foreløpig.
+- Minispill på lave skjermer (mobil på langs): mindre dialoger som kan rulles, og tallplata står ved siden av spørsmålet, så OK alltid synes. På høykant vises «snu telefonen».

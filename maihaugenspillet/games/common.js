@@ -53,6 +53,34 @@
   @keyframes mgfly { to { transform: translate(var(--dx), var(--dy)) rotate(200deg); opacity: 0; } }
   #mg .shake { animation: mgshake .35s; }
   @keyframes mgshake { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+  /* lave skjermer (mobil på langs): mindre dialog, tallplate ved siden av spørsmålet, kan rulles */
+  @media (max-height: 560px) {
+    #mg .bar { padding-top: 4px; padding-bottom: 4px; }
+    #mg .bar .t { font-size: 20px; }
+    #mg .pillb { font-size: 16px; padding: 6px 12px; }
+    #mg .money { font-size: 18px; padding: 4px 12px; }
+    #mg .ui { align-items: flex-start; padding-top: 4px; }
+    #mg .dlg { max-height: calc(100% - 10px); overflow-y: auto; padding: 10px 16px; gap: 6px; border-radius: 20px; box-shadow: 0 5px 0 #e0457b, 0 10px 30px rgba(0,0,0,.4); }
+    #mg .dlg h3 { font-size: 21px; }
+    #mg .dlg p { font-size: 16px; }
+    #mg .sayb { width: 40px; height: 40px; }
+    #mg .sayb svg { width: 22px; height: 22px; }
+    #mg .btn { font-size: 19px; padding: 8px 22px; }
+    #mg .pad { grid-template-columns: repeat(3, 64px); gap: 6px; }
+    #mg .pad button { font-size: 24px; height: 44px; }
+    #mg .disp { font-size: 30px; min-height: 44px; min-width: 130px; }
+    #mg .stars { font-size: 40px; }
+    .vis { font-size: 24px; gap: 8px; }
+    .vis .op { font-size: 28px; }
+    .vis .q { width: 52px; height: 42px; }
+    #mg .dlg:has(.pad) { display: grid; grid-template-columns: 1fr auto; column-gap: 18px; justify-items: center; align-items: center; max-width: 780px; }
+    #mg .dlg:has(.pad) > .pad { grid-column: 2; grid-row: 1 / span 4; }
+    #mg .dlg:has(.pad) > :not(.pad) { grid-column: 1; }
+  }
+  /* mobil på høykant: be om å snu telefonen */
+  @media (max-width: 600px) and (orientation: portrait) {
+    #mg .stage::before { content: '📱↻ SNU TELEFONEN FOR STØRRE BILDE'; position: absolute; left: 0; right: 0; top: 8px; text-align: center; color: #ffcf2e; font-weight: 900; font-size: 16px; z-index: 1; pointer-events: none; }
+  }
   `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   const SAY_SVG = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#08324d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#08324d"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
