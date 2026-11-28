@@ -143,7 +143,7 @@
 <script>
 (() => {
   const D = window.MAIHAUGEN;
-  const W = 1600, H = 1100, R = 15, SPEED = 240;
+  const W = 1600, H = 1100, R = 15, SPEED = 160;
   const GRID = { kart1: [0, 0], kart2: [1, 0], kart3: [0, 1], kart4: [1, 1] };
   const AT = {}; for (const k in GRID) AT[GRID[k].join(',')] = k;
   const $ = id => document.getElementById(id);
@@ -327,7 +327,7 @@
       const target = Math.atan2(ix, -iy);
       let da = target - S.ang; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
       S.ang += da * Math.min(1, dt * 14);
-      S.phase += dt * 11 * mag;
+      S.phase += dt * 8 * mag;
     } else {
       S.phase *= 0.8;
     }
