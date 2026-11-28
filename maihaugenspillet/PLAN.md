@@ -338,3 +338,10 @@ Valgt: 1 Regnekamp, 2 Gjemsel og 3 Felles parkmål. Send gave venter. Der det ik
 - Alt parkkassa tjener (billetter, besøkende, kiosker) teller mot et felles mål: 500, 1000, 2000, 4000 og så videre. Bygging trekker ikke fra.
 - Målet vises med en liten måler. Når det er nådd, kommer fyrverkeri hos alle.
 - Belønning: 500 kr låser opp KARUSELL, 1000 kr låser opp LEKEPLASS, 2000 kr låser opp FONTENE i byggemenyen. De teller som hus og gir flere besøkende.
+
+## Bygget 28. november 2026: turer fra det store kartet følger stiene
+
+- Når gutten går av seg selv (dobbelttrykk på det store kartet), bruker han stiene på kartet. Han går bare utenfor stien det første stykket inn til stien og det siste stykket fram til stedet du trykket.
+- Stiene leses fra kartene (elementene med sti-fargen #dcbd84) og lagres i stier.js. Kjør python3 verktoy/lag-stier.py når et kart endres.
+- I Nybygda og Ludvigs bygd teller veiene dere har bygget, som sti.
+- Å gå utenfor stien koster 14 ganger mer i veivalget, og snarveier langs en sti må ligge på stien.

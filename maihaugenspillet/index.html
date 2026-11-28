@@ -404,6 +404,7 @@
 <script src="games/honer.js"></script>
 <script src="games/regn.js"></script>
 <script src="musikk.js"></script>
+<script src="stier.js"></script>
 <script src="bygg.js"></script>
 <script>
 (() => {
@@ -516,14 +517,20 @@
   const CELL = 20, CW = W / CELL, CH = H / CELL, GW = CW * 2, GH = CH * 3;
   const offOf = k => [GRID[k][0] * W, (GRID[k][1] + 1) * H];
   const gridCache = {};
+  // Stiene på kartet (fra stier.js): én bit per rute. Bygget vei i Nybygda og Ludvigs bygd teller også som sti.
+  const STI = {};
+  for (const k in (window.STIER || {})) { const hx = STIER[k], a = new Uint8Array(CW * CH); for (let i = 0; i < a.length; i++) a[i] = (parseInt(hx[i >> 2], 16) >> (3 - (i & 3))) & 1; STI[k] = a; }
+  // 0 = stengt, 1 = utenfor sti, 2 = sti
   function mapGrid(k) {
-    const sig = D[k].col.rects.length + ':' + D[k].col.rects.map(r => r[0] + r[1]).join(',');
+    const veier = window.BY ? BY.mapBlocks(k).filter(b => b.t === 'vei') : [];
+    const sig = D[k].col.rects.length + ':' + D[k].col.rects.map(r => r[0] + r[1]).join(',') + '|' + veier.map(b => b.x + b.y * 7).join(',');
     if (gridCache[k] && gridCache[k].sig === sig) return gridCache[k].g;
-    const g = new Uint8Array(CW * CH);
+    const g = new Uint8Array(CW * CH), sti = STI[k];
     for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
       const px = Math.max(R, Math.min(W - R, x * CELL + CELL / 2)), py = Math.max(R, Math.min(H - R, y * CELL + CELL / 2));
-      g[y * CW + x] = blocked(k, px, py) ? 0 : 1;
+      g[y * CW + x] = blocked(k, px, py) ? 0 : sti && sti[y * CW + x] ? 2 : 1;
     }
+    for (const b of veier) for (let y = Math.floor(b.y / CELL); y < Math.ceil((b.y + b.h) / CELL); y++) for (let x = Math.floor(b.x / CELL); x < Math.ceil((b.x + b.w) / CELL); x++) if (g[y * CW + x]) g[y * CW + x] = 2;
     gridCache[k] = { sig, g };
     return g;
   }
@@ -564,7 +571,8 @@
         const j = ny * GW + nx;
         if (!g[j] || done[j]) continue;
         if (dx && dy && (!g[y * GW + nx] || !g[ny * GW + x])) continue;
-        const c = cost[i] + (dx && dy ? 1.41 : 1);
+        // utenfor stien koster mye mer, så han bruker stiene og bare går av dem det siste stykket
+        const c = cost[i] + (dx && dy ? 1.41 : 1) * (g[j] === 2 ? 1 : OFF_STI);
         if (c < cost[j]) { cost[j] = c; from[j] = i; push(j, c + hh(j)); }
       }
     }
@@ -572,12 +580,16 @@
     const path = []; for (let i = b; i >= 0; i = from[i]) { path.push(i); if (i === a) break; }
     return path.reverse();
   }
-  function clearLine(g, a, b) {
+  const OFF_STI = 14;
+  // rett linje fra a til b uten hindringer; onlySti: hele linja må ligge på sti
+  function clearLine(g, a, b, onlySti) {
     const ax = a % GW, ay = (a / GW) | 0, bx = b % GW, by = (b / GW) | 0, n = Math.ceil(Math.hypot(bx - ax, by - ay) * 3);
     for (let s = 1; s < n; s++) {
       const fx = ax + (bx - ax) * s / n, fy = ay + (by - ay) * s / n;
       // sjekk også litt til sidene, så han ikke skjærer hjørner
-      if (!g[Math.round(fy) * GW + Math.round(fx)] || !g[Math.floor(fy) * GW + Math.floor(fx)] || !g[Math.ceil(fy) * GW + Math.ceil(fx)]) return false;
+      const c1 = g[Math.round(fy) * GW + Math.round(fx)], c2 = g[Math.floor(fy) * GW + Math.floor(fx)], c3 = g[Math.ceil(fy) * GW + Math.ceil(fx)];
+      if (!c1 || !c2 || !c3) return false;
+      if (onlySti && c1 !== 2) return false;
     }
     return true;
   }
@@ -585,7 +597,9 @@
     const out = [path[0]]; let i = 0;
     while (i < path.length - 1) {
       let j = Math.min(path.length - 1, i + 40);
-      while (j > i + 1 && !clearLine(g, path[i], path[j])) j--;
+      // går ruta langs en sti, må snarveien også ligge på stien
+      const onSti = k => { for (let q = i; q <= k; q++) if (g[path[q]] === 2) return true; return false; };
+      while (j > i + 1 && !clearLine(g, path[i], path[j], onSti(j))) j--;
       out.push(path[j]); i = j;
     }
     return out;
