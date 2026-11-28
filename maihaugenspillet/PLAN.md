@@ -200,7 +200,7 @@ Rekkefølge (bestemt av Claude)
 5. Byggemeny: vei, hus, snu, flytte, rive, felles lagring.
 6. Kiosk og utedo man bygger, virker. Flere hus gir flere besøkende.
 
-## Avklart 28. november 2026: billettluka uten tidspress, og besøkende som bruker penger
+## Avklart og bygget 28. november 2026: billettluka uten tidspress, og besøkende som bruker penger
 
 Billettluka
 - Ingen tidsvindu lenger. De besøkende venter så lenge det trengs og går aldri fra køen.

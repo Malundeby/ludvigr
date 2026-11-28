@@ -2,7 +2,8 @@
 // GET  /api/mh?p=L                 -> { state }
 // GET  /api/mh?bygg=1              -> { cash, ver, items: { id: item } }
 // POST /api/mh { p, pos?, state?, parkAdd?, ops? }
-//      -> { ok, others: [{p,map,x,y,ang}], cash, ver, results }
+//      -> { ok, others: [{p,map,x,y,ang}], cash, ver, results, trickle }
+//   trickle: 1 når enheten har besøkende i parken. Parkkassa får 10 kr hvert 5. minutt totalt (mh:park:trickle).
 //   ops: [{ op: 'put', id, item, cost } | { op: 'del', id, refund }]
 const PLAYERS = ['L', 'K', 'Ø', 'M', 'V'];
 // Vercel kan legge et prefiks foran navnene (for eksempel STORAGE_KV_REST_API_URL)
@@ -23,13 +24,20 @@ async function redis(cmd) {
 }
 
 // Ett kall: posisjon, tilstand, parkkasse og byggeendringer, og hent alles posisjoner.
-// KEYS: pres, state, cash, ver, items   ARGV: player, pos, state, parkAdd, opsJson, startCash
-const LUA = `--mh2
+// KEYS: pres, state, cash, ver, items, trickle   ARGV: player, pos, state, parkAdd, opsJson, startCash, trickle, now
+const LUA = `--mh3
 redis.call('SETNX', KEYS[3], ARGV[6])
 if ARGV[2] ~= '' then redis.call('HSET', KEYS[1], ARGV[1], ARGV[2]) end
 if ARGV[3] ~= '' then redis.call('SET', KEYS[2], ARGV[3]) end
 local add = tonumber(ARGV[4]) or 0
 if add ~= 0 then redis.call('INCRBY', KEYS[3], add) end
+local tr = 0
+if ARGV[7] == '1' then
+  local now = tonumber(ARGV[8])
+  local last = tonumber(redis.call('GET', KEYS[6]) or '0') or 0
+  if now - last > 600000 or now < last then redis.call('SET', KEYS[6], now)
+  elseif now - last >= 300000 then redis.call('SET', KEYS[6], now); redis.call('INCRBY', KEYS[3], 10); tr = 10 end
+end
 local res = {}
 if ARGV[5] ~= '' then
   local ops = cjson.decode(ARGV[5])
@@ -51,7 +59,7 @@ if ARGV[5] ~= '' then
   end
   redis.call('INCR', KEYS[4])
 end
-return { redis.call('HGETALL', KEYS[1]), redis.call('GET', KEYS[3]), redis.call('GET', KEYS[4]) or '0', cjson.encode(res) }`;
+return { redis.call('HGETALL', KEYS[1]), redis.call('GET', KEYS[3]), redis.call('GET', KEYS[4]) or '0', cjson.encode(res), tr }`;
 
 function readBody(req) {
   if (req.body && typeof req.body === 'object') return Promise.resolve(req.body);
@@ -100,14 +108,14 @@ module.exports = async (req, res) => {
           ? { op: 'put', id: String(o.id).slice(0, 40), item: clean(o.item || {}), cost: Math.max(0, Math.min(500, Math.round(+o.cost || 0))) }
           : { op: 'del', id: String(o.id).slice(0, 40), refund: Math.max(0, Math.min(250, Math.round(+o.refund || 0))) }));
       }
-      const [all, cash, ver, rj] = await redis(['EVAL', LUA, '5', 'mh:pres', 'mh:state:' + p, 'mh:park:cash', 'mh:park:ver', 'mh:bygg', p, pos, st, String(add), ops, String(START_CASH)]);
+      const [all, cash, ver, rj, tr] = await redis(['EVAL', LUA, '6', 'mh:pres', 'mh:state:' + p, 'mh:park:cash', 'mh:park:ver', 'mh:bygg', 'mh:park:trickle', p, pos, st, String(add), ops, String(START_CASH), b.trickle ? '1' : '0', String(now)]);
       const others = [];
       for (let i = 0; i < all.length; i += 2) {
         if (all[i] === p) continue;
         try { const o = JSON.parse(all[i + 1]); if (now - o.t < 15000) others.push({ p: all[i], map: o.map, x: o.x, y: o.y, ang: o.ang }); } catch (e) {}
       }
       let results; try { results = JSON.parse(rj); if (!Array.isArray(results)) results = []; } catch (e) { results = []; }
-      res.status(200).json({ ok: true, others, cash: +cash || 0, ver: +ver || 0, results });
+      res.status(200).json({ ok: true, others, cash: +cash || 0, ver: +ver || 0, results, trickle: +tr || 0 });
       return;
     }
     res.status(405).json({ error: 'method' });

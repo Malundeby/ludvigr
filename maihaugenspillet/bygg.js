@@ -221,36 +221,87 @@
       return { scale: sc, cx: (W - vw / sc) / 2, cy: (H - vh / sc) / 2 };
     }
 
-    // --- besøkende som går rundt i Byen ---
+    // --- besøkende som går rundt i parken (Byen, Nybygda og Ludvigs bygd) ---
+    // De blir i 20 minutter. Mens det er besøkende, får parkkassa 10 kr hvert 5. minutt totalt.
+    const LIFE = 20 * 60, TRICKLE_S = 300, TRICKLE_KR = 10;
     const npcs = [];
     const NCOL = ['#e0453a', '#2f6fd6', '#3e9a41', '#8e4fd6', '#ff8a1e', '#e0457b', '#2b9aa0'];
+    const CHAIN = ['kart1', 'kart5', 'kart6'];
+    // utgang fra ett kart og inngang på naboen
+    const LINK = {
+      'kart1>kart5': [[1150, 8], [1150, H - 8]], 'kart5>kart1': [[1150, H - 8], [1150, 8]],
+      'kart5>kart6': [[W - 8, 560], [8, 560]], 'kart6>kart5': [[8, 560], [W - 8, 560]]
+    };
+    function mkNpc(o) {
+      return Object.assign({ m: 'kart1', x: 1330 + Math.random() * 30, y: 960 + Math.random() * 30, until: Date.now() + LIFE * 1000,
+        col: NCOL[Math.floor(Math.random() * NCOL.length)], kid: Math.random() < 0.35, el: null, ph: Math.random() * 6, path: [], wait: 0, stuck: 0 }, o || {});
+    }
     function spawn(n) {
-      for (let i = 0; i < n && npcs.length < 10; i++) {
-        npcs.push({ x: 1330 + Math.random() * 30, y: 960 + Math.random() * 30, tx: 0, ty: 0, life: 180 + Math.random() * 120, col: NCOL[Math.floor(Math.random() * NCOL.length)], kid: Math.random() < 0.35, el: null, ph: Math.random() * 6 });
-        pickTarget(npcs[npcs.length - 1]);
-      }
+      for (let i = 0; i < n && npcs.length < 10; i++) { const p = mkNpc(); npcs.push(p); pickTarget(p); }
+      saveNpcs();
+    }
+    function saveNpcs() { store.set('mh-npcs', npcs.map(n => ({ m: n.m, x: Math.round(n.x), y: Math.round(n.y), until: n.until, col: n.col, kid: n.kid }))); }
+    function loadNpcs() {
+      const now = Date.now();
+      for (const o of store.get('mh-npcs', [])) if (o && o.until > now && D[o.m] && npcs.length < 10) { const p = mkNpc(o); npcs.push(p); pickTarget(p); }
+    }
+    function route(from, to) {
+      const out = []; let a = CHAIN.indexOf(from); const b = CHAIN.indexOf(to);
+      if (a < 0 || b < 0) return out;
+      while (a !== b) { const nx = a + (b > a ? 1 : -1), L = LINK[CHAIN[a] + '>' + CHAIN[nx]]; out.push({ m: CHAIN[a], x: L[0][0], y: L[0][1], jump: { m: CHAIN[nx], x: L[1][0], y: L[1][1] } }); a = nx; }
+      return out;
     }
     function pickTarget(n) {
-      const st = D.kart1.stations, s = st[Math.floor(Math.random() * st.length)];
-      n.tx = s.r[0] + s.r[2] / 2 + (Math.random() - 0.5) * 160; n.ty = s.r[1] + s.r[3] + 30 + Math.random() * 40;
+      let m = 'kart1', tx, ty;
+      const kiosks = []; for (const km of BUILD_MAPS) for (const sp of specials(km)) if (sp.kind === 'kiosk') kiosks.push([km, sp.r]);
+      if (kiosks.length && Math.random() < 0.4) {
+        const [km, r] = kiosks[Math.floor(Math.random() * kiosks.length)];
+        m = km; tx = r[0] + r[2] / 2 + (Math.random() - 0.5) * 40; ty = r[1] + r[3] + 22;
+      } else {
+        const st = D.kart1.stations, s = st[Math.floor(Math.random() * st.length)];
+        tx = s.r[0] + s.r[2] / 2 + (Math.random() - 0.5) * 160; ty = s.r[1] + s.r[3] + 30 + Math.random() * 40;
+      }
+      n.path = route(n.m, m).concat([{ m, x: tx, y: ty }]); n.stuck = 0;
+    }
+    let trickT = 0, saveT = 0;
+    function coinPop() {
+      h.sfx('coin');
+      const vis = npcs.filter(n => n.el);
+      if (vis.length) {
+        const n = vis[Math.floor(Math.random() * vis.length)], e = document.createElement('div');
+        e.className = 'npcCoin'; e.textContent = `🪙 +${TRICKLE_KR}`; e.style.left = n.x + 'px'; e.style.top = (n.y - 30) + 'px';
+        $('npcs').appendChild(e); setTimeout(() => e.remove(), 1800);
+      }
+      const ps = $('park'); ps.classList.remove('bump'); void ps.offsetWidth; ps.classList.add('bump');
     }
     function updateNpcs(dt) {
-      const box = $('npcs'), here = h.map() === 'kart1';
+      const box = $('npcs'), cur = h.map(), now = Date.now();
       for (let i = npcs.length - 1; i >= 0; i--) {
-        const n = npcs[i]; n.life -= dt;
-        if (n.life <= 0) { if (n.el) n.el.remove(); npcs.splice(i, 1); continue; }
-        const dx = n.tx - n.x, dy = n.ty - n.y, d = Math.hypot(dx, dy);
-        if (d < 8) { if (Math.random() < dt * 0.3) pickTarget(n); }
+        const n = npcs[i];
+        if (n.until <= now) { if (n.el) n.el.remove(); npcs.splice(i, 1); continue; }
+        if (!n.path.length) { n.wait -= dt; if (n.wait <= 0) pickTarget(n); }
         else {
-          const sp = 55 * dt, nx = n.x + dx / d * sp, ny = n.y + dy / d * sp;
-          if (!h.blocked('kart1', nx, ny)) { n.x = nx; n.y = ny; } else if (!h.blocked('kart1', nx, n.y)) n.x = nx; else if (!h.blocked('kart1', n.x, ny)) n.y = ny; else pickTarget(n);
-          n.ph += dt * 8; n.a = Math.atan2(dx, -dy);
+          const wp = n.path[0], dx = wp.x - n.x, dy = wp.y - n.y, d = Math.hypot(dx, dy);
+          if (d < 10 || n.stuck > 2.5) {
+            if (wp.jump) { n.m = wp.jump.m; n.x = wp.jump.x; n.y = wp.jump.y; n.path.shift(); }
+            else if (d < 10) { n.path.shift(); n.wait = 3 + Math.random() * 8; }
+            else pickTarget(n);
+            n.stuck = 0;
+          } else {
+            const sp = 55 * dt, nx = n.x + dx / d * sp, ny = n.y + dy / d * sp, ox = n.x, oy = n.y;
+            if (!h.blocked(n.m, nx, ny)) { n.x = nx; n.y = ny; } else if (!h.blocked(n.m, nx, n.y)) n.x = nx; else if (!h.blocked(n.m, n.x, ny)) n.y = ny;
+            if (Math.hypot(n.x - ox, n.y - oy) < sp * 0.3) n.stuck += dt; else n.stuck = Math.max(0, n.stuck - dt);
+            n.ph += dt * 8; n.a = Math.atan2(dx, -dy);
+          }
         }
-        if (here) {
+        if (n.m === cur) {
           if (!n.el) { n.el = document.createElement('div'); n.el.className = 'npc'; n.el.innerHTML = `<svg viewBox="-20 -20 40 40" width="${n.kid ? 30 : 40}" height="${n.kid ? 30 : 40}"><ellipse cx="0" cy="3" rx="14" ry="9" fill="${n.col}" stroke="#121736" stroke-width="2"/><circle cx="0" cy="0" r="8" fill="${['#7a4a1e', '#f2d16b', '#2b1a10', '#d0d0d0'][Math.floor(n.ph) % 4]}" stroke="#121736" stroke-width="2"/></svg>`; box.appendChild(n.el); }
           n.el.style.transform = `translate(${n.x}px,${n.y}px) rotate(${n.a || 0}rad)`;
         } else if (n.el) { n.el.remove(); n.el = null; }
       }
+      // uten nett: regn ut de passive pengene her på enheten
+      if (!h.online() && npcs.length) { trickT += dt; if (trickT >= TRICKLE_S) { trickT = 0; cash += TRICKLE_KR; saveLocal(); hud(); coinPop(); } }
+      saveT += dt; if (saveT > 5) { saveT = 0; saveNpcs(); }
     }
 
     // nærhet: bygget kiosk og utedo virker
@@ -268,12 +319,14 @@
       const b = {};
       if (pendingPark) { b.parkAdd = pendingPark; }
       if (pendingOps.length) b.ops = pendingOps;
+      if (npcs.length) b.trickle = 1;
       return b;
     }
     function sent(b, j) {
       if (b.parkAdd) pendingPark -= b.parkAdd;
       if (b.ops) pendingOps = pendingOps.slice(b.ops.length);
       if (!j) { if (b.parkAdd) pendingPark += b.parkAdd; if (b.ops) pendingOps = b.ops.concat(pendingOps); return; }
+      if (j.trickle) { cash += j.trickle; coinPop(); }
       const failed = b.ops && (j.results || []).some(r => r === 0);
       if (failed) { h.toast('🏛️ IKKE NOK PENGER I PARKKASSA', 2000); }
       const expect = ver + (b.ops ? 1 : 0);
@@ -289,11 +342,12 @@
     view.addEventListener('pointerup', onUp, true);
     view.addEventListener('pointercancel', onUp, true);
     buildPalette();
+    loadNpcs();
     $('hammer').addEventListener('click', () => setActive(true));
     $('hammer').addEventListener('pointerdown', e => e.stopPropagation());
     return {
       load, render, hud, camera: () => active ? camera() : null, active: () => active, setActive, addPark, payload, sent, spawn, updateNpcs, specials,
-      houseCount, cash: () => cash, CAT,
+      houseCount, cash: () => cash, CAT, npcs: () => npcs,
       mapBlocks: m => onMap(m).map(([, it]) => { const [x, y, w, hh] = rectPx(it); return { x, y, w, h: hh, t: it.t }; })
     };
   }

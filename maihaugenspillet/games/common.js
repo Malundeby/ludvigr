@@ -139,10 +139,11 @@
       if (opts.autoSay !== false && opts.sayText) host.say(opts.sayText);
     });
   }
-  // Spør etter et tall. Gir true hvis riktig innen to forsøk.
+  // Spør etter et tall. Gir true hvis riktig innen to forsøk. firstTry() sier om det var riktig med en gang.
+  let lastFirst = false;
   function ask(question, answer, sayText, visual) {
     return new Promise(ok0 => {
-      dlgOpen = true; let tries = 0, val = '';
+      dlgOpen = true; let tries = 0, val = ''; lastFirst = false;
       const ok = v => { pendingAsk = null; removeEventListener('keydown', kh, true); ok0(v); }; pendingAsk = v => ok(v);
       const d = document.createElement('div'); d.className = 'dlg';
       d.innerHTML = `<div class="row2 sayrow"><h3>${question}</h3></div>${visual ? `<div class="vis">${visual}</div>` : ''}<div class="disp" id="mgDisp"></div><div class="pad">` +
@@ -156,7 +157,7 @@
         if (k === 'del') val = val.slice(0, -1);
         else if (k === 'ok') {
           if (!val) return;
-          if (+val === answer) { host.sfx('win'); host.say('Riktig!'); disp.style.background = '#c8f5c9'; disp.style.borderColor = '#3e9a41'; disp.textContent = '✅ ' + val; cheer(true); pendingAsk = null; removeEventListener('keydown', kh, true); setTimeout(() => { if (ui.contains(d)) { ui.innerHTML = ''; dlgOpen = false; } ok(true); }, 950); return; }
+          if (+val === answer) { host.sfx('win'); host.say('Riktig!'); disp.style.background = '#c8f5c9'; disp.style.borderColor = '#3e9a41'; disp.textContent = '✅ ' + val; lastFirst = tries === 0; cheer(true); pendingAsk = null; removeEventListener('keydown', kh, true); setTimeout(() => { if (ui.contains(d)) { ui.innerHTML = ''; dlgOpen = false; } ok(true); }, 950); return; }
           tries++; host.sfx('bad'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake');
           if (tries >= 2) {
             removeEventListener('keydown', kh, true); pendingAsk = null;
@@ -215,7 +216,7 @@
     $('mgTitle').textContent = (h.title || game.title || '').toUpperCase();
     root.style.display = 'flex'; ui.innerHTML = ''; dlgOpen = false; fit(); refreshCoins();
     const api = {
-      g, LW, LH, D, dialog, ask, finish, coinsHtml, cheer, cancelDialog,
+      g, LW, LH, D, dialog, ask, firstTry: () => lastFirst, finish, coinsHtml, cheer, cancelDialog,
       panel: el => { dlgOpen = true; ui.innerHTML = ''; ui.appendChild(el); }, clearPanel: () => { ui.innerHTML = ''; dlgOpen = false; }, say: h.say, sfx: h.sfx, refreshCoins,
       coins: () => h.getCoins(), addCoins: n => { h.addCoins(n); refreshCoins(); },
       math: () => h.getMath(), mathResult: ok => h.mathResult(ok), apply: eff => h.apply(eff),
