@@ -138,7 +138,9 @@ Status: avklart 28. november 2026, ikke bygget. Ikke start før eieren sier at d
 - **Lommebok (private penger):** hver spiller har sin egen. Tjenes i minispillene og ved å jobbe i kiosken. Brukes til mat, drikke og utedo.
 - **Parkkassa (parkens penger):** felles for alle spillere, som byggeområdet. Billettsalg går hit. Bygging betales herfra, og ved riving går halvparten tilbake hit.
 - Vises som to tydelig forskjellige beløp (lommebok med gul mynt, parkkasse med eget symbol).
-- Uavklart: om man skal kunne gi fra lommeboka til parkkassa (eller omvendt).
+- Man kan **ikke** flytte penger mellom lommebok og parkkasse, verken den ene eller andre veien.
+- Parkkassa starter med **100 kr**.
+- Parkkassa vises **hele tiden**, under lommeboka med eget symbol.
 
 ## Billettluka
 
@@ -172,3 +174,28 @@ Mål: man skal kunne handle uten å MÅTTE lese teksten. Teksten blir stående, 
 - **Ikke nok penger:** lommeboka vises tom eller med for få mynter, med et rødt kryss over varen. Ingen tekst nødvendig.
 - **Tydelig når svaret er riktig:** stort grønt hake-symbol ✅ og glad lyd, stjerner/konfetti som spretter, varen hopper ned i en pose, og gutten sier «Riktig!». Galt svar: mild rist, oransje (ikke rødt og skummelt) og et nytt forsøk.
 - Samme stil brukes senere i billettluka.
+
+## Avklart 28. november 2026 (svar på spørsmålslista)
+
+Byggeområdet
+- Alle kan flytte og rive alt, også det andre har bygget. Det vises hvem som bygde hva.
+- Priser: vei 2 kr, blomst 2 kr, gjerde 3 kr, tre 5 kr, utedo 20 kr, stabbur 30 kr, kiosk 40 kr, tømmerhus 40 kr, byhus 50 kr, låve 60 kr.
+- En kiosk man bygger, selger det samme som kiosken på Torget.
+- Husene kan snus en kvart runde med en knapp.
+- De to nye kartene heter **Nybygda** og **Ludvigs bygd**.
+
+Billettluka
+- Står som et nytt sted ved Besøkssenteret i Byen, merket med 🎮.
+- En besøkende venter 30 sekunder før den går. Ansiktet blir sintere og sintere. Det koster ingenting når noen går, man går bare glipp av salget.
+- En vakt er 8 besøkende.
+- Stjerner: 3 hvis alle fikk billett og ingen gikk, 2 hvis én eller to gikk, ellers 1.
+- Inntil 10 besøkende går rundt på kartet samtidig. De går mellom stedene og forsvinner etter noen minutter.
+- Én ekstra besøkende i køen per tredje hus i byggeområdet, høyst 8 ekstra.
+
+Rekkefølge (bestemt av Claude)
+1. Tydeligere og mer visuell kioskbetaling (liten, og gjenbrukes i billettluka).
+2. Parkkasse ved siden av lommeboka.
+3. Billettluka med kø, tidspress, stjerner og besøkende på kartet.
+4. Nybygda og Ludvigs bygd (to nye kartruter øverst).
+5. Byggemeny: vei, hus, snu, flytte, rive, felles lagring.
+6. Kiosk og utedo man bygger, virker. Flere hus gir flere besøkende.
