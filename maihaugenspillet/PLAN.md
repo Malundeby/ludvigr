@@ -267,3 +267,13 @@ Slik ble det bygget:
 - Under kartet står en rad med knapper: 🎮 Spill, 🏪 Kiosk, 🚽 Utedo, 👥 Spillere, 🔨 Bygget.
 - Trykk på en knapp, så blir de symbolene større og blinker, og de andre blir svakere. Nytt trykk slår det av.
 - Bygget slik: veien finnes med et rutenett på 20 piksler over alle seks kartene (A*), og ruta rettes ut der det er fri sikt. Går han seg fast, finner han ny vei (opptil tre ganger), ellers stopper han. Spill på det store kartet viser spillets eget symbol, med små stjerner under når de er tatt.
+
+## Avklart 28. november 2026: toppliste (ikke bygget ennå)
+
+- Topp 10 per lek: Fiske, Hogg ved, Eplejakten, Hest og kjerre og Billettluka. Kioskene er ikke med.
+- Skåren er kronene man tjener i runden: fisk solgt, ved solgt, epler plukket, kroner fra kjerra og billettpenger.
+- Hver linje viser plass, skår, navn (spillerbokstaven med fargen sin) og dato som «28. nov».
+- Alle runder teller, så samme spiller kan stå flere ganger. Med bare fem spillere ville ett resultat per spiller aldri gitt mer enn fem linjer. Ved lik skår står den eldste først.
+- Lista vises på kortet før man starter en lek, og i en egen 🏆 knapp på det store kartet med alle lekene.
+- Når en runde kommer inn på lista, får man beskjed («NY REKORD!» for førsteplass, ellers «DU KOM PÅ TOPPLISTA SOM NR. 4»).
+- Lagres på serveren (nøkkel som begynner på mh:top:), felles for alle. Uten nett lagres lista lokalt på enheten.
