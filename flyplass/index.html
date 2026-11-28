@@ -32,8 +32,14 @@
   .doc h3 { font-size: 15px; letter-spacing: 1px; margin-bottom: 4px; }
   .bad { color: #ffdd57; }
   #check .row { display: flex; gap: 14px; justify-content: center; margin-top: 12px; }
-  .xray { flex: 1 1 200px; background: #06213f; color: #9fe8ff; border: 2px solid #1c5d8f; }
-  .xray .items { font-size: 30px; letter-spacing: 6px; margin-top: 4px; filter: drop-shadow(0 0 6px #5fd4ff) saturate(0.6); }
+  .xray { flex: 1.4 1 260px; background: #06213f; color: #9fe8ff; border: 2px solid #1c5d8f; }
+  .xray .items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+  .xray .items span { font-size: 38px; text-align: center; background: #0d3560; border-radius: 10px; padding: 4px 0;
+                      filter: drop-shadow(0 0 6px #5fd4ff); }
+  .rules { flex: 1 1 200px; background: #fff3f3; color: #5a1010; border: 3px solid #d01f1f; }
+  .rules h3 { color: #d01f1f; }
+  .rules .list { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 10px; font-size: 14px; }
+  .rules .list div { white-space: nowrap; } .rules .list b { font-size: 22px; vertical-align: middle; }
   #quote { background: #fff; border: 2px solid #ccc; border-radius: 14px; padding: 6px 12px; margin: 0 auto 10px; width: fit-content;
            max-width: 95%; font-size: 17px; font-weight: bold; color: #333; position: relative; }
   #quote:after { content: ""; position: absolute; left: 30px; bottom: -10px; border: 10px solid transparent; border-top-color: #ccc; border-bottom: 0; }
@@ -74,8 +80,8 @@
       <div class="photo"><div class="shirt" id="pShirt"></div><div class="face" id="pFace"></div><div class="hair" id="pHair"></div><div id="pMust" style="display:none;position:absolute;left:24px;top:56px;width:32px;height:6px;background:#111;border-radius:3px"></div><div id="pMask" style="display:none;position:absolute;left:18px;top:40px;width:44px;height:9px;background:#111;border-radius:4px"></div></div>
       <div><h3>PASS · NORGE</h3><div id="passTxt"></div></div>
     </div>
-    <div class="doc ticket"><h3>BOARDINGKORT</h3><div id="tixTxt"></div></div>
-    <div class="doc xray"><h3>🧳 BAGASJE-RØNTGEN</h3><div class="items" id="bagTxt"></div><div style="font-size:12px;opacity:.8">Ikke lov: 🐊 🐍 🧨 🦈</div></div>
+    <div class="doc xray"><h3>🧳 BAGASJE-RØNTGEN</h3><div class="items" id="bagTxt"></div></div>
+    <div class="doc rules"><h3>⛔ IKKE LOV I BAGASJEN</h3><div class="list" id="rulesList"></div></div>
   </div>
   <div id="stamp"></div>
   <div id="fb"></div>
@@ -501,8 +507,11 @@ let phase = "walk", score = { ok: 0, bad: 0, pts: 0, caught: 0, streak: 0 }, pas
 const NAMES = ["Emma Hansen", "Noah Berg", "Olivia Lie", "Jakob Moen", "Nora Dahl", "Filip Strand", "Sofie Bakke", "Lucas Holm",
                "Ella Vik", "Oskar Lund", "Maja Ruud", "William Aas", "Ingrid Sæther", "Aksel Brekke", "Leah Nilsen"];
 const N_PASS = 8;
-const OK_ITEMS = ["👕", "🧦", "📚", "🧸", "🪥", "🎧", "🍫", "📷", "👟", "🕶️", "🧢", "🍌", "🎮", "🧴", "☂️", "🥪"];
-const BAD_ITEMS = [["🐊", "en krokodille"], ["🐍", "en slange"], ["🧨", "fyrverkeri"], ["🦈", "en hai"]];
+const OK_ITEMS = ["👕", "🧦", "📚", "🧸", "🪥", "🎧", "🍫", "📷", "👟", "🕶️", "🧢", "🍌", "🎮", "☂️", "🥪", "📱", "🧣", "🩳", "👗", "🎒", "🧩", "🖍️", "⚽", "🍎"];
+const BAD_ITEMS = [["🔋", "Batteri", "et løst batteri"], ["🔫", "Pistol", "en pistol"], ["🔪", "Kniv", "en kniv"], ["✂️", "Saks", "en saks"],
+                   ["🪓", "Øks", "en øks"], ["🧨", "Fyrverkeri", "fyrverkeri"], ["🔥", "Fyrstikker", "fyrstikker"], ["🧪", "Gift", "gift"],
+                   ["🐊", "Krokodille", "en krokodille"], ["🐍", "Slange", "en slange"]];
+document.getElementById("rulesList").innerHTML = BAD_ITEMS.map(b => `<div><b>${b[0]}</b> ${b[1]}</div>`).join("") + `<div><b>💰</b> Ransbytte</div>`;
 const LINES = ["Hei! Jeg gleder meg sånn til London! 🇬🇧", "God dag! Får jeg vindusplass?", "Jeg har med kanelboller til bestemor. 😋",
   "Første gang jeg flyr! Litt nervøs... 😬", "Skal på fotballkamp i London! ⚽", "Kan jeg få et klistremerke? 😊", "Puh! Jeg rakk flyet!",
   "Er det film på flyet? 🍿", "Jeg skal besøke tante Gunn!", "Hallo, kaptein! Er du pilot også?"];
@@ -516,17 +525,17 @@ function makePassengers() {
   const robberSlots = [1 + Math.floor(Math.random() * 3), 4 + Math.floor(Math.random() * 4)].slice(0, Math.random() < 0.5 ? 1 : 2);
   for (let i = 0; i < N_PASS; i++) {
     const skin = pick(SKIN), hair = pick(HAIR), shirt = pick(SHIRT);
-    let problem = Math.random() < 0.4 ? pick(["expired", "flight", "photo", "name", "bag"]) : null;
+    let problem = Math.random() < 0.4 ? "bag" : null;       // nå avgjøres alt på bagasjen
     if (robberSlots.includes(i)) problem = "robber";
     const p = makePerson(skin, hair, shirt, pick([0x333344, 0x1e3a5f, 0x5a3b1f, 0x444444]), problem === "robber");
     p.position.set((i % 2 ? 1 : -1) * 0.2, 0, 16 + i * 1.6);
     const name = names[i];
     let photoHair = hair, photoSkin = skin;
     if (problem === "photo") { photoHair = pick(HAIR.filter(h => h !== hair)); photoSkin = pick(SKIN.filter(s => s !== skin)); }
-    const bag = [...OK_ITEMS].sort(() => Math.random() - 0.5).slice(0, 4);
+    const bag = [...OK_ITEMS].sort(() => Math.random() - 0.5).slice(0, 6);
     let badItem = null;
-    if (problem === "bag") { badItem = pick(BAD_ITEMS); bag[Math.floor(Math.random() * 4)] = badItem[0]; }
-    if (problem === "robber") { bag[0] = "💰"; bag[2] = "💰"; }
+    if (problem === "bag") { badItem = pick(BAD_ITEMS); bag[Math.floor(Math.random() * 6)] = badItem[0]; }
+    if (problem === "robber") { bag[1] = "💰"; bag[4] = "💰"; }
     const quote = pick(problem === "robber" ? ROBBER_LINES : LINES);
     passengers.push({ mesh: p, name, problem, bag, badItem, quote, robber: problem === "robber", skin, hair, shirt, photoHair, photoSkin,
       passName: name, tixName: problem === "name" ? pick(names.filter(n => n !== name)) : name,
@@ -555,16 +564,15 @@ function showDocs(p) {
   document.getElementById("pMust").style.display = p.robber ? "block" : "none";
   document.getElementById("pMask").style.display = p.robber ? "block" : "none";
   document.getElementById("passTxt").innerHTML = `<b>${p.passName}</b><br>Født: ${10 + Math.floor(Math.random() * 18)}.0${1 + Math.floor(Math.random() * 9)}.19${60 + Math.floor(Math.random() * 40)}<br>Gyldig til: <b>${p.expiry}</b>`;
-  document.getElementById("tixTxt").innerHTML = `Navn: <b>${p.tixName}</b><br>Fly: <b>${p.flight}</b><br>Gate: 1 · Sete: ${p.seat}<br>Dato: 27.11.2026`;
-  document.getElementById("bagTxt").textContent = p.bag.join(" ");
+  document.getElementById("bagTxt").innerHTML = p.bag.map(i => `<span>${i}</span>`).join("");
   document.getElementById("quote").textContent = "💬 " + p.quote;
   stampEl.className = ""; stampEl.style.opacity = 0;
-  fb.textContent = "Sjekk pass, boardingkort og bagasje. Er alt i orden?"; fb.style.color = "#333";
+  fb.textContent = "Se på bagasjen. Er det noe som ikke er lov?"; fb.style.color = "#333";
   check.style.display = "block";
 }
 const REASON = { robber: () => "Det var en SKURK med pengeposer fra ranet! 🚓", expired: () => "Passet var utgått.", flight: () => "Boardingkortet var til et annet fly.",
   photo: () => "Bildet i passet var ikke av denne personen.", name: () => "Navnet på boardingkortet stemte ikke med passet.",
-  bag: p => `Det var ${p.badItem[1]} ${p.badItem[0]} i bagasjen!` };
+  bag: p => `Det var ${p.badItem[2]} ${p.badItem[0]} i bagasjen!` };
 const stampEl = document.getElementById("stamp"), streakEl = document.getElementById("streak");
 function updateScore() {
   scoreEl.textContent = `⭐ ${score.pts} poeng · ✔ ${score.ok} · ✖ ${score.bad} · 🚓 ${score.caught}`;
@@ -629,7 +637,7 @@ function startBoarding() {
   myPlane.userData.door.material.color.set(0x222222);
   // kamera bak deg, så du ser passasjerene i ansiktet
   controls.enabled = true; controls.target.set(0, 1.7, -5.2); camera.position.set(-2.5, 3.4, -9.4);
-  say("Boarding er åpen! Sjekk pass, boardingkort og bagasje. Skurker blir hentet av politiet! 🚓");
+  say("Boarding er åpen! Sjekk bagasjen mot lista over ting som ikke er lov. Skurker blir hentet av politiet! 🚓");
   closeBtn.style.display = "block";
   makePassengers(); nextPassenger();
 }
