@@ -2,6 +2,10 @@
 // Hvert spill registreres som MG.games[navn] = { title, init(api), update(dt), draw(g), down(x,y), up(x,y), move(x,y), key(k,down) }
 (() => {
   const MG = window.MG = { games: {} };
+  // eldre Safari mangler roundRect
+  if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+    r = Math.min(typeof r === 'number' ? r : 0, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); return this;
+  };
   const LW = 1200, LH = 800;
 
   const css = `

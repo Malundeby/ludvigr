@@ -23,6 +23,8 @@
         padding: 3px 14px 3px 4px; font-weight: bold; font-size: 18px; white-space: nowrap; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
   .st b { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: #121736; color: #ffcf2e; align-items: center; justify-content: center; font-size: 16px; }
   .st.done b { background: #3e9a41; color: #fff; }
+  .st.game { background: #ffcf2e; box-shadow: 0 3px 0 #a07c1c; }
+  .st.soon { opacity: .75; }
   .nm { position: absolute; font-weight: bold; font-size: 15px; background: rgba(255,255,255,.72); border-radius: 6px; padding: 0 8px; white-space: nowrap; }
   .sg { position: absolute; background: #7a4a2a; color: #fff; border: 3px solid #4d2d18; border-radius: 8px; padding: 2px 12px; font-weight: bold; font-size: 18px; white-space: nowrap; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
   .ar { position: absolute; font-weight: 900; font-size: 42px; letter-spacing: 3px; color: rgba(18,23,54,.4); white-space: nowrap; }
@@ -44,6 +46,8 @@
   #mini div span { position: absolute; left: 2px; bottom: 2px; font-size: 9px; font-weight: 900; color: #121736; background: rgba(255,255,255,.85); border-radius: 4px; padding: 0 3px; line-height: 12px; }
   #mini s { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #ffcf2e; border: 1.5px solid #121736; }
   #mini s.done { background: #3e9a41; border-color: #fff; }
+  #mini s.g { width: 12px; height: 12px; margin: -6px 0 0 -6px; background: #e0457b; border: 2px solid #fff; }
+  #mini s.g.done { background: #3e9a41; }
   #mini i { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: #e0457b; border: 2px solid #fff; z-index: 2; animation: blink 1s ease-in-out infinite; }
   @keyframes blink { 50% { transform: scale(1.35); } }
   #count { position: fixed; right: max(14px, env(safe-area-inset-right)); top: 170px; padding: 6px 16px; font-size: 18px; z-index: 5; }
@@ -167,6 +171,7 @@
     <div class="g" id="cGame"></div>
     <div class="stars" id="cStars"></div>
     <div class="soon" id="cSoon">KOMMER SNART!</div>
+    <div id="cWhere" style="font-size:18px;font-weight:bold;color:#555">SPILL SOM ER KLARE: FISKEVOLLEN, ÅSENG, PRESTEGARDEN, BJØRNSTAD OG KIOSKENE. SE ETTER 🎮</div>
     <div class="row">
       <button class="say" id="cSay" type="button" aria-label="Les opp"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#08324d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#08324d"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
       <button class="big" id="cGo" type="button">SPILL!</button>
@@ -283,7 +288,7 @@
     for (const a of m.areas) h += `<div class="ar" style="left:${a[0]}px;top:${a[1]}px">${a[2]}</div>`;
     for (const n of m.names) h += `<div class="nm" style="left:${n[0]}px;top:${n[1]}px">${n[2].toUpperCase()}</div>`;
     for (const s of m.signs) h += `<div class="sg" style="left:${s[0]}px;top:${s[1]}px">${s[2].toUpperCase()}</div>`;
-    for (const s of m.stations) h += `<div class="st${visited.has(s.n) ? ' done' : ''}" style="left:${s.lx}px;top:${s.ly}px"><b>${visited.has(s.n) ? '✓' : s.n}</b>${s.place.toUpperCase()}${starStr(s.n) ? `<i>${starStr(s.n)}</i>` : ''}</div>`;
+    for (const s of m.stations) h += `<div class="st${visited.has(s.n) ? ' done' : ''}${GAMES[s.n] ? ' game' : ' soon'}" style="left:${s.lx}px;top:${s.ly}px"><b>${visited.has(s.n) ? '✓' : s.n}</b>${s.place.toUpperCase()}${GAMES[s.n] ? ' 🎮' : ''}${starStr(s.n) ? `<i>${starStr(s.n)}</i>` : ''}</div>`;
     const [ux, uy] = UTEDO[S.map];
     h += `<div class="ud" style="left:${ux}px;top:${uy}px">${UD_SVG}</div><div class="nm" style="left:${ux - 6}px;top:${uy + 62}px">UTEDO</div>`;
     $('labels').innerHTML = h;
@@ -292,7 +297,7 @@
     let mini = '';
     for (const k of ['kart1', 'kart2', 'kart3', 'kart4']) {
       let st = '';
-      for (const s of D[k].stations) st += `<s class="${visited.has(s.n) ? 'done' : ''}" style="left:${(s.r[0] + s.r[2] / 2) / W * 100}%;top:${(s.r[1] + s.r[3] / 2) / H * 100}%"></s>`;
+      for (const s of D[k].stations) st += `<s class="${visited.has(s.n) ? 'done' : ''}${GAMES[s.n] ? ' g' : ''}" style="left:${(s.r[0] + s.r[2] / 2) / W * 100}%;top:${(s.r[1] + s.r[3] / 2) / H * 100}%"></s>`;
       st += `<b style="left:${(UTEDO[k][0] + 25) / W * 100}%;top:${(UTEDO[k][1] + 30) / H * 100}%">🚽</b>`;
       mini += `<div class="${k === S.map ? 'on' : ''}" id="mini-${k}" style="background-image:url(${k}.svg)">${st}<span>${MINI[k]}</span></div>`;
     }
@@ -551,7 +556,7 @@
     cardSt = s;
     $('cNum').textContent = s.n; $('cPlace').textContent = s.place.toUpperCase(); $('cGame').textContent = s.game.toUpperCase();
     const has = !!GAMES[s.n];
-    $('cSoon').style.display = has ? 'none' : ''; $('cGo').style.display = has ? '' : 'none';
+    $('cSoon').style.display = has ? 'none' : ''; $('cWhere').style.display = has ? 'none' : ''; $('cGo').style.display = has ? '' : 'none';
     $('cStars').innerHTML = has && GAMES[s.n] !== 'kiosk' ? '★'.repeat(G.stars[s.n] || 0) + '<span style="color:#d7d9e2;text-shadow:none">' + '★'.repeat(3 - (G.stars[s.n] || 0)) + '</span>' : '';
     $('card').style.display = 'flex';
     if (!visited.has(s.n)) { visited.add(s.n); markDirty(); buildLabels(); place(); }
@@ -577,7 +582,7 @@
   $('play').addEventListener('click', openCard);
   $('cBack').addEventListener('click', closeCard);
   $('cGo').addEventListener('click', startGame);
-  $('cSay').addEventListener('click', () => { if (cardSt) say(`${cardSt.place}. Her skal du ${cardSt.say}.` + (GAMES[cardSt.n] ? ' Trykk spill for å starte.' : ' Dette spillet kommer snart.')); });
+  $('cSay').addEventListener('click', () => { if (cardSt) say(`${cardSt.place}. Her skal du ${cardSt.say}.` + (GAMES[cardSt.n] ? ' Trykk spill for å starte.' : ' Dette spillet kommer snart. Se etter steder med gul skilt og spillkontroll, der er spillene klare.')); });
   ['play', 'music', 'home', 'nearSay', 'me'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
 
   // --- rolig bakgrunnsmusikk laget i nettleseren ---
