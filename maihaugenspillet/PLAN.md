@@ -247,7 +247,7 @@ Slik ble det bygget:
 - Kartet, de besøkende og de andre spillerne har egne lag, så kartet ikke tegnes på nytt når noe flytter seg. Prikken i minikartet flyttes bare når den flytter seg synlig.
 - Telleren (?fps) står nederst på midten og viser LETT når lett modus er på.
 
-## Avklart 28. november 2026: mindre status, gå via det store kartet, symboler (ikke bygget ennå)
+## Avklart og bygget 28. november 2026: mindre status, gå via det store kartet, symboler
 
 1) Mindre statusfelt (alle skjermer, både mobil og iPad)
 - Øverst til venstre står bare én tynn stripe som alltid synes: lommeboka («🪙 20») og tre små målere for brød, vann og do ved siden av hverandre.
@@ -266,3 +266,4 @@ Slik ble det bygget:
 - «DU ER HER» og navnene på seksjonene (Byen, Setrene osv.) blir stående.
 - Under kartet står en rad med knapper: 🎮 Spill, 🏪 Kiosk, 🚽 Utedo, 👥 Spillere, 🔨 Bygget.
 - Trykk på en knapp, så blir de symbolene større og blinker, og de andre blir svakere. Nytt trykk slår det av.
+- Bygget slik: veien finnes med et rutenett på 20 piksler over alle seks kartene (A*), og ruta rettes ut der det er fri sikt. Går han seg fast, finner han ny vei (opptil tre ganger), ellers stopper han. Spill på det store kartet viser spillets eget symbol, med små stjerner under når de er tatt.

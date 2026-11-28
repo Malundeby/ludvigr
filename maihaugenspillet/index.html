@@ -100,7 +100,17 @@
   .bm.me b { width: 30px; height: 30px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 4px #e0457b; animation: blink 1s infinite; }
   .bm.me span { background: #e0457b; color: #fff; font-size: 14px; }
   .bm.ot b { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; color: #fff; font-size: 13px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
-  #bmLegend { display: flex; gap: 18px; color: #fff; font-weight: bold; font-size: 18px; flex-wrap: wrap; justify-content: center; }
+  #bmLegend { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  #bmLegend button { border: 3px solid transparent; background: rgba(255,255,255,.15); color: #fff; font-family: inherit; font-weight: 900; font-size: 17px; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+  #bmLegend button.on { background: #ffcf2e; color: #121736; border-color: #fff; }
+  #bigmap { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  .bm .stj { font-size: 10px; line-height: 1; color: #ffcf2e; text-shadow: 0 1px 0 #121736; letter-spacing: -1px; }
+  #bmGrid.hl .bm:not(.me), #bmGrid.hl > div > i { opacity: .25; }
+  #bmGrid.hl .lit { opacity: 1 !important; z-index: 2; }
+  #bmGrid .bm.lit b { animation: litB .8s ease-in-out infinite; }
+  #bmGrid > div > i.lit { outline: 3px solid #ffcf2e; animation: litI .8s ease-in-out infinite; }
+  @keyframes litB { 0%, 100% { transform: scale(1.5); } 50% { transform: scale(1.9); } }
+  @keyframes litI { 50% { opacity: .45; } }
   #built, #npcs { position: absolute; left: 0; top: 0; }
   .bi { position: absolute; }
   .bi em { position: absolute; right: -4px; top: -10px; font-style: normal; font-weight: 900; font-size: 13px; color: #fff; border: 2px solid #fff; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; }
@@ -161,7 +171,16 @@
   #start p { color: #fff; font-size: 24px; font-weight: bold; }
   #start .inner { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
 
-  #who { left: max(14px, env(safe-area-inset-left)); top: 76px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  #who { left: max(14px, env(safe-area-inset-left)); top: 124px; display: none; flex-direction: column; gap: 8px; align-items: flex-start; }
+  body.statOpen #who { display: flex; }
+  #stat { left: max(14px, env(safe-area-inset-left)); top: 76px; display: flex; align-items: center; gap: 9px; background: rgba(18,23,54,.88); border: none; border-radius: 999px; padding: 4px 12px 4px 4px; color: #fff; font-family: inherit; cursor: pointer; }
+  body.statOpen #stat { box-shadow: 0 0 0 3px #ffcf2e; }
+  #stat .sc { background: #ffcf2e; color: #121736; border-radius: 999px; font-weight: 900; font-size: 17px; padding: 2px 10px 2px 3px; display: flex; align-items: center; gap: 5px; }
+  #stat .sc .mkr { width: 20px; height: 20px; font-size: 11px; border-width: 1.5px; }
+  #stat .sm { display: flex; align-items: center; gap: 3px; }
+  #stat .sm i { font-style: normal; font-size: 13px; }
+  #stat .sm div { width: 32px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.2); overflow: hidden; }
+  #stat .sm div span { display: block; height: 100%; border-radius: 4px; background: #7ee081; }
   #me { display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 6px; font-size: 20px; border: none; cursor: pointer; font-family: inherit; }
   #me b { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; color: #fff; border: 3px solid #fff; }
   #wallet { background: #ffcf2e; color: #121736; border-radius: 999px; font-weight: 900; font-size: 24px; padding: 6px 16px 6px 8px; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 #a07c1c; }
@@ -219,6 +238,7 @@
 </div>
 
 <a id="home" class="hud pill" href="/">← Hjem</a>
+<button id="stat" class="hud" type="button" aria-label="Vis status"><span class="sc"><span class="mkr">M</span><span id="sCoins">0</span></span><span class="sm"><i>🍞</i><div><span id="sMat"></span></div></span><span class="sm"><i>💧</i><div><span id="sDrikke"></span></div></span><span class="sm"><i>🚽</i><div><span id="sBlaere"></span></div></span></button>
 <div id="who" class="hud">
   <button id="me" class="pill" type="button" aria-label="Bytt spiller"><b id="meL">L</b>BYTT</button>
   <div id="wallet"><span class="mkr">M</span><span id="coins">0</span> KR</div>
@@ -248,7 +268,7 @@
 <button id="hammer" class="hud" type="button"><b>🔨</b>BYGG</button>
 <div id="palette" class="hud"></div>
 <div id="bigmap"><h2>KART OVER MAIHAUGEN</h2><div id="bmGrid"></div>
-  <div id="bmLegend"><span>🎮 SPILL</span><span>🏪 KIOSK</span><span>🚽 UTEDO</span><span>⭐ STJERNER</span></div>
+  <div id="bmLegend"><button type="button" data-c="spill">🎮 SPILL</button><button type="button" data-c="kiosk">🏪 KIOSK</button><button type="button" data-c="utedo">🚽 UTEDO</button><button type="button" data-c="spillere">👥 SPILLERE</button><button type="button" data-c="bygget">🔨 BYGGET</button></div>
   <button class="big" id="bmClose" type="button">LUKK</button></div>
 
 <div id="card" class="modal">
@@ -391,6 +411,121 @@
     return [x, y];
   }
 
+  // --- finne vei over alle kartene (turer fra det store kartet) ---
+  const CELL = 20, CW = W / CELL, CH = H / CELL, GW = CW * 2, GH = CH * 3;
+  const offOf = k => [GRID[k][0] * W, (GRID[k][1] + 1) * H];
+  const gridCache = {};
+  function mapGrid(k) {
+    const sig = D[k].col.rects.length + ':' + D[k].col.rects.map(r => r[0] + r[1]).join(',');
+    if (gridCache[k] && gridCache[k].sig === sig) return gridCache[k].g;
+    const g = new Uint8Array(CW * CH);
+    for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+      const px = Math.max(R, Math.min(W - R, x * CELL + CELL / 2)), py = Math.max(R, Math.min(H - R, y * CELL + CELL / 2));
+      g[y * CW + x] = blocked(k, px, py) ? 0 : 1;
+    }
+    gridCache[k] = { sig, g };
+    return g;
+  }
+  function makeWorld() {
+    const g = new Uint8Array(GW * GH);
+    for (const k of ORDER) {
+      const mg = mapGrid(k), ox = GRID[k][0] * CW, oy = (GRID[k][1] + 1) * CH;
+      for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) g[(oy + y) * GW + ox + x] = mg[y * CW + x];
+    }
+    return g;
+  }
+  function nearestFree(g, c) {
+    if (g[c]) return c;
+    const cx = c % GW, cy = (c / GW) | 0;
+    for (let r = 1; r < 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const x = cx + dx, y = cy + dy;
+      if (x >= 0 && y >= 0 && x < GW && y < GH && g[y * GW + x]) return y * GW + x;
+    }
+    return -1;
+  }
+  function findPath(g, a, b) {
+    const N = GW * GH, cost = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), done = new Uint8Array(N);
+    const heap = [], hv = [];
+    const push = (i, f) => { heap.push(i); hv.push(f); let j = heap.length - 1; while (j > 0) { const q = (j - 1) >> 1; if (hv[q] <= hv[j]) break; [heap[q], heap[j]] = [heap[j], heap[q]]; [hv[q], hv[j]] = [hv[j], hv[q]]; j = q; } };
+    const pop = () => { const top = heap[0], li = heap.pop(), lv = hv.pop(); if (heap.length) { heap[0] = li; hv[0] = lv; let j = 0; for (;;) { const l = 2 * j + 1, r = l + 1; let m = j; if (l < heap.length && hv[l] < hv[m]) m = l; if (r < heap.length && hv[r] < hv[m]) m = r; if (m === j) break; [heap[m], heap[j]] = [heap[j], heap[m]]; [hv[m], hv[j]] = [hv[j], hv[m]]; j = m; } } return top; };
+    const bx = b % GW, by = (b / GW) | 0;
+    const hh = i => { const dx = Math.abs(i % GW - bx), dy = Math.abs(((i / GW) | 0) - by); return dx + dy - 0.59 * Math.min(dx, dy); };
+    cost[a] = 0; push(a, hh(a));
+    while (heap.length) {
+      const i = pop(); if (done[i]) continue; done[i] = 1;
+      if (i === b) break;
+      const x = i % GW, y = (i / GW) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= GW || ny >= GH) continue;
+        const j = ny * GW + nx;
+        if (!g[j] || done[j]) continue;
+        if (dx && dy && (!g[y * GW + nx] || !g[ny * GW + x])) continue;
+        const c = cost[i] + (dx && dy ? 1.41 : 1);
+        if (c < cost[j]) { cost[j] = c; from[j] = i; push(j, c + hh(j)); }
+      }
+    }
+    if (from[b] < 0 && a !== b) return null;
+    const path = []; for (let i = b; i >= 0; i = from[i]) { path.push(i); if (i === a) break; }
+    return path.reverse();
+  }
+  function clearLine(g, a, b) {
+    const ax = a % GW, ay = (a / GW) | 0, bx = b % GW, by = (b / GW) | 0, n = Math.ceil(Math.hypot(bx - ax, by - ay) * 3);
+    for (let s = 1; s < n; s++) {
+      const fx = ax + (bx - ax) * s / n, fy = ay + (by - ay) * s / n;
+      // sjekk også litt til sidene, så han ikke skjærer hjørner
+      if (!g[Math.round(fy) * GW + Math.round(fx)] || !g[Math.floor(fy) * GW + Math.floor(fx)] || !g[Math.ceil(fy) * GW + Math.ceil(fx)]) return false;
+    }
+    return true;
+  }
+  function smooth(g, path) {
+    const out = [path[0]]; let i = 0;
+    while (i < path.length - 1) {
+      let j = Math.min(path.length - 1, i + 40);
+      while (j > i + 1 && !clearLine(g, path[i], path[j])) j--;
+      out.push(path[j]); i = j;
+    }
+    return out;
+  }
+  let auto = null;
+  function routeTo(k, x, y) {
+    const g = makeWorld(), [sox, soy] = offOf(S.map), [tox, toy] = offOf(k);
+    const cell = (X, Y) => Math.max(0, Math.min(GH - 1, Math.floor(Y / CELL))) * GW + Math.max(0, Math.min(GW - 1, Math.floor(X / CELL)));
+    const a = nearestFree(g, cell(S.x + sox, S.y + soy)), b = nearestFree(g, cell(x + tox, y + toy));
+    if (a < 0 || b < 0) return null;
+    const path = findPath(g, a, b); if (!path) return null;
+    const pts = smooth(g, path).slice(1).map(i => [(i % GW) * CELL + CELL / 2, ((i / GW) | 0) * CELL + CELL / 2]);
+    pts.push([x + tox, y + toy]);
+    return pts;
+  }
+  function showAutoMark() {
+    const m = $('walkMark');
+    if (auto && auto.map === S.map) { m.style.display = 'block'; m.style.transform = `translate(${auto.x}px,${auto.y}px)`; }
+    else if (!walkT) m.style.display = 'none';
+  }
+  function startRoute(k, x, y) {
+    setWalk(null);
+    x = Math.max(R, Math.min(W - R, x)); y = Math.max(R, Math.min(H - R, y));
+    [x, y] = freeSpot(k, x, y);
+    const pts = routeTo(k, x, y);
+    if (!pts) { toast('DIT FINNER JEG IKKE VEI 🤔'); say('Dit finner jeg ikke vei.'); return; }
+    auto = { map: k, x, y, pts, i: 0, stuck: 0, tries: 0 };
+    showAutoMark();
+    say(k === S.map ? 'Nå går jeg dit!' : 'Nå går jeg til ' + D[k].title + '!');
+  }
+  function stopAuto() { if (!auto) return; auto = null; showAutoMark(); }
+  function autoDir() {
+    const [ox, oy] = offOf(S.map);
+    for (;;) {
+      const p = auto.pts[auto.i], dx = p[0] - ox - S.x, dy = p[1] - oy - S.y, d = Math.hypot(dx, dy);
+      const last = auto.i === auto.pts.length - 1;
+      if (d < (last ? 8 : 14)) { if (last) { stopAuto(); return [0, 0]; } auto.i++; continue; }
+      return [dx / d, dy / d];
+    }
+  }
+
   // --- tegne etiketter ---
   const UD_SVG = '<svg viewBox="0 0 50 60" width="50" height="60"><rect x="5" y="8" width="46" height="56" rx="3" fill="#000" opacity=".2"/><rect x="0" y="0" width="50" height="34" fill="#6d5136" stroke="#3e2c1c" stroke-width="3"/><line x1="0" y1="17" x2="50" y2="17" stroke="#3e2c1c" stroke-width="3"/><rect x="2" y="32" width="46" height="27" fill="#b5523b" stroke="#6b2f22" stroke-width="2.5"/><rect x="16" y="35" width="18" height="24" fill="#8a3e2c" stroke="#5a2418" stroke-width="2"/><path d="M25 41 c-3-3-7 0-4 3 l4 4 l4-4 c3-3-1-6-4-3z" fill="#ffcf2e"/></svg>';
   const starStr = n => { const k = (G && G.stars[n]) || 0; return k ? '★'.repeat(k) + '☆'.repeat(3 - k) : ''; };
@@ -422,10 +557,11 @@
   // --- lommebok og målere ---
   function hud() {
     if (!G) return;
-    $('coins').textContent = G.coins;
-    const bar = (id, v, bad) => { const e = $(id); e.style.width = Math.max(3, v) + '%'; e.style.background = bad ? '#ff5a5a' : v < 25 ? '#ffb03d' : '#7ee081'; };
-    bar('mMat', G.mat, G.mat <= 0); bar('mDrikke', G.drikke, G.drikke <= 0);
-    const b = $('mBlaere'); b.style.width = Math.max(3, G.blaere) + '%'; b.style.background = G.blaere >= 100 ? '#ff5a5a' : G.blaere > 70 ? '#ffb03d' : '#8fd3ff';
+    $('coins').textContent = G.coins; $('sCoins').textContent = G.coins;
+    const set = (ids, w, c) => { for (const id of ids) { const e = $(id); e.style.width = w; e.style.background = c; } };
+    const bar = (ids, v, bad) => set(ids, Math.max(3, v) + '%', bad ? '#ff5a5a' : v < 25 ? '#ffb03d' : '#7ee081');
+    bar(['mMat', 'sMat'], G.mat, G.mat <= 0); bar(['mDrikke', 'sDrikke'], G.drikke, G.drikke <= 0);
+    set(['mBlaere', 'sBlaere'], Math.max(3, G.blaere) + '%', G.blaere >= 100 ? '#ff5a5a' : G.blaere > 70 ? '#ffb03d' : '#8fd3ff');
   }
   let toastT = null;
   function toast(t, ms) { const e = $('toast'); e.innerHTML = t; e.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => e.style.display = 'none', ms || 2200); }
@@ -533,7 +669,7 @@
   function sizeClass() { document.body.classList.toggle('small', isSmall()); }
   sizeClass(); addEventListener('resize', sizeClass);
   let walkT = null, walkStuck = 0, downT = 0;
-  function setWalk(t) { walkT = t; walkStuck = 0; const m = $('walkMark'); if (t) { m.style.display = 'block'; m.style.transform = `translate(${t.x}px,${t.y}px)`; } else m.style.display = 'none'; }
+  function setWalk(t) { if (t) stopAuto(); walkT = t; walkStuck = 0; const m = $('walkMark'); if (t) { m.style.display = 'block'; m.style.transform = `translate(${t.x}px,${t.y}px)`; } else m.style.display = 'none'; }
   view.addEventListener('pointerdown', e => {
     startAudioOnce();
     if (stickId !== null || (e.clientX > innerWidth * 0.6 && !isSmall())) return;
@@ -566,8 +702,10 @@
     if (keys['arrowright'] || keys['d']) x += 1;
     if (keys['arrowup'] || keys['w']) y -= 1;
     if (keys['arrowdown'] || keys['s']) y += 1;
-    if (x || y) { setWalk(null); const d = Math.hypot(x, y); return [x / d, y / d]; }
+    if (x || y) { setWalk(null); stopAuto(); const d = Math.hypot(x, y); return [x / d, y / d]; }
     const m = Math.hypot(jx, jy);
+    if (m >= 0.15) stopAuto();
+    if (m < 0.15 && auto) return autoDir();
     if (m < 0.15) {
       if (walkT && walkT.map === S.map) {
         const dx = walkT.x - S.x, dy = walkT.y - S.y, d = Math.hypot(dx, dy);
@@ -593,7 +731,7 @@
       let x = nx - dir[0] * W, y = ny - dir[1] * H;
       x = Math.max(R + 4, Math.min(W - R - 4, x)); y = Math.max(R + 4, Math.min(H - R - 4, y));
       [S.x, S.y] = freeSpot(S.map, x, y);
-      buildLabels(); nearSt = null; updateNear(true); place();
+      buildLabels(); nearSt = null; updateNear(true); place(); showAutoMark();
       $('fade').style.opacity = 0; switching = false;
       say(D[S.map].title);
     }, 190);
@@ -652,7 +790,7 @@
     const [ix, iy] = paused ? [0, 0] : input();
     const mag = Math.hypot(ix, iy);
     if (mag > 0 && !switching) {
-      const step = SPEED * dt * (G && (G.mat <= 0 || G.drikke <= 0) ? 0.65 : 1);
+      const step = SPEED * dt * (G && (G.mat <= 0 || G.drikke <= 0) ? 0.65 : 1) * (auto ? 2 : 1);
       let nx = S.x + ix * step, ny = S.y + iy * step;
       const ox = S.x, oy = S.y;
       // kanten: bytt kart eller stopp
@@ -663,6 +801,15 @@
         if (!blocked(S.map, nx, ny)) { S.x = nx; S.y = ny; }
         else if (!blocked(S.map, nx, S.y)) S.x = nx;
         else if (!blocked(S.map, S.x, ny)) S.y = ny;
+      }
+      if (auto && !switching) {
+        if (Math.hypot(S.x - ox, S.y - oy) < step * 0.2) {
+          auto.stuck += dt;
+          if (auto.stuck > 0.7) {
+            const pts = auto.tries < 3 ? routeTo(auto.map, auto.x, auto.y) : null;
+            if (pts) { auto.pts = pts; auto.i = 0; auto.stuck = 0; auto.tries++; } else stopAuto();
+          }
+        } else auto.stuck = 0;
       }
       if (walkT) { if (Math.hypot(S.x - ox, S.y - oy) < step * 0.2) { walkStuck += dt; if (walkStuck > 0.5) setWalk(null); } else walkStuck = 0; }
       // snu gutten mykt
@@ -831,20 +978,45 @@
       const pos = (x, y) => `left:${x / W * 100}%;top:${y / H * 100}%`;
       for (const s of D[k].stations) {
         const cx = s.r[0] + s.r[2] / 2, cy = s.r[1] + s.r[3] / 2, gm = GAMES[s.n];
-        if (gm) m += `<div class="bm" style="${pos(cx, cy)}"><b>${gm === 'kiosk' ? '🏪' : '🎮'}</b><span>${gm === 'kiosk' ? 'KIOSK' : s.game.toUpperCase() + ' ' + ICON[gm]}${G.stars[s.n] ? ' ' + '⭐'.repeat(G.stars[s.n]) : ''}</span></div>`;
+        if (gm) m += `<div class="bm c-${gm === 'kiosk' ? 'kiosk' : 'spill'}" style="${pos(cx, cy)}"><b>${gm === 'kiosk' ? '🏪' : ICON[gm] || '🎮'}</b>${gm !== 'kiosk' && G.stars[s.n] ? `<span class="stj">${'★'.repeat(G.stars[s.n])}</span>` : ''}</div>`;
         else m += `<div class="bm soon" style="${pos(cx, cy)}"><b>${s.n}</b></div>`;
       }
-      for (const b of BY.mapBlocks(k)) m += `<i style="position:absolute;left:${b.x / W * 100}%;top:${b.y / H * 100}%;width:${b.w / W * 100}%;height:${b.h / H * 100}%;background:${b.t === 'vei' ? '#d9b77a' : b.t === 'blomst' ? '#e0457b' : b.t === 'tre' ? '#3f8a3a' : '#8b4a32'};border-radius:2px"></i>`;
-      if (UTEDO[k]) m += `<div class="bm" style="${pos(UTEDO[k][0] + 25, UTEDO[k][1] + 30)}"><b>🚽</b><span>UTEDO</span></div>`;
-      for (const sp of BY.specials(k)) m += `<div class="bm" style="${pos(sp.r[0] + sp.r[2] / 2, sp.r[1] + sp.r[3] / 2)}"><b>${sp.kind === 'kiosk' ? '🏪' : '🚽'}</b></div>`;
-      for (const p in others) if (others[p].map === k) m += `<div class="bm ot" style="${pos(others[p].x, others[p].y)}"><b style="background:${SHIRT[p]}">${p}</b></div>`;
+      for (const b of BY.mapBlocks(k)) m += `<i class="c-bygget" style="position:absolute;left:${b.x / W * 100}%;top:${b.y / H * 100}%;width:${b.w / W * 100}%;height:${b.h / H * 100}%;background:${b.t === 'vei' ? '#d9b77a' : b.t === 'blomst' ? '#e0457b' : b.t === 'tre' ? '#3f8a3a' : '#8b4a32'};border-radius:2px"></i>`;
+      if (UTEDO[k]) m += `<div class="bm c-utedo" style="${pos(UTEDO[k][0] + 25, UTEDO[k][1] + 30)}"><b>🚽</b></div>`;
+      for (const sp of BY.specials(k)) m += `<div class="bm c-${sp.kind === 'kiosk' ? 'kiosk' : 'utedo'} c-bygget" style="${pos(sp.r[0] + sp.r[2] / 2, sp.r[1] + sp.r[3] / 2)}"><b>${sp.kind === 'kiosk' ? '🏪' : '🚽'}</b></div>`;
+      for (const p in others) if (others[p].map === k) m += `<div class="bm ot c-spillere" style="${pos(others[p].x, others[p].y)}"><b style="background:${SHIRT[p]}">${p}</b></div>`;
       if (k === S.map) m += `<div class="bm me" style="${pos(S.x, S.y)}"><b style="background:${SHIRT[P]}"></b><span>DU ER HER</span></div>`;
-      h += `<div class="${k === S.map ? 'on' : ''}" style="width:${cw}px;height:${ch}px;background-image:url(bilder/${k}-mid.jpg)"><div class="lbl">${MINI[k]}</div>${m}</div>`;
+      h += `<div data-k="${k}" class="${k === S.map ? 'on' : ''}" style="width:${cw}px;height:${ch}px;background-image:url(bilder/${k}-mid.jpg)"><div class="lbl">${MINI[k]}</div>${m}</div>`;
     }
-    $('bmGrid').innerHTML = h; $('bigmap').style.display = 'flex';
-    say('Her er kartet. Du er der den rosa ringen blinker.');
+    $('bmGrid').innerHTML = h; $('bigmap').style.display = 'flex'; light(null);
+    say('Her er kartet. Du er der den rosa ringen blinker. Trykk to ganger der du vil gå.');
   }
-  const closeBigMap = () => { $('bigmap').style.display = 'none'; };
+  const closeBigMap = () => { clearTimeout(bmTimer); bmTap = null; $('bigmap').style.display = 'none'; };
+  // knappene under kartet lyser opp symbolene
+  let lit = null;
+  function light(c) {
+    lit = c; const g = $('bmGrid');
+    g.classList.toggle('hl', !!c);
+    g.querySelectorAll('.lit').forEach(e => e.classList.remove('lit'));
+    if (c) g.querySelectorAll('.c-' + c).forEach(e => e.classList.add('lit'));
+    document.querySelectorAll('#bmLegend button').forEach(b => b.classList.toggle('on', b.dataset.c === c));
+  }
+  document.querySelectorAll('#bmLegend button').forEach(b => b.addEventListener('click', () => light(lit === b.dataset.c ? null : b.dataset.c)));
+  // enkelttrykk lukker kartet, dobbelttrykk sender gutten dit
+  let bmTap = null, bmTimer = null;
+  $('bmGrid').addEventListener('pointerup', e => {
+    const cell = e.target.closest && e.target.closest('#bmGrid > div');
+    const now = performance.now();
+    if (!cell) { closeBigMap(); return; }
+    const r = cell.getBoundingClientRect(), k = cell.dataset.k;
+    const x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+    if (bmTap && now - bmTap.t < 450 && Math.hypot(e.clientX - bmTap.cx, e.clientY - bmTap.cy) < 50) {
+      const t = bmTap; closeBigMap(); startRoute(t.k, t.x, t.y); return;
+    }
+    clearTimeout(bmTimer);
+    bmTap = { t: now, cx: e.clientX, cy: e.clientY, k, x, y };
+    bmTimer = setTimeout(closeBigMap, 450);
+  });
   $('mini').addEventListener('click', () => { document.body.classList.remove('miniOpen'); openBigMap(); });
   $('miniBtn').addEventListener('click', () => { document.body.classList.toggle('miniOpen'); sfx('tick'); });
   $('miniBtn').addEventListener('pointerdown', e => e.stopPropagation());
@@ -873,6 +1045,9 @@
     say(`Hei ${p}! Velkommen til Maihaugen!`);
   }));
   $('me').addEventListener('click', () => { flush(); location.reload(); });
+  $('stat').addEventListener('pointerdown', e => e.stopPropagation());
+  $('stat').addEventListener('click', () => document.body.classList.toggle('statOpen'));
+  $('who').addEventListener('pointerdown', e => e.stopPropagation());
   [S.x, S.y] = freeSpot(S.map, S.x, S.y);
   place();
   requestAnimationFrame(frame);
