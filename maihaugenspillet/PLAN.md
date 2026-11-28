@@ -114,7 +114,7 @@ Egen labyrint (ikke kopi av Flåklypa-spillet), i samme ånd som Pac-Man.
 
 # Neste del: byggeområde og billettluke
 
-Status: avklart 28. november 2026, ikke bygget. Ikke start før eieren sier at det er klart.
+Status: første versjon bygget 28. november 2026.
 
 ## Byggeområdet
 
@@ -162,7 +162,7 @@ Status: avklart 28. november 2026, ikke bygget. Ikke start før eieren sier at d
 5. Besøkende som går rundt på kartet.
 6. Kiosk og utedo man bygger, virker som de andre. Flere hus gir flere besøkende.
 
-## Forbedring: tydeligere kioskbetaling (ikke bygget)
+## Forbedring: tydeligere kioskbetaling (bygget 28. november 2026)
 
 Mål: man skal kunne handle uten å MÅTTE lese teksten. Teksten blir stående, men bilder og symboler bærer meningen.
 

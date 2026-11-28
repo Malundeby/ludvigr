@@ -34,6 +34,23 @@
   #mg .disp { font-size: 44px; font-weight: 900; min-width: 180px; padding: 2px 16px; border-radius: 14px; background: #fff6d6; border: 3px solid #ffcf2e; min-height: 60px; }
   #mg .stars { font-size: 64px; letter-spacing: 6px; color: #ffcf2e; text-shadow: 0 3px 0 #a07c1c; }
   #mg .stars .off { color: #d7d9e2; text-shadow: none; }
+  #mg .shake { animation: mgshake .35s; background: #fff1e0; }
+  .cn { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; font-weight: 900; color: #121736; box-shadow: 0 3px 0 rgba(0,0,0,.25); vertical-align: middle; margin: 2px; }
+  .cn.c1 { width: 34px; height: 34px; font-size: 15px; background: #d9d9d2; border: 3px solid #9a9a92; }
+  .cn.c5 { width: 40px; height: 40px; font-size: 17px; background: #e8c45a; border: 3px solid #a07c1c; }
+  .cn.c10 { width: 44px; height: 44px; font-size: 17px; background: #f0b81c; border: 3px solid #a07c1c; }
+  .cn.c20 { width: 50px; height: 50px; font-size: 19px; background: #f5a623; border: 3px solid #8a5a0c; }
+  .cn.c50, .cn.c100 { width: 70px; height: 40px; border-radius: 8px; font-size: 18px; background: #bfe3a0; border: 3px solid #3e7a3e; }
+  .cn.c100 { background: #f0c0a0; border-color: #a05a3a; }
+  .coins { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; }
+  .vis { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 34px; font-weight: 900; }
+  .vis .op { font-size: 40px; color: #b5523b; }
+  .vis .q { width: 70px; height: 56px; border-radius: 12px; border: 4px dashed #ffcf2e; display: inline-flex; align-items: center; justify-content: center; color: #a07c1c; }
+  #mgCheer { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; z-index: 5; }
+  #mgCheer b { font-size: 170px; filter: drop-shadow(0 8px 0 rgba(0,0,0,.25)); animation: mgpop .9s ease-out; }
+  #mgCheer i { position: absolute; font-style: normal; font-size: 40px; animation: mgfly 1s ease-out forwards; }
+  @keyframes mgpop { 0% { transform: scale(.2); } 40% { transform: scale(1.2); } 70% { transform: scale(1); } }
+  @keyframes mgfly { to { transform: translate(var(--dx), var(--dy)) rotate(200deg); opacity: 0; } }
   #mg .shake { animation: mgshake .35s; }
   @keyframes mgshake { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
   `;
@@ -44,7 +61,7 @@
   const root = document.createElement('div'); root.id = 'mg';
   root.innerHTML = `<div class="bar"><button class="pillb" id="mgBack" type="button">← TILBAKE</button><div class="t" id="mgTitle"></div>
     <div class="money"><span class="mkr">M</span><span id="mgCoins">0</span></div></div>
-    <div class="stage" id="mgStage"><canvas id="mgCv"></canvas><div class="ui" id="mgUi"></div></div>`;
+    <div class="stage" id="mgStage"><canvas id="mgCv"></canvas><div class="ui" id="mgUi"></div><div id="mgCheer"></div></div>`;
   document.body.appendChild(root);
   const $ = id => document.getElementById(id);
   const cv = $('mgCv'), g = cv.getContext('2d'), ui = $('mgUi'), stage = $('mgStage');
@@ -79,10 +96,28 @@
     } catch (e) { g.restore(); console.error(e); }
   }
   function close(res) {
+    if (game) game.dead = true; if (pendingAsk) { const p = pendingAsk; pendingAsk = null; p(null); }
     running = false; root.style.display = 'none'; ui.innerHTML = ''; dlgOpen = false;
     const r = resolveFn; resolveFn = null; game = null; if (r) r(res);
   }
   function refreshCoins() { $('mgCoins').textContent = host.getCoins(); }
+
+  // --- mynter som bilder ---
+  function coinsHtml(n, max) {
+    let h = '', left = Math.max(0, Math.round(n)), cnt = 0;
+    for (const v of [100, 50, 20, 10, 5, 1]) while (left >= v && cnt < (max || 14)) { h += `<span class="cn c${v}">${v}</span>`; left -= v; cnt++; }
+    if (left > 0) h += `<span style="font-weight:900;font-size:22px">+${left}</span>`;
+    return `<span class="coins">${h || '<span style="font-size:30px">🚫</span>'}</span>`;
+  }
+  MG.coinsHtml = coinsHtml;
+  function cheer(good) {
+    const c = $('mgCheer'); let h = `<b>${good ? '✅' : '🙂'}</b>`;
+    if (good) for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, d = 160 + Math.random() * 220; h += `<i style="--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px">${['⭐', '🎉', '✨', '🪙'][i % 4]}</i>`; }
+    c.innerHTML = h; c.style.display = 'flex'; clearTimeout(cheer.t); cheer.t = setTimeout(() => c.style.display = 'none', 1000);
+  }
+  MG.cheer = cheer;
+  let pendingAsk = null;
+  function cancelDialog() { if (pendingAsk) { const p = pendingAsk; pendingAsk = null; p(null); } ui.innerHTML = ''; dlgOpen = false; }
 
   // --- dialoger ---
   function dialog(html, buttons, opts = {}) {
@@ -105,11 +140,12 @@
     });
   }
   // Spør etter et tall. Gir true hvis riktig innen to forsøk.
-  function ask(question, answer, sayText) {
-    return new Promise(ok => {
+  function ask(question, answer, sayText, visual) {
+    return new Promise(ok0 => {
       dlgOpen = true; let tries = 0, val = '';
+      const ok = v => { pendingAsk = null; removeEventListener('keydown', kh, true); ok0(v); }; pendingAsk = v => ok(v);
       const d = document.createElement('div'); d.className = 'dlg';
-      d.innerHTML = `<div class="row2 sayrow"><h3>${question}</h3></div><div class="disp" id="mgDisp"></div><div class="pad">` +
+      d.innerHTML = `<div class="row2 sayrow"><h3>${question}</h3></div>${visual ? `<div class="vis">${visual}</div>` : ''}<div class="disp" id="mgDisp"></div><div class="pad">` +
         [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('') +
         `<button type="button" data-k="del">⌫</button><button type="button" data-k="0">0</button><button type="button" class="ok" data-k="ok">OK</button></div>`;
       const b = document.createElement('button'); b.className = 'sayb'; b.type = 'button'; b.innerHTML = SAY_SVG; b.onclick = () => host.say(sayText || question);
@@ -120,13 +156,13 @@
         if (k === 'del') val = val.slice(0, -1);
         else if (k === 'ok') {
           if (!val) return;
-          if (+val === answer) { host.sfx('good'); host.say('Riktig!'); ui.innerHTML = ''; dlgOpen = false; removeEventListener('keydown', kh, true); ok(true); return; }
+          if (+val === answer) { host.sfx('win'); host.say('Riktig!'); disp.style.background = '#c8f5c9'; disp.style.borderColor = '#3e9a41'; disp.textContent = '✅ ' + val; cheer(true); pendingAsk = null; removeEventListener('keydown', kh, true); setTimeout(() => { if (ui.contains(d)) { ui.innerHTML = ''; dlgOpen = false; } ok(true); }, 950); return; }
           tries++; host.sfx('bad'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake');
           if (tries >= 2) {
-            removeEventListener('keydown', kh, true);
-            disp.textContent = answer; disp.style.background = '#ffe0e0';
+            removeEventListener('keydown', kh, true); pendingAsk = null;
+            disp.textContent = answer; disp.style.background = '#ffe8cc';
             host.say(`Nesten! Svaret er ${answer}.`);
-            setTimeout(() => { ui.innerHTML = ''; dlgOpen = false; ok(false); }, 2200); return;
+            setTimeout(() => { if (ui.contains(d)) { ui.innerHTML = ''; dlgOpen = false; } ok(false); }, 2200); return;
           }
           host.say('Prøv en gang til!'); val = '';
         } else if (val.length < 4) val += k;
@@ -142,11 +178,12 @@
     const stars = r.stars || 0, coins = r.coins || 0;
     host.sfx(stars > 0 ? 'win' : 'bad');
     if (coins) { host.addCoins(coins); refreshCoins(); }
+    if (r.park && host.addPark) host.addPark(r.park);
     const txt = r.text || '';
     await dialog(`<h3>${stars > 0 ? 'BRA JOBBA!' : 'GODT FORSØK!'}</h3>${starsHtml(stars)}<p>${txt}</p>` +
-      (coins ? `<div class="money" style="font-size:30px"><span class="mkr">M</span>+${coins} KR</div>` : ''),
+      (coins ? `<div class="money" style="font-size:30px"><span class="mkr">M</span>+${coins} KR</div>` : '') + (r.park ? `<div class="money" style="font-size:30px;background:#8fd3ff">🏛️ +${r.park} KR TIL PARKKASSA</div>` : ''),
       [['FERDIG', 1]], { sayText: (r.sayText || txt.replace(/<[^>]+>/g, ' ')) });
-    close({ stars, coins });
+    close(Object.assign({}, r, { stars, coins }));
   }
 
   // --- tegnehjelp ---
@@ -178,7 +215,7 @@
     $('mgTitle').textContent = (h.title || game.title || '').toUpperCase();
     root.style.display = 'flex'; ui.innerHTML = ''; dlgOpen = false; fit(); refreshCoins();
     const api = {
-      g, LW, LH, D, dialog, ask, finish,
+      g, LW, LH, D, dialog, ask, finish, coinsHtml, cheer, cancelDialog,
       panel: el => { dlgOpen = true; ui.innerHTML = ''; ui.appendChild(el); }, clearPanel: () => { ui.innerHTML = ''; dlgOpen = false; }, say: h.say, sfx: h.sfx, refreshCoins,
       coins: () => h.getCoins(), addCoins: n => { h.addCoins(n); refreshCoins(); },
       math: () => h.getMath(), mathResult: ok => h.mathResult(ok), apply: eff => h.apply(eff),

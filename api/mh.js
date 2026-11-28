@@ -1,11 +1,15 @@
 // Lagring for Maihaugenspillet (Upstash Redis via Vercel).
-// GET  /api/mh?p=L            -> { state }
-// POST /api/mh  { p, state?, pos? } -> { ok, others: [{p,map,x,y,ang}] }
+// GET  /api/mh?p=L                 -> { state }
+// GET  /api/mh?bygg=1              -> { cash, ver, items: { id: item } }
+// POST /api/mh { p, pos?, state?, parkAdd?, ops? }
+//      -> { ok, others: [{p,map,x,y,ang}], cash, ver, results }
+//   ops: [{ op: 'put', id, item, cost } | { op: 'del', id, refund }]
 const PLAYERS = ['L', 'K', 'Ø', 'M', 'V'];
 // Vercel kan legge et prefiks foran navnene (for eksempel STORAGE_KV_REST_API_URL)
 const envFind = re => { for (const k of Object.keys(process.env)) if (re.test(k) && !/READ_ONLY/.test(k) && process.env[k]) return process.env[k]; return null; };
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || envFind(/REST_API_URL$|REDIS_REST_URL$/);
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || envFind(/REST_API_TOKEN$|REDIS_REST_TOKEN$/);
+const START_CASH = 100;
 
 async function redis(cmd) {
   const r = await fetch(URL_, {
@@ -18,26 +22,60 @@ async function redis(cmd) {
   return j.result;
 }
 
-// Ett kall: lagre egen posisjon (og evt. tilstand) og hent alles posisjoner.
-const LUA = `
+// Ett kall: posisjon, tilstand, parkkasse og byggeendringer, og hent alles posisjoner.
+// KEYS: pres, state, cash, ver, items   ARGV: player, pos, state, parkAdd, opsJson, startCash
+const LUA = `--mh2
+redis.call('SETNX', KEYS[3], ARGV[6])
 if ARGV[2] ~= '' then redis.call('HSET', KEYS[1], ARGV[1], ARGV[2]) end
 if ARGV[3] ~= '' then redis.call('SET', KEYS[2], ARGV[3]) end
-return redis.call('HGETALL', KEYS[1])`;
+local add = tonumber(ARGV[4]) or 0
+if add ~= 0 then redis.call('INCRBY', KEYS[3], add) end
+local res = {}
+if ARGV[5] ~= '' then
+  local ops = cjson.decode(ARGV[5])
+  for i, o in ipairs(ops) do
+    local cash = tonumber(redis.call('GET', KEYS[3])) or 0
+    if o.op == 'put' then
+      local cost = tonumber(o.cost) or 0
+      if cash >= cost then
+        redis.call('HSET', KEYS[5], o.id, cjson.encode(o.item))
+        redis.call('DECRBY', KEYS[3], cost)
+        res[#res + 1] = 1
+      else res[#res + 1] = 0 end
+    elseif o.op == 'del' then
+      if redis.call('HDEL', KEYS[5], o.id) == 1 then
+        redis.call('INCRBY', KEYS[3], tonumber(o.refund) or 0)
+        res[#res + 1] = 1
+      else res[#res + 1] = 0 end
+    end
+  end
+  redis.call('INCR', KEYS[4])
+end
+return { redis.call('HGETALL', KEYS[1]), redis.call('GET', KEYS[3]), redis.call('GET', KEYS[4]) or '0', cjson.encode(res) }`;
 
 function readBody(req) {
   if (req.body && typeof req.body === 'object') return Promise.resolve(req.body);
   if (typeof req.body === 'string') return Promise.resolve(JSON.parse(req.body || '{}'));
   return new Promise((ok, bad) => {
-    let s = ''; req.on('data', c => { s += c; if (s.length > 2e5) req.destroy(); });
+    let s = ''; req.on('data', c => { s += c; if (s.length > 3e5) req.destroy(); });
     req.on('end', () => { try { ok(JSON.parse(s || '{}')); } catch (e) { bad(e); } });
   });
 }
+const clean = it => ({ t: String(it.t || '').slice(0, 20), x: Math.round(+it.x || 0), y: Math.round(+it.y || 0), r: Math.abs(Math.round(+it.r || 0)) % 4, m: String(it.m || '').slice(0, 10), by: String(it.by || '').slice(0, 2) });
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (!URL_ || !TOKEN) { res.status(503).json({ error: 'no-store' }); return; }
   try {
     if (req.method === 'GET') {
+      if (req.query.bygg) {
+        await redis(['SETNX', 'mh:park:cash', String(START_CASH)]);
+        const [cash, ver, all] = await Promise.all([redis(['GET', 'mh:park:cash']), redis(['GET', 'mh:park:ver']), redis(['HGETALL', 'mh:bygg'])]);
+        const items = {};
+        for (let i = 0; i < (all || []).length; i += 2) { try { items[all[i]] = JSON.parse(all[i + 1]); } catch (e) {} }
+        res.status(200).json({ cash: +cash || 0, ver: +ver || 0, items });
+        return;
+      }
       const p = String(req.query.p || '');
       if (!PLAYERS.includes(p)) { res.status(400).json({ error: 'player' }); return; }
       const v = await redis(['GET', 'mh:state:' + p]);
@@ -55,13 +93,21 @@ module.exports = async (req, res) => {
         pos = JSON.stringify({ map: String(map).slice(0, 10), x: +x || 0, y: +y || 0, ang: +ang || 0, t: now });
       }
       const st = b.state && typeof b.state === 'object' ? JSON.stringify(b.state).slice(0, 100000) : '';
-      const all = await redis(['EVAL', LUA, '2', 'mh:pres', 'mh:state:' + p, p, pos, st]);
+      const add = Math.max(0, Math.min(1000, Math.round(+b.parkAdd || 0)));
+      let ops = '';
+      if (Array.isArray(b.ops) && b.ops.length) {
+        ops = JSON.stringify(b.ops.slice(0, 200).map(o => o.op === 'put'
+          ? { op: 'put', id: String(o.id).slice(0, 40), item: clean(o.item || {}), cost: Math.max(0, Math.min(500, Math.round(+o.cost || 0))) }
+          : { op: 'del', id: String(o.id).slice(0, 40), refund: Math.max(0, Math.min(250, Math.round(+o.refund || 0))) }));
+      }
+      const [all, cash, ver, rj] = await redis(['EVAL', LUA, '5', 'mh:pres', 'mh:state:' + p, 'mh:park:cash', 'mh:park:ver', 'mh:bygg', p, pos, st, String(add), ops, String(START_CASH)]);
       const others = [];
       for (let i = 0; i < all.length; i += 2) {
         if (all[i] === p) continue;
         try { const o = JSON.parse(all[i + 1]); if (now - o.t < 15000) others.push({ p: all[i], map: o.map, x: o.x, y: o.y, ang: o.ang }); } catch (e) {}
       }
-      res.status(200).json({ ok: true, others });
+      let results; try { results = JSON.parse(rj); if (!Array.isArray(results)) results = []; } catch (e) { results = []; }
+      res.status(200).json({ ok: true, others, cash: +cash || 0, ver: +ver || 0, results });
       return;
     }
     res.status(405).json({ error: 'method' });
