@@ -268,7 +268,7 @@ Slik ble det bygget:
 - Trykk på en knapp, så blir de symbolene større og blinker, og de andre blir svakere. Nytt trykk slår det av.
 - Bygget slik: veien finnes med et rutenett på 20 piksler over alle seks kartene (A*), og ruta rettes ut der det er fri sikt. Går han seg fast, finner han ny vei (opptil tre ganger), ellers stopper han. Spill på det store kartet viser spillets eget symbol, med små stjerner under når de er tatt.
 
-## Avklart 28. november 2026: toppliste (ikke bygget ennå)
+## Avklart og bygget 28. november 2026: toppliste
 
 - Topp 10 per lek: Fiske, Hogg ved, Eplejakten, Hest og kjerre og Billettluka. Kioskene er ikke med.
 - Skåren er kronene man tjener i runden: fisk solgt, ved solgt, epler plukket, kroner fra kjerra og billettpenger.

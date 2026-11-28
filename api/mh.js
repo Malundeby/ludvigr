@@ -5,12 +5,30 @@
 //      -> { ok, others: [{p,map,x,y,ang}], cash, ver, results, trickle }
 //   trickle: 1 når enheten har besøkende i parken. Parkkassa får 10 kr hvert 5. minutt totalt (mh:park:trickle).
 //   ops: [{ op: 'put', id, item, cost } | { op: 'del', id, refund }]
+// GET  /api/mh?top=1               -> { top: { fiske: [{p,s,t}], ... } }   topp 10 per lek (mh:top:<lek>)
+// POST /api/mh { p, top: { g, s } } -> { ok, list, rank }   rank er plassen (1-10), eller 0 hvis ikke på lista
 const PLAYERS = ['L', 'K', 'Ø', 'M', 'V'];
 // Vercel kan legge et prefiks foran navnene (for eksempel STORAGE_KV_REST_API_URL)
 const envFind = re => { for (const k of Object.keys(process.env)) if (re.test(k) && !/READ_ONLY/.test(k) && process.env[k]) return process.env[k]; return null; };
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || envFind(/REST_API_URL$|REDIS_REST_URL$/);
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || envFind(/REST_API_TOKEN$|REDIS_REST_TOKEN$/);
 const START_CASH = 100;
+const TOP_GAMES = ['fiske', 'ved', 'labyrint', 'kjerre', 'billett'];
+// Legg inn et resultat og behold de 10 beste. Lik skår: den eldste står først.
+const TOP_LUA = `--mhtop1
+local list = {}
+local raw = redis.call('GET', KEYS[1])
+if raw then list = cjson.decode(raw) end
+local e = { p = ARGV[1], s = tonumber(ARGV[2]), t = tonumber(ARGV[3]) }
+list[#list + 1] = e
+table.sort(list, function(a, b) if a.s ~= b.s then return a.s > b.s end return a.t < b.t end)
+local rank = 0
+local out = {}
+for i, v in ipairs(list) do
+  if i <= 10 then out[i] = v; if v == e then rank = i end end
+end
+redis.call('SET', KEYS[1], cjson.encode(out))
+return { cjson.encode(out), rank }`;
 
 async function redis(cmd) {
   const r = await fetch(URL_, {
@@ -76,6 +94,13 @@ module.exports = async (req, res) => {
   if (!URL_ || !TOKEN) { res.status(503).json({ error: 'no-store' }); return; }
   try {
     if (req.method === 'GET') {
+      if (req.query.top) {
+        const vals = await redis(['MGET', ...TOP_GAMES.map(g => 'mh:top:' + g)]);
+        const top = {};
+        TOP_GAMES.forEach((g, i) => { try { top[g] = vals[i] ? JSON.parse(vals[i]) : []; } catch (e) { top[g] = []; } if (!Array.isArray(top[g])) top[g] = []; });
+        res.status(200).json({ top });
+        return;
+      }
       if (req.query.bygg) {
         await redis(['SETNX', 'mh:park:cash', String(START_CASH)]);
         const [cash, ver, all] = await Promise.all([redis(['GET', 'mh:park:cash']), redis(['GET', 'mh:park:ver']), redis(['HGETALL', 'mh:bygg'])]);
@@ -95,6 +120,14 @@ module.exports = async (req, res) => {
       const p = String(b.p || '');
       if (!PLAYERS.includes(p)) { res.status(400).json({ error: 'player' }); return; }
       const now = Date.now();
+      if (b.top && typeof b.top === 'object') {
+        const g = String(b.top.g || ''), sc = Math.round(+b.top.s || 0);
+        if (!TOP_GAMES.includes(g) || sc <= 0 || sc > 10000) { res.status(400).json({ error: 'top' }); return; }
+        const [lj, rank] = await redis(['EVAL', TOP_LUA, '1', 'mh:top:' + g, p, String(sc), String(now)]);
+        let list = []; try { list = JSON.parse(lj); if (!Array.isArray(list)) list = []; } catch (e) {}
+        res.status(200).json({ ok: true, list, rank: +rank || 0 });
+        return;
+      }
       let pos = '';
       if (b.pos && typeof b.pos === 'object') {
         const { map, x, y, ang } = b.pos;
