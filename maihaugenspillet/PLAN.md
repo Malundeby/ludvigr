@@ -312,3 +312,8 @@ Ludvig valgte 1, 3, 4, 10, 12, 17 og 18. Alle penger går til lommeboka, og skå
 - ♪ knappen slår all musikk av og på som før.
 - Stiler: Fiske rolig vals med dråper, Hogg ved tung marsj, Eplejakten lekende og spent, Hest og kjerre galopp med hovslag, Billettluka og kioskene glad handlemusikk, Sorter brevene travel og hoppende, Lag en stol rolig snekkermelodi med små bank, Finn lekene spilledåse, Bygg en hytte fjellmusikk med bordun, Mat endene myk med fuglekvitter, Ro om kapp rask puls som går fortere når man ror fort, Fang hønene polka.
 - Bygget slik: sangene ligger i musikk.js (én funksjon per spill som legger inn én takt om gangen). Spillmusikken går gjennom en egen kanal uten ekko og med 70 prosent styrke. Når musikken er av, lages det ingen toner.
+
+## Bygget 28. november 2026: bedre plass på mobil
+
+- På små skjermer er tittel, knapper, statusstripe, skiltet med stedet, SPILL-knappen og hammeren mindre, så kartet synes.
+- På mobil på høykant står tittelen under knappene til høyre, så den ikke dekker kartknappen og musikkknappen.

@@ -220,6 +220,39 @@
   .players button:active { transform: translateY(5px); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
   .box .stars { font-size: 46px; color: #ffcf2e; text-shadow: 0 3px 0 #a07c1c; letter-spacing: 4px; }
   .st i { font-style: normal; color: #ffcf2e; font-size: 16px; text-shadow: 0 1px 0 #a07c1c; margin-left: 4px; }
+
+  /* små skjermer (mobil): alt kompakt, så kartet synes */
+  body.small #home { top: 8px; padding: 7px 12px; font-size: 15px; }
+  body.small #title { top: 8px; font-size: 15px; padding: 4px 14px; box-shadow: 0 3px 0 #e0457b; max-width: calc(100% - 230px); overflow: hidden; text-overflow: ellipsis; }
+  body.small #topright { top: 8px; gap: 6px; }
+  body.small #miniBtn, body.small #music { width: 40px; height: 40px; font-size: 20px; }
+  body.small #stat { top: 56px; gap: 6px; padding: 3px 9px 3px 3px; }
+  body.small #stat .sc { font-size: 14px; padding: 1px 8px 1px 2px; }
+  body.small #stat .sc .mkr { width: 17px; height: 17px; font-size: 9px; }
+  body.small #stat .sm i { font-size: 11px; }
+  body.small #stat .sm div { width: 24px; height: 6px; }
+  body.small #who { top: 96px; gap: 5px; transform: scale(.8); transform-origin: 0 0; }
+  body.small #count { top: 56px; padding: 3px 10px; font-size: 12px; }
+  body.small #near { top: 92px; gap: 8px; padding: 6px 8px 6px 14px; border-radius: 16px; box-shadow: 0 4px 0 #e0457b, 0 6px 18px rgba(0,0,0,.3); max-width: calc(100% - 24px); }
+  body.small #near .t1 { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.small #near .t2 { font-size: 13px; white-space: nowrap; }
+  body.small #near .say { width: 40px; height: 40px; }
+  body.small #near .say svg { width: 22px; height: 22px; }
+  body.small #play { width: 92px; height: 92px; font-size: 20px; right: max(14px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); box-shadow: 0 5px 0 #9a9eae; }
+  body.small #play.ready { box-shadow: 0 5px 0 #3e9a41; }
+  body.small #hammer { width: 70px; height: 70px; font-size: 12px; right: max(16px, env(safe-area-inset-right)); bottom: 130px; box-shadow: 0 5px 0 #a07c1c; }
+  body.small #hammer b { font-size: 28px; }
+  body.small #urgent { top: 132px; font-size: 16px; padding: 6px 14px; }
+  body.small #toast { font-size: 22px; padding: 10px 20px; }
+  body.small #mini { grid-template-columns: 74px 74px; }
+  body.small #mini div { height: 50px; }
+  /* mobil på høykant: tittelen under knappene, så den ikke krasjer */
+  @media (max-width: 600px) and (orientation: portrait) {
+    body.small #title { top: 56px; left: auto; right: max(10px, env(safe-area-inset-right)); transform: none; max-width: 50%; font-size: 13px; padding: 3px 10px; }
+    body.small #count { top: 90px; }
+    body.small #near { top: 128px; }
+    body.small #urgent { top: 170px; }
+  }
 </style>
 </head>
 <body>
