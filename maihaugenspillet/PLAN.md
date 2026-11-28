@@ -277,3 +277,16 @@ Slik ble det bygget:
 - Lista vises på kortet før man starter en lek, og i en egen 🏆 knapp på det store kartet med alle lekene.
 - Når en runde kommer inn på lista, får man beskjed («NY REKORD!» for førsteplass, ellers «DU KOM PÅ TOPPLISTA SOM NR. 4»).
 - Lagres på serveren (nøkkel som begynner på mh:top:), felles for alle. Uten nett lagres lista lokalt på enheten.
+
+## Avklart og bygget 28. november 2026: sju nye spill
+
+Ludvig valgte 1, 3, 4, 10, 12, 17 og 18. Alle penger går til lommeboka, og skåren på topplista er kronene fra runden. Ingen tidspress på regnestykkene. Regningen følger vanskelighetsgraden (nivå 1: pluss opp til 10, nivå 2: pluss og minus til 20, nivå 3: til 50, nivå 4: til 100, nivå 5: til 150). Stjerner: alle regnestykker riktige på første forsøk og ingen feil gir 3, én eller to feil gir 2, ellers 1.
+
+- 1 Postmuseet, Sorter brevene: 12 brev med husnummer. Trykk på riktig postkasse. Nivå 1 og 2: kassene har hvert sitt husnummer. Nivå 3 og over: kassene har tallområder (for eksempel 1–49, 50–99, 100–149). 2 kr per brev som havner riktig første gang, og et stykke til slutt om hvor mange brev som ble sortert.
+- 3 Håndverkskvartalet, Lag en stol: lag 2 stoler. Sag 4 bein ved å dra fram og tilbake, regn ut hvor mange spiler stolen trenger, velg farge og selg stolen. Fra nivå 3 skal du også regne ut vekslepengene.
+- 4 Dronning Sonjas barndomshjem, Finn lekene: 8 til 12 leker er gjemt i et rom. Trykk på dem. Etter hver tredje leke kommer spørsmålet «hvor mange er igjen?». Etter en stund lyser et hint. 1 kr per leke og 2 kr per riktig svar.
+- 10 Hyttegrenda, Bygg en hytte: en stokk glir fram og tilbake, og du trykker for å slippe den på veggen. Lander den for langt ut, ruller den av. Halvveis kommer stykket «du trenger N, du har X, hvor mange mangler?». Til slutt kommer taket. 2 kr per stokk og 3 kr per riktig svar.
+- 12 Nordre tjernet, Mat endene: endene vil ha et visst antall brød (en boble viser tallet). Først regner du ut hvor mange brødbiter du trenger, så trykker du på endene for å kaste brød. En and som får for mye, blir mett, og det teller som feil. 3 runder.
+- 17 Breisjøen, Ro om kapp: trykk venstre og høyre åre om hverandre (eller piltastene) for å ro mot en datamaskinbåt. Ved hver av de tre bøyene kommer et stykke, og riktig svar gir fart. Seier gir 15 kr, mål gir 5 kr, og hver riktig bøye gir 2 kr.
+- 18 Øygarden, Fang hønene: høner løper rundt i tunet. Trykk på dem for å fange dem. Så teller du eggene i redene og selger dem.
+- Spillene står på topplista med egne navn, og serveren tar imot resultatene deres.

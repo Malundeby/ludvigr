@@ -238,6 +238,22 @@
   };
   MG.LW = LW; MG.LH = LH;
 
+  // --- felles hjelp for de nye spillene ---
+  MG.rnd = (a, b) => a + Math.random() * (b - a);
+  MG.ri = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
+  MG.pick = a => a[Math.floor(Math.random() * a.length)];
+  MG.MAX = [10, 10, 20, 50, 100, 150];
+  // Et pluss- eller minusstykke som passer nivået. Nivå 1 er bare pluss opp til 10.
+  MG.task = lvl => {
+    const max = MG.MAX[Math.max(1, Math.min(5, lvl || 1))];
+    const plus = lvl <= 1 || Math.random() < 0.55;
+    if (plus) { const a = MG.ri(1, max - 1), b = MG.ri(1, max - a); return { a, b, op: '+', ans: a + b }; }
+    const a = MG.ri(2, max), b = MG.ri(1, a - 1); return { a, b, op: '−', ans: a - b };
+  };
+  MG.starsFor = misses => misses === 0 ? 3 : misses <= 2 ? 2 : 1;
+  // Tegn et emoji midt på (x, y)
+  MG.emo = (g, ch, x, y, size) => { g.font = `${size}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(ch, x, y); };
+
   // --- åpne et spill ---
   MG.open = function (name, h) {
     host = h; game = Object.create(MG.games[name]);

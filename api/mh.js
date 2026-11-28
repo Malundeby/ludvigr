@@ -13,7 +13,7 @@ const envFind = re => { for (const k of Object.keys(process.env)) if (re.test(k)
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || envFind(/REST_API_URL$|REDIS_REST_URL$/);
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || envFind(/REST_API_TOKEN$|REDIS_REST_TOKEN$/);
 const START_CASH = 100;
-const TOP_GAMES = ['fiske', 'ved', 'labyrint', 'kjerre', 'billett'];
+const TOP_GAMES = ['fiske', 'ved', 'labyrint', 'kjerre', 'billett', 'post', 'stol', 'leker', 'hytte', 'ender', 'ro', 'honer'];
 // Legg inn et resultat og behold de 10 beste. Lik skår: den eldste står først.
 const TOP_LUA = `--mhtop1
 local list = {}

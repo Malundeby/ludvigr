@@ -294,7 +294,7 @@
     <div class="stars" id="cStars"></div>
     <div class="soon" id="cSoon">KOMMER SNART!</div>
     <div id="cTop"></div>
-    <div id="cWhere" style="font-size:18px;font-weight:bold;color:#555">SPILL SOM ER KLARE: FISKEVOLLEN, ÅSENG, PRESTEGARDEN, BJØRNSTAD OG KIOSKENE. SE ETTER 🎮</div>
+    <div id="cWhere" style="font-size:18px;font-weight:bold;color:#555">DETTE SPILLET KOMMER SNART. SPILLENE SOM ER KLARE, HAR GULT SKILT 🎮</div>
     <div class="row">
       <button class="say" id="cSay" type="button" aria-label="Les opp"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#08324d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#08324d"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
       <button class="big" id="cGo" type="button">SPILL!</button>
@@ -319,6 +319,13 @@
 <script src="games/kjerre.js"></script>
 <script src="games/kiosk.js"></script>
 <script src="games/billett.js"></script>
+<script src="games/post.js"></script>
+<script src="games/stol.js"></script>
+<script src="games/leker.js"></script>
+<script src="games/hytte.js"></script>
+<script src="games/ender.js"></script>
+<script src="games/ro.js"></script>
+<script src="games/honer.js"></script>
 <script src="bygg.js"></script>
 <script>
 (() => {
@@ -363,7 +370,7 @@
   }
   const PLAYERS = ['L', 'K', 'Ø', 'M', 'V'];
   const SHIRT = { L: '#2f6fd6', K: '#e0453a', 'Ø': '#3e9a41', M: '#8e4fd6', V: '#ff8a1e' };
-  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 2: 'kiosk', 15: 'kiosk', 7: 'kiosk', 21: 'billett' };
+  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 2: 'kiosk', 15: 'kiosk', 7: 'kiosk', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer' };
   const RENAME = { 2: 'Kiosk', 15: 'Kiosk', 7: 'Kiosk', 14: 'Eplejakten', 19: 'Hest og kjerre' };
   const SAYNAME = { 2: 'handle i kiosken', 15: 'handle i kiosken', 7: 'handle i kiosken', 14: 'plukke epler og passe deg for biene', 19: 'kjøre hest og kjerre' };
   for (const k in D) for (const st of D[k].stations) if (RENAME[st.n]) { st.game = RENAME[st.n]; st.say = SAYNAME[st.n]; }
@@ -877,7 +884,7 @@
   $('nearSay').addEventListener('click', () => { if (nearSt) say(`${nearSt.place}. Her kan du ${nearSt.say}.`); });
 
   // --- toppliste: topp 10 per lek, skår er kronene man tjente i runden ---
-  const TOP_NAMES = { fiske: 'FISKE', ved: 'HOGG VED', labyrint: 'EPLEJAKTEN', kjerre: 'HEST OG KJERRE', billett: 'BILLETTLUKA' };
+  const TOP_NAMES = { fiske: 'FISKE', ved: 'HOGG VED', labyrint: 'EPLEJAKTEN', kjerre: 'HEST OG KJERRE', billett: 'BILLETTLUKA', post: 'SORTER BREVENE', stol: 'LAG EN STOL', leker: 'FINN LEKENE', hytte: 'BYGG EN HYTTE', ender: 'MAT ENDENE', ro: 'RO OM KAPP', honer: 'FANG HØNENE' };
   let TOP = store.get('mh-top', {}), topAt = 0;
   const MONTHS = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
   const topDate = t => { const d = new Date(t); return d.getDate() + '. ' + MONTHS[d.getMonth()]; };
@@ -1036,7 +1043,7 @@
 
   window.MH = { S, get G() { return G; }, get others() { return others; }, buildLabels: () => { buildLabels(); place(); } };
   // --- stort kart ---
-  const ICON = { fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', kiosk: '🏪', billett: '🎟️' };
+  const ICON = { fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', kiosk: '🏪', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔' };
   function openBigMap() {
     const vw = innerWidth - 24, vh = innerHeight - 150, cw = Math.min(vw / 2 - 6, (vh / 3 - 6) * W / H), ch = cw * H / W;
     let h = '';
