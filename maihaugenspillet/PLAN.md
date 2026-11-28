@@ -199,3 +199,20 @@ Rekkefølge (bestemt av Claude)
 4. Nybygda og Ludvigs bygd (to nye kartruter øverst).
 5. Byggemeny: vei, hus, snu, flytte, rive, felles lagring.
 6. Kiosk og utedo man bygger, virker. Flere hus gir flere besøkende.
+
+## Avklart 28. november 2026: billettluka uten tidspress, og besøkende som bruker penger
+
+Billettluka
+- Ingen tidsvindu lenger. De besøkende venter så lenge det trengs og går aldri fra køen.
+- Tålmodighetsmåleren og de sure ansiktene fjernes. Alle i køen smiler.
+- Stjerner telles etter riktige svar på første forsøk: ingen feil gir 3, én eller to feil gir 2, ellers 1.
+- Teksten «ikke la folk vente for lenge» fjernes fra introen.
+
+Besøkende i parken (passiv inntekt)
+- De besøkende bruker penger i parken. Parkkassa får **10 kr hvert 5. minutt totalt**, uansett hvor mange besøkende det er.
+- Det kommer bare penger når det er minst én besøkende i parken.
+- Pengene kommer bare mens noen spiller. Ingenting regnes ut for tiden spillet er lukket.
+- Telles bare én gang selv om flere spiller samtidig. Serveren holder styr på når det sist ble betalt (egen nøkkel, for eksempel `mh:trickle`).
+- De besøkende blir i parken i **20 minutter** før de går hjem.
+- Når det betales, spretter en mynt med «+10» opp over en besøkende, med et lite pling.
+- De besøkende kan også gå inn i Nybygda og Ludvigs bygd og handle i kioskene som er bygget der.
