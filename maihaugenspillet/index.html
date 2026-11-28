@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Maihaugenspillet</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Ludvig R">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#121736">
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');</script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #121736; overscroll-behavior: none; }
+  body { font-family: "Trebuchet MS", system-ui, sans-serif; color: #121736; user-select: none; -webkit-user-select: none; touch-action: none; }
+  #view { position: fixed; inset: 0; overflow: hidden; background: #6fae47; }
+  #world { position: absolute; left: 0; top: 0; width: 1600px; height: 1100px; transform-origin: 0 0; will-change: transform; }
+  #map { position: absolute; left: 0; top: 0; width: 1600px; height: 1100px; display: block; pointer-events: none; }
+  .st { position: absolute; display: flex; align-items: center; gap: 6px; background: #fff; border-radius: 999px;
+        padding: 3px 14px 3px 4px; font-weight: bold; font-size: 18px; white-space: nowrap; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+  .st b { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: #121736; color: #ffcf2e; align-items: center; justify-content: center; font-size: 16px; }
+  .st.done b { background: #3e9a41; color: #fff; }
+  .nm { position: absolute; font-weight: bold; font-size: 15px; background: rgba(255,255,255,.72); border-radius: 6px; padding: 0 8px; white-space: nowrap; }
+  .sg { position: absolute; background: #7a4a2a; color: #fff; border: 3px solid #4d2d18; border-radius: 8px; padding: 2px 12px; font-weight: bold; font-size: 18px; white-space: nowrap; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
+  .ar { position: absolute; font-weight: 900; font-size: 42px; letter-spacing: 3px; color: rgba(18,23,54,.4); white-space: nowrap; }
+  #boy { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; will-change: transform; }
+  #boy .shadow { position: absolute; left: 10px; top: 16px; width: 48px; height: 42px; border-radius: 50%; background: rgba(0,0,0,.22); }
+  #boy svg { position: absolute; inset: 0; }
+
+  .hud { position: fixed; z-index: 5; }
+  .pill { background: rgba(18,23,54,.88); color: #fff; border-radius: 999px; font-weight: bold; }
+  #home { left: max(14px, env(safe-area-inset-left)); top: 14px; padding: 12px 22px; font-size: 22px; text-decoration: none; }
+  #title { left: 50%; top: 12px; transform: translateX(-50%); background: #121736; color: #ffcf2e; font-weight: 900; font-size: 30px;
+           padding: 2px 28px; border-radius: 999px; box-shadow: 0 5px 0 #e0457b; white-space: nowrap; }
+  #topright { right: max(14px, env(safe-area-inset-right)); top: 14px; display: flex; gap: 10px; align-items: flex-start; }
+  #music { width: 60px; height: 60px; border: none; font-size: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  #music.off { opacity: .55; }
+  #mini { width: 112px; padding: 7px; border-radius: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  #mini div { position: relative; height: 34px; border-radius: 6px; background: #9fd17a; font-size: 11px; color: #121736; text-align: center; line-height: 34px; font-weight: bold; }
+  #mini div.on { background: #ffcf2e; }
+  #mini i { position: absolute; width: 9px; height: 9px; margin: -4px 0 0 -4px; border-radius: 50%; background: #e0457b; border: 1px solid #fff; }
+  #count { position: fixed; right: max(14px, env(safe-area-inset-right)); top: 140px; padding: 6px 16px; font-size: 18px; z-index: 5; }
+
+  #near { left: 50%; top: 72px; transform: translateX(-50%); display: none; align-items: center; gap: 14px; background: #fff;
+          border-radius: 22px; padding: 10px 12px 10px 24px; box-shadow: 0 6px 0 #e0457b, 0 10px 30px rgba(0,0,0,.3); }
+  #near .t1 { font-size: 30px; font-weight: 900; line-height: 1.05; }
+  #near .t2 { font-size: 22px; font-weight: bold; color: #b5523b; }
+  .say { width: 60px; height: 60px; flex: none; border: none; border-radius: 50%; background: #8fd3ff; box-shadow: 0 4px 0 #3b8ec2; cursor: pointer;
+         display: flex; align-items: center; justify-content: center; }
+  .say:active { transform: translateY(3px); box-shadow: 0 1px 0 #3b8ec2; }
+
+  #stick { left: max(28px, env(safe-area-inset-left)); bottom: 28px; width: 170px; height: 170px; border-radius: 50%;
+           background: rgba(18,23,54,.3); border: 4px solid rgba(255,255,255,.75); pointer-events: none; }
+  #knob { position: absolute; left: 47px; top: 47px; width: 68px; height: 68px; border-radius: 50%; background: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.25); }
+  #play { right: max(30px, env(safe-area-inset-right)); bottom: 36px; width: 150px; height: 150px; border-radius: 50%; border: none;
+          background: #c9ccd6; color: #6b6f80; font-family: inherit; font-weight: 900; font-size: 30px; box-shadow: 0 8px 0 #9a9eae; cursor: pointer; }
+  #play.ready { background: #7ee081; color: #0d3310; box-shadow: 0 8px 0 #3e9a41; animation: pulse 1.2s ease-in-out infinite; }
+  #play:active { transform: translateY(5px); }
+  @keyframes pulse { 50% { transform: scale(1.07); } }
+
+  #fade { position: fixed; inset: 0; background: #121736; opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 8; }
+  .modal { position: fixed; inset: 0; z-index: 10; background: rgba(18,23,54,.6); display: none; align-items: center; justify-content: center; padding: 20px; }
+  .box { background: #fff; border-radius: 32px; padding: 30px 40px; max-width: 600px; width: 100%; text-align: center;
+         box-shadow: 0 12px 0 #e0457b, 0 24px 60px rgba(0,0,0,.35); display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .box .num { width: 70px; height: 70px; border-radius: 50%; background: #121736; color: #ffcf2e; font-size: 34px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .box h2 { font-size: 40px; line-height: 1.05; }
+  .box .g { font-size: 26px; font-weight: bold; color: #b5523b; }
+  .box .soon { font-size: 30px; font-weight: 900; background: #ffcf2e; padding: 4px 22px; border-radius: 14px; }
+  .row { display: flex; gap: 16px; align-items: center; margin-top: 6px; }
+  .big { font-family: inherit; font-weight: 900; font-size: 28px; padding: 14px 40px; border: none; border-radius: 20px; cursor: pointer;
+         background: #7ee081; color: #0d3310; box-shadow: 0 6px 0 #3e9a41; }
+  .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #3e9a41; }
+  #start { display: flex; background: radial-gradient(circle at 50% 20%, #2b3a8c, #121736 70%); }
+  #start h1 { font-size: clamp(38px, 7vw, 68px); color: #ffcf2e; text-shadow: 0 4px 0 #e0457b; }
+  #start p { color: #fff; font-size: 24px; font-weight: bold; }
+  #start .inner { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
+</style>
+</head>
+<body>
+<div id="view">
+  <div id="world">
+    <img id="map" alt="" src="kart1.svg">
+    <div id="labels"></div>
+    <div id="boy">
+      <div class="shadow"></div>
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <g id="feet">
+          <ellipse id="footL" cx="24" cy="32" rx="6" ry="9" fill="#4a2e1d"/>
+          <ellipse id="footR" cx="40" cy="32" rx="6" ry="9" fill="#4a2e1d"/>
+        </g>
+        <circle id="armL" cx="12" cy="34" r="6" fill="#f2c29b" stroke="#121736" stroke-width="2"/>
+        <circle id="armR" cx="52" cy="34" r="6" fill="#f2c29b" stroke="#121736" stroke-width="2"/>
+        <ellipse cx="32" cy="35" rx="21" ry="13" fill="#2f6fd6" stroke="#121736" stroke-width="3"/>
+        <circle cx="32" cy="31" r="14" fill="#7a4a1e" stroke="#121736" stroke-width="3"/>
+        <path d="M21 25 Q32 14 43 25 Q38 21 32 21 Q26 21 21 25 Z" fill="#f2c29b"/>
+        <path d="M25 22 Q32 26 39 22" stroke="#5a3414" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M27 36 Q32 40 37 36" stroke="#5a3414" stroke-width="2" fill="none" stroke-linecap="round" opacity=".6"/>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<a id="home" class="hud pill" href="/">← Hjem</a>
+<div id="title" class="hud">BYEN</div>
+<div id="topright" class="hud">
+  <div id="mini" class="pill" aria-label="Minikart"></div>
+  <button id="music" class="pill" type="button" aria-label="Musikk av og på">♪</button>
+</div>
+<div id="count" class="pill">BESØKT 0 / 20</div>
+<div id="near" class="hud">
+  <div><div class="t1" id="nearPlace"></div><div class="t2" id="nearGame"></div></div>
+  <button class="say" id="nearSay" type="button" aria-label="Les opp"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#08324d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#08324d"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+</div>
+<div id="stick" class="hud"><div id="knob"></div></div>
+<button id="play" class="hud" type="button">SPILL!</button>
+<div id="fade"></div>
+
+<div id="card" class="modal">
+  <div class="box">
+    <div class="num" id="cNum">1</div>
+    <h2 id="cPlace"></h2>
+    <div class="g" id="cGame"></div>
+    <div class="soon">KOMMER SNART!</div>
+    <div class="row">
+      <button class="say" id="cSay" type="button" aria-label="Les opp"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#08324d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#08324d"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+      <button class="big" id="cBack" type="button">TILBAKE</button>
+    </div>
+  </div>
+</div>
+
+<div id="start" class="modal">
+  <div class="inner">
+    <h1>MAIHAUGENSPILLET</h1>
+    <p>GÅ RUNDT OG FINN SPILLENE!</p>
+    <button class="big" id="startBtn" type="button">START</button>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+(() => {
+  const D = window.MAIHAUGEN;
+  const W = 1600, H = 1100, R = 15, SPEED = 240;
+  const GRID = { kart1: [0, 0], kart2: [1, 0], kart3: [0, 1], kart4: [1, 1] };
+  const AT = {}; for (const k in GRID) AT[GRID[k].join(',')] = k;
+  const $ = id => document.getElementById(id);
+  const view = $('view'), world = $('world'), mapImg = $('map'), boy = $('boy');
+
+  // Last alle kartbildene på forhånd så byttet går fort
+  const pre = {}; for (const k in D) { const im = new Image(); im.src = k + '.svg'; pre[k] = im; }
+
+  // --- lagring ---
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+  let visited = new Set(store.get('mh-visited', []));
+  const saved = store.get('mh-pos', null);
+  const S = { map: 'kart1', x: 1335, y: 990, ang: 0, phase: 0 };
+  if (saved && D[saved.map]) Object.assign(S, { map: saved.map, x: saved.x, y: saved.y });
+
+  // --- kollisjon ---
+  function inPoly(p, x, y) {
+    let c = false;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+      const [x1, y1] = p[i], [x2, y2] = p[j];
+      if ((y1 > y) !== (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1) c = !c;
+    }
+    return c;
+  }
+  function blocked(map, x, y) {
+    const col = D[map].col;
+    for (const [rx, ry, rw, rh] of col.docks) if (x > rx - 6 && x < rx + rw + 6 && y > ry - 6 && y < ry + rh + 6) return false;
+    for (const [rx, ry, rw, rh] of col.rects) {
+      const cx = Math.max(rx + 3, Math.min(x, rx + rw - 3)), cy = Math.max(ry + 3, Math.min(y, ry + rh - 3));
+      if ((x - cx) ** 2 + (y - cy) ** 2 < R * R) return true;
+    }
+    for (const p of col.polys) {
+      if (inPoly(p, x, y) || inPoly(p, x + 9, y) || inPoly(p, x - 9, y) || inPoly(p, x, y + 9) || inPoly(p, x, y - 9)) return true;
+    }
+    return false;
+  }
+  function freeSpot(map, x, y) {
+    if (!blocked(map, x, y)) return [x, y];
+    for (let r = 10; r < 400; r += 10) for (let a = 0; a < 6.28; a += 0.3) {
+      const nx = x + Math.cos(a) * r, ny = y + Math.sin(a) * r;
+      if (nx > R && nx < W - R && ny > R && ny < H - R && !blocked(map, nx, ny)) return [nx, ny];
+    }
+    return [x, y];
+  }
+
+  // --- tegne etiketter ---
+  function buildLabels() {
+    const m = D[S.map]; let h = '';
+    for (const a of m.areas) h += `<div class="ar" style="left:${a[0]}px;top:${a[1]}px">${a[2]}</div>`;
+    for (const n of m.names) h += `<div class="nm" style="left:${n[0]}px;top:${n[1]}px">${n[2].toUpperCase()}</div>`;
+    for (const s of m.signs) h += `<div class="sg" style="left:${s[0]}px;top:${s[1]}px">${s[2].toUpperCase()}</div>`;
+    for (const s of m.stations) h += `<div class="st${visited.has(s.n) ? ' done' : ''}" style="left:${s.lx}px;top:${s.ly}px"><b>${visited.has(s.n) ? '✓' : s.n}</b>${s.place.toUpperCase()}</div>`;
+    $('labels').innerHTML = h;
+    $('title').textContent = m.title.toUpperCase();
+    mapImg.src = pre[S.map].src;
+    let mini = '';
+    for (const k of ['kart1', 'kart2', 'kart3', 'kart4']) mini += `<div class="${k === S.map ? 'on' : ''}" id="mini-${k}">${D[k].title.split(' ')[0].toUpperCase()}</div>`;
+    $('mini').innerHTML = mini;
+    $('mini-' + S.map).insertAdjacentHTML('beforeend', '<i id="dot"></i>');
+    $('count').textContent = `BESØKT ${visited.size} / 20`;
+  }
+
+  // --- styring ---
+  const keys = {};
+  addEventListener('keydown', e => {
+    keys[e.key.toLowerCase()] = true;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if ($('card').style.display === 'flex') closeCard(); else openCard(); }
+    startAudioOnce();
+  });
+  addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+  const stick = $('stick'), knob = $('knob');
+  let stickId = null, sx = 0, sy = 0, jx = 0, jy = 0;
+  const MAXR = 62;
+  function stickHome() {
+    stick.style.left = ''; stick.style.top = ''; stick.style.bottom = '';
+    knob.style.transform = ''; jx = jy = 0;
+  }
+  view.addEventListener('pointerdown', e => {
+    startAudioOnce();
+    if (stickId !== null || e.clientX > innerWidth * 0.6) return;
+    stickId = e.pointerId; sx = e.clientX; sy = e.clientY;
+    stick.style.left = (sx - 85) + 'px'; stick.style.top = (sy - 85) + 'px'; stick.style.bottom = 'auto';
+    view.setPointerCapture(e.pointerId);
+  });
+  view.addEventListener('pointermove', e => {
+    if (e.pointerId !== stickId) return;
+    let dx = e.clientX - sx, dy = e.clientY - sy; const d = Math.hypot(dx, dy);
+    if (d > MAXR) { dx *= MAXR / d; dy *= MAXR / d; }
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+    jx = dx / MAXR; jy = dy / MAXR;
+  });
+  const endStick = e => { if (e.pointerId === stickId) { stickId = null; stickHome(); } };
+  view.addEventListener('pointerup', endStick);
+  view.addEventListener('pointercancel', endStick);
+
+  function input() {
+    let x = 0, y = 0;
+    if (keys['arrowleft'] || keys['a']) x -= 1;
+    if (keys['arrowright'] || keys['d']) x += 1;
+    if (keys['arrowup'] || keys['w']) y -= 1;
+    if (keys['arrowdown'] || keys['s']) y += 1;
+    if (x || y) { const d = Math.hypot(x, y); return [x / d, y / d]; }
+    const m = Math.hypot(jx, jy);
+    if (m < 0.15) return [0, 0];
+    const k = Math.min(1, (m - 0.15) / 0.75) / m;
+    return [jx * k, jy * k];
+  }
+
+  // --- bytte kart ved kanten ---
+  let switching = false;
+  function goTo(dir, nx, ny) {
+    const [gx, gy] = GRID[S.map];
+    const target = AT[(gx + dir[0]) + ',' + (gy + dir[1])];
+    if (!target || switching) return false;
+    switching = true;
+    $('fade').style.opacity = 1;
+    setTimeout(() => {
+      S.map = target;
+      let x = nx - dir[0] * W, y = ny - dir[1] * H;
+      x = Math.max(R + 4, Math.min(W - R - 4, x)); y = Math.max(R + 4, Math.min(H - R - 4, y));
+      [S.x, S.y] = freeSpot(S.map, x, y);
+      buildLabels(); nearSt = null; updateNear(true); place();
+      $('fade').style.opacity = 0; switching = false;
+      say(D[S.map].title);
+    }, 190);
+    return true;
+  }
+
+  // --- nærhet til stasjoner ---
+  let nearSt = null;
+  function distRect(r, x, y) {
+    const cx = Math.max(r[0], Math.min(x, r[0] + r[2])), cy = Math.max(r[1], Math.min(y, r[1] + r[3]));
+    return Math.hypot(x - cx, y - cy);
+  }
+  function updateNear(force) {
+    let best = null, bd = 60;
+    for (const s of D[S.map].stations) { const d = distRect(s.r, S.x, S.y); if (d < bd) { bd = d; best = s; } }
+    if (best === nearSt && !force) return;
+    nearSt = best;
+    $('near').style.display = best ? 'flex' : 'none';
+    $('play').classList.toggle('ready', !!best);
+    if (best) { $('nearPlace').textContent = best.place.toUpperCase(); $('nearGame').textContent = best.game.toUpperCase(); chime(); }
+  }
+
+  // --- kamera og tegning ---
+  let scale = 1;
+  function place() {
+    const vw = innerWidth, vh = innerHeight;
+    scale = Math.max(0.55, Math.min(1.3, Math.min(vh / 800, vw / 1000)));
+    const sw = vw / scale, sh = vh / scale;
+    const cx = W <= sw ? (W - sw) / 2 : Math.max(0, Math.min(W - sw, S.x - sw / 2));
+    const cy = H <= sh ? (H - sh) / 2 : Math.max(0, Math.min(H - sh, S.y - sh / 2));
+    world.style.transform = `translate(${-cx * scale}px,${-cy * scale}px) scale(${scale})`;
+    boy.style.transform = `translate(${S.x}px,${S.y}px) rotate(${S.ang}rad)`;
+    const dot = $('dot'); if (dot) { dot.style.left = (S.x / W * 100) + '%'; dot.style.top = (S.y / H * 100) + '%'; }
+  }
+  addEventListener('resize', place);
+
+  let last = performance.now(), saveT = 0;
+  const footL = $('footL'), footR = $('footR'), armL = $('armL'), armR = $('armR');
+  function frame(t) {
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    const [ix, iy] = $('card').style.display === 'flex' || started === false ? [0, 0] : input();
+    const mag = Math.hypot(ix, iy);
+    if (mag > 0 && !switching) {
+      const step = SPEED * dt;
+      let nx = S.x + ix * step, ny = S.y + iy * step;
+      // kanten: bytt kart eller stopp
+      if (nx < R && goTo([-1, 0], nx - R, ny)) {} else if (nx > W - R && goTo([1, 0], nx + R, ny)) {}
+      else if (ny < R && goTo([0, -1], nx, ny - R)) {} else if (ny > H - R && goTo([0, 1], nx, ny + R)) {}
+      else {
+        nx = Math.max(R, Math.min(W - R, nx)); ny = Math.max(R, Math.min(H - R, ny));
+        if (!blocked(S.map, nx, ny)) { S.x = nx; S.y = ny; }
+        else if (!blocked(S.map, nx, S.y)) S.x = nx;
+        else if (!blocked(S.map, S.x, ny)) S.y = ny;
+      }
+      // snu gutten mykt
+      const target = Math.atan2(ix, -iy);
+      let da = target - S.ang; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      S.ang += da * Math.min(1, dt * 14);
+      S.phase += dt * 11 * mag;
+    } else {
+      S.phase *= 0.8;
+    }
+    const sw = Math.sin(S.phase) * 7 * Math.min(1, mag * 2 + 0.001);
+    footL.setAttribute('cy', 32 - sw); footR.setAttribute('cy', 32 + sw);
+    armL.setAttribute('cy', 34 + sw * 0.6); armR.setAttribute('cy', 34 - sw * 0.6);
+    place(); updateNear(false);
+    saveT += dt; if (saveT > 2) { saveT = 0; store.set('mh-pos', { map: S.map, x: Math.round(S.x), y: Math.round(S.y) }); }
+    requestAnimationFrame(frame);
+  }
+
+  // --- opplesning ---
+  let voice = null;
+  function pickVoice() {
+    const vs = speechSynthesis.getVoices();
+    voice = vs.find(v => /^nb|^no|^nn/i.test(v.lang)) || null;
+  }
+  if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  function say(text) {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'nb-NO'; if (voice) u.voice = voice; u.rate = 0.92; u.pitch = 1.05;
+    speechSynthesis.speak(u);
+  }
+  $('nearSay').addEventListener('click', () => { if (nearSt) say(`${nearSt.place}. Her kan du ${nearSt.say}.`); });
+
+  // --- kort når man trykker SPILL ---
+  function openCard() {
+    if (!nearSt) { say('Gå bort til et sted med et tall først.'); return; }
+    const s = nearSt;
+    $('cNum').textContent = s.n; $('cPlace').textContent = s.place.toUpperCase(); $('cGame').textContent = s.game.toUpperCase();
+    $('card').style.display = 'flex';
+    if (!visited.has(s.n)) { visited.add(s.n); store.set('mh-visited', [...visited]); buildLabels(); place(); }
+  }
+  function closeCard() { $('card').style.display = 'none'; }
+  $('play').addEventListener('click', openCard);
+  $('cBack').addEventListener('click', closeCard);
+  $('cSay').addEventListener('click', () => { if (nearSt) say(`${nearSt.place}. Her skal du ${nearSt.say}. Dette spillet kommer snart.`); });
+  ['play', 'music', 'home', 'nearSay'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
+
+  // --- rolig bakgrunnsmusikk laget i nettleseren ---
+  let ac = null, master = null, out = null, nextBar = 0, bar = 0, timer = null;
+  let musicOn = store.get('mh-music', true);
+  const CHORDS = [[261.63, 329.63, 392.0], [220.0, 261.63, 329.63], [174.61, 220.0, 261.63], [196.0, 246.94, 293.66]];
+  const SCALE = [[523.25, 659.25, 783.99, 880], [440, 523.25, 659.25, 783.99], [523.25, 698.46, 880, 587.33], [587.33, 783.99, 493.88, 659.25]];
+  function note(f, t, dur, type, vol, att) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.1);
+  }
+  function scheduleBar(t) {
+    const i = bar % 4, BAR = 3.6;
+    for (const f of CHORDS[i]) note(f, t, BAR + 1.2, 'triangle', 0.035, 0.9);
+    note(CHORDS[i][0] / 2, t, BAR + 0.6, 'sine', 0.07, 0.4);
+    for (let b = 0; b < 6; b++) if (Math.random() < 0.5) {
+      const sc = SCALE[i]; note(sc[Math.floor(Math.random() * sc.length)], t + b * BAR / 6, 1.6, 'sine', 0.045, 0.02);
+    }
+    bar++;
+    return BAR;
+  }
+  function initAudio() {
+    if (ac) return;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ac = new AC();
+    master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
+    const dl = ac.createDelay(); dl.delayTime.value = 0.45; const fb = ac.createGain(); fb.gain.value = 0.32;
+    out = ac.createGain(); out.connect(lp); lp.connect(master); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(master);
+    nextBar = ac.currentTime + 0.2;
+    timer = setInterval(() => { if (!ac) return; while (nextBar < ac.currentTime + 1.5) nextBar += scheduleBar(nextBar); }, 300);
+  }
+  function setMusic(on) {
+    musicOn = on; store.set('mh-music', on);
+    $('music').classList.toggle('off', !on);
+    if (!on && !ac) return;
+    initAudio(); if (!ac) return;
+    ac.resume();
+    master.gain.cancelScheduledValues(ac.currentTime);
+    master.gain.setTargetAtTime(on ? 0.5 : 0, ac.currentTime, on ? 1.2 : 0.3);
+  }
+  let audioStarted = false;
+  function startAudioOnce() { if (audioStarted) return; audioStarted = true; setMusic(musicOn); }
+  function chime() {
+    if (!ac || !musicOn) return;
+    const t = ac.currentTime; note(1046.5, t, 0.5, 'sine', 0.08, 0.01); note(1318.5, t + 0.09, 0.6, 'sine', 0.07, 0.01);
+  }
+  $('music').addEventListener('click', () => { audioStarted = true; setMusic(!musicOn); });
+  $('music').classList.toggle('off', !musicOn);
+
+  // --- start ---
+  let started = false;
+  $('startBtn').addEventListener('click', () => {
+    $('start').style.display = 'none'; started = true;
+    startAudioOnce(); say('Velkommen til Maihaugen!');
+  });
+  [S.x, S.y] = freeSpot(S.map, S.x, S.y);
+  buildLabels(); place(); updateNear(true);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
