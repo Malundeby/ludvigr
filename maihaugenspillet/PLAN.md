@@ -346,3 +346,6 @@ Valgt: 1 Regnekamp, 2 Gjemsel og 3 Felles parkmål. Send gave venter. Der det ik
 - I Nybygda og Ludvigs bygd teller veiene dere har bygget, som sti.
 - Å gå utenfor stien koster 14 ganger mer i veivalget, og snarveier langs en sti må ligge på stien.
 - Gjemsel (lagt til 28. november): når du har gjemt deg, følger kameraet ditt den som leter, også over til andre kart. Din egen gutt står stille der du gjemte deg og vises bare når kameraet er på det kartet. Når leken er slutt, er du tilbake der du gjemte deg.
+- Gjemsel for flere (lagt til 28. november): den som starter, velger alle som skal være med (én eller flere) og hvem som skal lete (også seg selv). De andre gjemmer seg. Leken starter når den som leter og minst én som gjemmer seg, har sagt ja. Sier den som leter nei, avlyses leken.
+- Den som leter, ser «FUNNET 1 AV 3» og hint til den nærmeste som ikke er funnet. Hver som blir funnet, får beskjed og pengene sine med en gang og kan gå fritt igjen. Leken er over når alle er funnet eller tiden er ute.
+- Den som leter, får 12 kr ned til 3 kr for hver som blir funnet, og 2 kr ekstra hvis tiden går ut.

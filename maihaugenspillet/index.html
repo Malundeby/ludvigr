@@ -709,10 +709,9 @@
   const oEls = {};
   function drawOthers(rebuild) {
     const box = $('others');
-    const hid = hiddenP();
-    for (const p in oEls) if (!others[p] || others[p].map !== S.map || p === hid) { oEls[p].remove(); delete oEls[p]; }
+    for (const p in oEls) if (!others[p] || others[p].map !== S.map || gjHidden(p)) { oEls[p].remove(); delete oEls[p]; }
     for (const p in others) {
-      const o = others[p]; if (o.map !== S.map || p === hid) continue;
+      const o = others[p]; if (o.map !== S.map || gjHidden(p)) continue;
       if (!oEls[p]) {
         const e = document.createElement('div'); e.className = 'ot';
         e.innerHTML = BOY_SVG.replace('#2f6fd6', SHIRT[p] || '#999') + `<em style="background:${SHIRT[p]}">${p}</em>`;
@@ -721,7 +720,7 @@
     }
     // prikker på minikartet
     document.querySelectorAll('#mini u').forEach(e => e.remove());
-    for (const p in others) { const o = others[p], t = $('mini-' + o.map); if (t && p !== hid) t.insertAdjacentHTML('beforeend', `<u style="background:${SHIRT[p]};left:${o.x / W * 100}%;top:${o.y / H * 100}%">${p}</u>`); }
+    for (const p in others) { const o = others[p], t = $('mini-' + o.map); if (t && !gjHidden(p)) t.insertAdjacentHTML('beforeend', `<u style="background:${SHIRT[p]};left:${o.x / W * 100}%;top:${o.y / H * 100}%">${p}</u>`); }
   }
   function moveOthers(dt) {
     for (const p in oEls) {
@@ -885,7 +884,7 @@
       scale = Math.max(0.55, Math.min(1.3, Math.min(vh / 800, vw / 1000)));
       const sw = vw / scale, sh = vh / scale;
       // i gjemsel følger kameraet til den som gjemmer seg, den som leter
-      const so = spectating() && others[GJ.other], tx = so ? (so.dx != null ? so.dx : so.x) : S.x, ty = so ? (so.dy != null ? so.dy : so.y) : S.y;
+      const so = spectating() && others[GJ.seeker], tx = so ? (so.dx != null ? so.dx : so.x) : S.x, ty = so ? (so.dy != null ? so.dy : so.y) : S.y;
       cx = W <= sw ? (W - sw) / 2 : Math.max(0, Math.min(W - sw, tx - sw / 2));
       cy = H <= sh ? (H - sh) / 2 : Math.max(0, Math.min(H - sh, ty - sh / 2));
     }
@@ -1067,10 +1066,10 @@
   function mpGot(mp) {
     mpInv = mp.inv; mpCur = mp.cur; if (mp.now) mpClock = mp.now - Date.now();
     const d = mpInv;
-    if (d && d.st === 'inv' && d.to === P && !mpShown[d.id] && !MG.isOpen() && !GJ && !(mpCur && mpCur.st === 'play') && $('card').style.display !== 'flex') showInvite(d);
+    if (d && d.st === 'inv' && d.from !== P && !mpShown[d.id] && !MG.isOpen() && !GJ && !(mpCur && mpCur.st === 'play') && $('card').style.display !== 'flex') showInvite(d);
     const c = mpCur;
     if (!c) return;
-    if (c.st === 'inv' && c.from === P && sNow() - c.t > 75000) { mpSend('leave', { id: c.id }); if (c.kind === 'gjem') toast(`${c.to} SVARTE IKKE`); return; }
+    if (c.st === 'inv' && c.from === P && sNow() - c.t > 75000) { mpSend('leave', { id: c.id }); if (c.kind === 'gjem') { toast('INGEN SVARTE'); GJ = null; } return; }
     if (c.kind === 'gjem') gjStep(c);
     else if (['no', 'quit', 'done'].includes(c.st) && !MG.isOpen() && !mpEnded[c.id]) { mpEnded[c.id] = 1; mpSend('leave', { id: c.id }); }
   }
@@ -1078,70 +1077,101 @@
   $('mpModal').addEventListener('pointerdown', e => e.stopPropagation());
   function showInvite(d) {
     mpShown[d.id] = 1;
-    const txt = d.kind === 'regn' ? `${d.from} VIL HA REGNEKAMP MED DEG! 🧮` : `${d.from} VIL LEKE GJEMSEL! 🙈<br><small>${d.from} GJEMMER SEG, DU LETER.</small>`;
+    const others2 = d.kind === 'gjem' ? d.players.filter(q => q !== P && q !== d.from) : [];
+    const role = d.kind === 'gjem' ? (d.seeker === P ? 'DU LETER!' : `${d.seeker} LETER, DU GJEMMER DEG.`) : '';
+    const txt = d.kind === 'regn' ? `${d.from} VIL HA REGNEKAMP MED DEG! 🧮` : `${d.from} VIL LEKE GJEMSEL! 🙈<br><small>${others2.length ? `MED ${others2.join(', ')}. ` : ''}${role}</small>`;
     mpModal(`<h2>${txt}</h2><div class="row"><button class="big" id="mpYes" type="button">JA!</button><button class="big" id="mpNo" type="button" style="background:#8fd3ff;color:#08324d;box-shadow:0 6px 0 #3b8ec2">NEI</button></div>`);
-    say(d.kind === 'regn' ? `${d.from} vil ha regnekamp med deg!` : `${d.from} vil leke gjemsel! ${d.from} gjemmer seg, og du leter.`);
+    say(d.kind === 'regn' ? `${d.from} vil ha regnekamp med deg!` : `${d.from} vil leke gjemsel! ` + (d.seeker === P ? 'Du skal lete.' : `${d.seeker} leter, og du gjemmer deg.`));
     sfx('good');
     const t = setTimeout(() => { if ($('mpYes')) mpModal(''); }, 60000);
     $('mpYes').onclick = () => {
       clearTimeout(t); mpModal(''); mpSend('accept', { id: d.id });
       if (d.kind === 'regn') { closeBigMap(); startGame(REGN_ST, d.id); }
-      else { GJ = { id: d.id, role: 'seeker', other: d.from, phase: 'hide', hint: '' }; closeBigMap(); }
+      else { GJ = { id: d.id, role: d.seeker === P ? 'seeker' : 'hider', seeker: d.seeker, phase: 'wait', hint: '' }; closeBigMap(); }
     };
     $('mpNo').onclick = () => { clearTimeout(t); mpModal(''); mpSend('decline', { id: d.id }); };
   }
   const REGN_ST = (() => { for (const k in D) for (const st of D[k].stations) if (st.n === 13) return st; return { n: 13, place: 'Skolestua', game: 'Regnekamp', say: 'regne' }; })();
-  function pickPlayer(title, cb) {
+  // --- gjemsel: én leter, én eller flere gjemmer seg ---
+  function pickGroup(cb) {
     const l = Object.keys(others);
     if (!l.length) { toast('INGEN ANDRE SPILLER<br>AKKURAT NÅ'); say('Ingen andre spiller akkurat nå. Be noen åpne Maihaugenspillet på sin enhet.'); return; }
-    mpModal(`<h2>${title}</h2><div class="plist">${l.map(p => `<button type="button" data-p="${p}" style="background:${SHIRT[p] || '#999'}">${p}</button>`).join('')}</div><div class="row"><button class="big" id="mpCancel" type="button" style="background:#8fd3ff;color:#08324d;box-shadow:0 6px 0 #3b8ec2">AVBRYT</button></div>`);
-    $('mpCancel').onclick = () => mpModal('');
-    document.querySelectorAll('#mpBox .plist button').forEach(b => b.onclick = () => { mpModal(''); cb(b.dataset.p); });
+    const sel = new Set(l.length === 1 ? l : []);
+    const btn = (p, on) => `<button type="button" data-p="${p}" style="background:${SHIRT[p] || '#999'};${on ? 'border-color:#ffcf2e;box-shadow:0 0 0 5px #ffcf2e' : 'opacity:.55'}">${p}</button>`;
+    const cancel = '<button class="big" id="mpCancel" type="button" style="background:#8fd3ff;color:#08324d;box-shadow:0 6px 0 #3b8ec2">AVBRYT</button>';
+    const step1 = () => {
+      mpModal(`<h2>🙈 HVEM SKAL VÆRE MED?</h2><p>TRYKK PÅ ALLE SOM SKAL VÆRE MED.</p><div class="plist">${l.map(p => btn(p, sel.has(p))).join('')}</div><div class="row"><button class="big" id="mpNext" type="button">VIDERE</button>${cancel}</div>`);
+      document.querySelectorAll('#mpBox .plist button').forEach(b => b.onclick = () => { const p = b.dataset.p; sel.has(p) ? sel.delete(p) : sel.add(p); sfx('tick'); step1(); });
+      $('mpCancel').onclick = () => mpModal('');
+      $('mpNext').onclick = () => { if (!sel.size) { say('Velg minst én.'); return; } step2(); };
+    };
+    const step2 = () => {
+      const all = [P, ...sel];
+      mpModal(`<h2>🔍 HVEM SKAL LETE?</h2><p>DE ANDRE GJEMMER SEG.</p><div class="plist">${all.map(p => btn(p, true)).join('')}</div><div class="row">${cancel}</div>`);
+      $('mpCancel').onclick = () => mpModal('');
+      document.querySelectorAll('#mpBox .plist button').forEach(b => b.onclick = () => { mpModal(''); cb(all, b.dataset.p); });
+    };
+    step1();
+    say('Gjemsel! Hvem skal være med?');
   }
-  // --- gjemsel ---
   $('bmGjem').addEventListener('click', () => {
     if (GJ) { toast('🙈 DU ER ALLEREDE MIDT I GJEMSEL'); return; }
-    say('Gjemsel! Hvem vil du leke med? Du gjemmer deg, og den andre leter.');
-    pickPlayer('🙈 GJEMSEL: HVEM SKAL LETE ETTER DEG?', p => {
-      closeBigMap(); mpSend('invite', { to: p, kind: 'gjem' });
-      toast(`VENTER PÅ SVAR FRA ${p}... ⏳`, 3000); say(`Nå spør vi ${p}.`);
+    pickGroup((players, seeker) => {
+      closeBigMap(); mpSend('invite', { kind: 'gjem', players, seeker });
+      GJ = { id: null, role: seeker === P ? 'seeker' : 'hider', seeker, phase: 'wait', hint: '', mine: true };
+      toast('VENTER PÅ SVAR... ⏳', 3000); say(seeker === P ? 'Du leter. Nå spør vi de andre.' : `${seeker} leter. Nå spør vi de andre.`);
     });
   });
   const HIDE_S = 45, SEEK_S = 300;
-  // den som har gjemt seg, ser det den som leter ser (kameraet følger den som leter)
-  function spectating() { return GJ && GJ.role === 'hider' && GJ.phase === 'seek' && GJ.hid ? GJ.hid : null; }
+  const realKeys = o => Object.keys(o || {}).filter(k => k !== 'x');
+  // de som er med og gjemmer seg (har sagt ja og ikke gått)
+  function gjHiders(d) { return (d.players || []).filter(q => q !== d.seeker && d.joined && d.joined[q] && !(d.out && d.out[q])); }
+  function gjFound(d) { return (d.data && d.data[d.seeker] && d.data[d.seeker].found) || {}; }
+  function gjHid(d, q) { return d.data && d.data[q] && d.data[q].hid; }
+  // når letingen starter: når alle har gjemt seg, eller når tiden for å gjemme seg er ute
+  function gjSeekStart(d) {
+    // alle som har sagt ja, også de som er funnet og har gått
+    const end = (d.t0 || d.t) + HIDE_S * 1000, hs = (d.players || []).filter(q => q !== d.seeker && d.joined && d.joined[q] && (gjHid(d, q) || !(d.out && d.out[q])));
+    if (hs.length && hs.every(q => gjHid(d, q))) return Math.min(end, Math.max(...hs.map(q => gjHid(d, q).ht || end)));
+    return end;
+  }
+  function gjHidden(p) { const d = GJ && GJ.d; return !!(d && GJ.role === 'seeker' && GJ.phase !== 'end' && gjHiders(d).includes(p) && !gjFound(d)[p]); }
+  function myHid() { return GJ && GJ.role === 'hider' && (GJ.hid || (GJ.d && gjHid(GJ.d, P))); }
+  function spectating() { return GJ && GJ.phase === 'play' && myHid() ? myHid() : null; }
+  function gjLocked() { return !!GJ && GJ.phase === 'play' && ((GJ.role === 'hider' && !!myHid()) || (GJ.role === 'seeker' && sNow() < gjSeekStart(GJ.d))); }
+  function gjGlobal(map, x, y) { const [ox, oy] = offOf(map); return [x + ox, y + oy]; }
   function spectateStep() {
-    const h = spectating(), o = h && others[GJ.other];
+    const h = spectating(), o = h && others[GJ.seeker];
     if (h && o && o.map !== S.map && !switching) { S.map = o.map; buildLabels(); drawOthers(true); }
     boy.style.display = !h || S.map === h.map ? '' : 'none';
   }
   function spectateEnd() {
-    const h = GJ && GJ.hid; if (!h || GJ.role !== 'hider') return;
-    boy.style.display = '';
-    if (S.map !== h.map) { S.map = h.map; S.x = h.x; S.y = h.y; buildLabels(); drawOthers(true); }
+    const h = myHid(); boy.style.display = '';
+    if (h && S.map !== h.map) { S.map = h.map; S.x = h.x; S.y = h.y; buildLabels(); drawOthers(true); }
     place();
   }
-  function hiddenP() { return GJ && GJ.role === 'seeker' && GJ.phase !== 'end' ? GJ.other : null; }
-  function gjLocked() { return !!GJ && ((GJ.role === 'hider' && GJ.phase === 'seek') || (GJ.role === 'seeker' && GJ.phase === 'hide')); }
-  function gjGlobal(map, x, y) { const [ox, oy] = offOf(map); return [x + ox, y + oy]; }
   function gjStep(d) {
-    if (!GJ) {
-      if (d.st === 'play' && d.from === P) { GJ = { id: d.id, role: 'hider', other: d.to, phase: 'hide' }; say(`${d.to} vil leke! Gå og gjem deg, og trykk gjem meg her.`); sfx('win'); closeBigMap(); }
-      else if (d.st === 'no' && d.from === P && !mpEnded[d.id]) { mpEnded[d.id] = 1; toast(`${d.to} SA NEI DENNE GANGEN`); say(`${d.to} kan ikke akkurat nå.`); mpSend('leave', { id: d.id }); }
-      else if (['quit', 'found', 'timeout'].includes(d.st) && !mpEnded[d.id]) { mpEnded[d.id] = 1; mpSend('leave', { id: d.id }); }
-      if (!GJ) return;
+    if (GJ && GJ.mine && !GJ.id && d.from === P) GJ.id = d.id;
+    if (!GJ || GJ.id !== d.id) {
+      if (['no', 'quit', 'found', 'timeout'].includes(d.st) && !mpEnded[d.id]) { mpEnded[d.id] = 1; mpSend('leave', { id: d.id }); }
+      return;
     }
-    if (d.id !== GJ.id) return;
     GJ.d = d;
-    const hider = GJ.role === 'hider' ? P : GJ.other, hid = d.data && d.data[hider] && d.data[hider].hid;
-    if (GJ.phase === 'hide' && hid) { GJ.phase = 'seek'; GJ.hid = hid; drawOthers(true); if (GJ.role === 'seeker') { say(`Nå kan du lete etter ${GJ.other}!`); sfx('win'); } }
-    if (['found', 'timeout', 'quit'].includes(d.st)) gjEnd(d);
+    if (d.st === 'no') { toast('INGEN KUNNE VÆRE MED DENNE GANGEN'); say('Ingen kunne være med denne gangen.'); mpEnded[d.id] = 1; mpSend('leave', { id: d.id }); GJ = null; return; }
+    if (GJ.phase === 'wait' && d.st === 'play') {
+      GJ.phase = 'play'; sfx('win'); closeBigMap();
+      const hs = gjHiders(d);
+      say(GJ.role === 'seeker' ? `Gjemsel! ${hs.join(' og ')} gjemmer seg. Vent mens de gjemmer seg.` : `Gjemsel! ${d.seeker} leter. Gå og gjem deg, og trykk gjem meg her.`);
+      drawOthers(true);
+    }
+    if (GJ.role === 'hider' && GJ.phase === 'play' && gjFound(d)[P]) return gjEnd(d, 'meFound');
+    if (['found', 'timeout', 'quit'].includes(d.st)) gjEnd(d, d.st);
   }
   function gjHide() {
-    if (!GJ || GJ.role !== 'hider' || GJ.phase !== 'hide') return;
-    GJ.phase = 'seek'; GJ.hid = { map: S.map, x: Math.round(S.x), y: Math.round(S.y), ht: sNow() };
+    if (!GJ || GJ.role !== 'hider' || GJ.phase !== 'play' || myHid()) return;
+    GJ.hid = { map: S.map, x: Math.round(S.x), y: Math.round(S.y), ht: sNow() };
     setWalk(null); stopAuto();
-    mpSend('set', { id: GJ.id, v: { hid: GJ.hid } }); sfx('pop'); say(`Du er gjemt! Nå ser du hvor ${GJ.other} leter.`);
+    mpSend('set', { id: GJ.id, v: { hid: GJ.hid } }); sfx('pop'); say(`Du er gjemt! Nå ser du hvor ${GJ.seeker} leter.`);
   }
   $('gjemBtn').addEventListener('pointerdown', e => e.stopPropagation());
   $('gjemBtn').addEventListener('click', gjHide);
@@ -1149,48 +1179,64 @@
   function gjTick() {
     spectateStep();
     const bar = $('mpBar'), btn = $('gjemBtn');
-    if (!GJ || GJ.phase === 'end' || !GJ.d) { if (!GJ || GJ.phase === 'end') { bar.style.display = 'none'; btn.style.display = 'none'; } return; }
-    const d = GJ.d, t0 = d.t0 || d.t;
+    if (!GJ || GJ.phase === 'end') { bar.style.display = 'none'; btn.style.display = 'none'; return; }
+    if (GJ.phase === 'wait' || !GJ.d) { bar.textContent = '🙈 VENTER PÅ DE ANDRE...'; bar.style.display = 'block'; btn.style.display = 'none'; return; }
+    const d = GJ.d, now = sNow(), t0 = d.t0 || d.t, ss = gjSeekStart(d), hs = gjHiders(d), found = gjFound(d);
+    const hiding = now < ss, hideLeft = Math.max(0, Math.ceil((t0 + HIDE_S * 1000 - now) / 1000));
+    const left = Math.max(0, Math.ceil(SEEK_S - (now - ss) / 1000)), mm = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
     let txt = '';
-    if (GJ.phase === 'hide') {
-      const left = Math.max(0, Math.ceil(HIDE_S - (sNow() - t0) / 1000));
-      if (GJ.role === 'hider') { txt = `🙈 GÅ OG GJEM DEG! ${left}`; btn.style.display = 'block'; if (left <= 0) gjHide(); }
-      else { txt = `🙈 ${GJ.other} GJEMMER SEG... ${left}`; btn.style.display = 'none'; }
-    } else {
-      btn.style.display = 'none';
-      const h = GJ.hid, used = (sNow() - (h.ht || t0)) / 1000, left = Math.max(0, Math.ceil(SEEK_S - used));
-      const mm = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
-      if (GJ.role === 'seeker') {
-        const [ax, ay] = gjGlobal(S.map, S.x, S.y), [bx, by] = gjGlobal(h.map, h.x, h.y), dist = Math.hypot(ax - bx, ay - by);
-        const hint = HINTS.find(x => dist >= x[0])[1];
-        if (hint !== GJ.hint) { GJ.hint = hint; say(hint.split(' ')[0].toLowerCase() + '!'); }
-        txt = `🔍 FINN ${GJ.other}: ${hint}  ${mm}`;
-        if (S.map === h.map && dist < 90 && !GJ.sentEnd) { GJ.sentEnd = 1; mpSend('set', { id: GJ.id, v: { ft: sNow() }, st: 'found' }); }
-      } else {
-        const o = others[GJ.other];
-        let near = `${GJ.other} LETER`;
-        if (o) { const [ax, ay] = gjGlobal(h.map, h.x, h.y), [bx, by] = gjGlobal(o.map, o.x, o.y), dd = Math.hypot(ax - bx, ay - by); near = dd > 1000 ? `${GJ.other} ER LANGT UNNA` : dd > 400 ? `${GJ.other} NÆRMER SEG!` : `${GJ.other} ER RETT VED! 😱`; }
+    btn.style.display = GJ.role === 'hider' && !myHid() ? 'block' : 'none';
+    if (GJ.role === 'hider') {
+      const h = myHid();
+      if (!h) { txt = `🙈 GÅ OG GJEM DEG! ${hideLeft}`; if (hideLeft <= 0) gjHide(); }
+      else if (hiding) txt = `🙈 DU ER GJEMT. ${d.seeker} TELLER... ${Math.ceil((ss - now) / 1000)}`;
+      else {
+        const o = others[d.seeker]; let near = `${d.seeker} LETER`;
+        if (o) { const [ax, ay] = gjGlobal(h.map, h.x, h.y), [bx, by] = gjGlobal(o.map, o.x, o.y), dd = Math.hypot(ax - bx, ay - by); near = dd > 1000 ? `${d.seeker} ER LANGT UNNA` : dd > 400 ? `${d.seeker} NÆRMER SEG!` : `${d.seeker} ER RETT VED! 😱`; }
         txt = `🙈 DU ER GJEMT. ${near} 👀 ${mm}`;
       }
-      if (left <= 0 && !GJ.sentEnd) { GJ.sentEnd = 1; mpSend('set', { id: GJ.id, v: { to: 1 }, st: 'timeout' }); }
+    } else if (hiding) {
+      txt = `🙈 ${hs.join(', ')} GJEMMER SEG... ${Math.ceil((ss - now) / 1000)}`;
+    } else {
+      if (!GJ.started) { GJ.started = 1; say('Nå kan du lete!'); sfx('win'); }
+      const left2 = hs.filter(q => !found[q] && gjHid(d, q));
+      const [ax, ay] = gjGlobal(S.map, S.x, S.y);
+      let best = null, bd = 1e9;
+      for (const q of left2) { const h = gjHid(d, q), [bx, by] = gjGlobal(h.map, h.x, h.y), dd = Math.hypot(ax - bx, ay - by); if (dd < bd) { bd = dd; best = q; } }
+      if (best) {
+        const hint = HINTS.find(x => bd >= x[0])[1];
+        if (hint !== GJ.hint) { GJ.hint = hint; say(hint.split(' ')[0].toLowerCase() + '!'); }
+        const nf = realKeys(found).length;
+        txt = `🔍 FUNNET ${nf} AV ${nf + left2.length}: ${hint}  ${mm}`;
+        const h = gjHid(d, best);
+        if (S.map === h.map && bd < 90 && !(GJ.sent && GJ.sent[best])) {
+          GJ.sent = GJ.sent || {}; GJ.sent[best] = 1;
+          const nfound = Object.assign({}, found); delete nfound.x; nfound[best] = now;
+          const all = hs.every(q => nfound[q] || !gjHid(d, q));
+          mpSend('set', { id: GJ.id, v: { found: nfound }, st: all ? 'found' : undefined });
+          sfx('coin'); toast(`DU FANT ${best}! 🎉`, 2000); say(`Du fant ${best}!` + (all ? '' : ' Let videre!'));
+        }
+      } else txt = '🔍 VENTER...';
     }
+    if (!hiding && left <= 0 && !GJ.sentEnd && GJ.role === 'seeker') { GJ.sentEnd = 1; mpSend('set', { id: GJ.id, v: { found: found }, st: 'timeout' }); }
     bar.textContent = txt; bar.style.display = 'block';
   }
-  function gjEnd(d) {
+  function gjEnd(d, why) {
     if (!GJ || GJ.phase === 'end') return;
     spectateEnd();
     GJ.phase = 'end'; drawOthers(true);
-    const hider = GJ.role === 'hider' ? P : GJ.other, h = (d.data && d.data[hider] && d.data[hider].hid) || GJ.hid || {};
-    const secs = Math.max(0, ((d.tEnd || sNow()) - (h.ht || d.t0 || d.t)) / 1000);
+    const ss = gjSeekStart(d), found = gjFound(d), hs = gjHiders(d), coinFor = t => Math.max(0, (t - ss) / 1000);
     let coins = 0, msg = '';
-    if (d.st === 'found') {
-      if (GJ.role === 'seeker') { coins = Math.max(3, 12 - Math.floor(secs / 30)); msg = `DU FANT ${GJ.other}! 🎉`; }
-      else { coins = Math.min(10, 2 + Math.floor(secs / 30)); msg = `${GJ.other} FANT DEG! 🙈`; }
-    } else if (d.st === 'timeout') {
-      if (GJ.role === 'hider') { coins = 10; msg = 'INGEN FANT DEG! DU VANT! 🏆'; } else { coins = 2; msg = `${GJ.other} VAR GODT GJEMT!`; }
-    } else msg = `${GJ.other} SLUTTET Å LEKE`;
+    if (GJ.role === 'seeker') {
+      const fs = realKeys(found), total = (d.players || []).filter(q => q !== d.seeker && d.joined && d.joined[q] && (found[q] || !(d.out && d.out[q]))).length;
+      coins = fs.reduce((c, q) => c + Math.max(3, 12 - Math.floor(coinFor(found[q]) / 30)), 0);
+      if (why === 'timeout') coins += 2;
+      msg = why === 'quit' ? 'LEKEN BLE AVBRUTT' : fs.length >= total ? `DU FANT ALLE ${total}! 🎉` : `DU FANT ${fs.length} AV ${total}`;
+    } else if (found[P]) { coins = Math.min(10, 2 + Math.floor(coinFor(found[P]) / 30)); msg = `${d.seeker} FANT DEG! 🙈`; }
+    else if (why === 'timeout') { coins = 10; msg = `${d.seeker} FANT DEG IKKE! DU VANT! 🏆`; }
+    else msg = `${d.seeker} SLUTTET Å LETE`;
     if (coins) { G.coins += coins; markDirty(); hud(); sfx('coin'); }
-    if (d.st === 'found' || (d.st === 'timeout' && GJ.role === 'hider')) fireworks();
+    if (coins >= 10 || (GJ.role === 'seeker' && why === 'found')) fireworks();
     toast(`${msg}${coins ? `<br>DU FÅR ${coins} KR` : ''}`, 4000);
     say(msg.replace(/[^A-ZÆØÅa-zæøå0-9 !.]/g, '').toLowerCase() + (coins ? ` Du får ${coins} kroner.` : ''));
     const id = GJ.id; mpEnded[id] = 1; mpSend('leave', { id });
@@ -1374,7 +1420,7 @@
       for (const b of BY.mapBlocks(k)) m += `<i class="c-bygget" style="position:absolute;left:${b.x / W * 100}%;top:${b.y / H * 100}%;width:${b.w / W * 100}%;height:${b.h / H * 100}%;background:${b.t === 'vei' ? '#d9b77a' : b.t === 'blomst' ? '#e0457b' : b.t === 'tre' ? '#3f8a3a' : '#8b4a32'};border-radius:2px"></i>`;
       if (UTEDO[k]) m += `<div class="bm c-utedo" style="${pos(UTEDO[k][0] + 25, UTEDO[k][1] + 30)}"><b>🚽</b></div>`;
       for (const sp of BY.specials(k)) m += `<div class="bm c-${sp.kind === 'kiosk' ? 'kiosk' : 'utedo'} c-bygget" style="${pos(sp.r[0] + sp.r[2] / 2, sp.r[1] + sp.r[3] / 2)}"><b>${sp.kind === 'kiosk' ? '🏪' : '🚽'}</b></div>`;
-      for (const p in others) if (others[p].map === k && p !== hiddenP()) m += `<div class="bm ot c-spillere" style="${pos(others[p].x, others[p].y)}"><b style="background:${SHIRT[p]}">${p}</b></div>`;
+      for (const p in others) if (others[p].map === k && !gjHidden(p)) m += `<div class="bm ot c-spillere" style="${pos(others[p].x, others[p].y)}"><b style="background:${SHIRT[p]}">${p}</b></div>`;
       if (k === S.map) m += `<div class="bm me" style="${pos(S.x, S.y)}"><b style="background:${SHIRT[P]}"></b><span>DU ER HER</span></div>`;
       h += `<div data-k="${k}" class="${k === S.map ? 'on' : ''}" style="width:${cw}px;height:${ch}px;background-image:url(bilder/${k}-mid.jpg)"><div class="lbl">${MINI[k]}</div>${m}</div>`;
     }
