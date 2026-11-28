@@ -11,12 +11,37 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#121736">
+<script>
+// Eldre iPad (iOS 12) har ikke pointer-hendelser. Lag dem av berøringshendelser.
+(function () {
+  if (window.PointerEvent) return;
+  if (!Element.prototype.setPointerCapture) { Element.prototype.setPointerCapture = function () {}; Element.prototype.releasePointerCapture = function () {}; }
+  var map = { touchstart: 'pointerdown', touchmove: 'pointermove', touchend: 'pointerup', touchcancel: 'pointercancel' };
+  var targets = {};
+  Object.keys(map).forEach(function (type) {
+    document.addEventListener(type, function (te) {
+      for (var i = 0; i < te.changedTouches.length; i++) {
+        var t = te.changedTouches[i], id = t.identifier;
+        if (type === 'touchstart') targets[id] = te.target;
+        var tg = targets[id] || te.target;
+        var ev = document.createEvent('Event'); ev.initEvent(map[type], true, true);
+        ev.pointerId = id + 1; ev.pointerType = 'touch'; ev.clientX = t.clientX; ev.clientY = t.clientY; ev.pageX = t.pageX; ev.pageY = t.pageY; ev.button = 0; ev.isPrimary = i === 0;
+        tg.dispatchEvent(ev);
+        if (ev.defaultPrevented && te.cancelable) te.preventDefault();
+        if (type === 'touchend' || type === 'touchcancel') delete targets[id];
+      }
+      if (type === 'touchmove' && te.cancelable && !(te.target.closest && te.target.closest('.dlg'))) te.preventDefault();
+    }, { capture: true, passive: false });
+  });
+  document.documentElement.className += ' no-pointer';
+})();
+</script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');</script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; overflow: hidden; background: #121736; overscroll-behavior: none; }
   body { font-family: "Trebuchet MS", system-ui, sans-serif; color: #121736; user-select: none; -webkit-user-select: none; touch-action: none; }
-  #view { position: fixed; inset: 0; overflow: hidden; background: #6fae47; }
+  #view { position: fixed; top:0;right:0;bottom:0;left:0; overflow: hidden; background: #6fae47; }
   #world { position: absolute; left: 0; top: 0; width: 1600px; height: 1100px; transform-origin: 0 0; will-change: transform; }
   #map { position: absolute; left: 0; top: 0; width: 1600px; height: 1100px; display: block; pointer-events: none; }
   .st { position: absolute; display: flex; align-items: center; gap: 6px; background: #fff; border-radius: 999px;
@@ -30,7 +55,7 @@
   .ar { position: absolute; font-weight: 900; font-size: 42px; letter-spacing: 3px; color: rgba(18,23,54,.4); white-space: nowrap; }
   #boy { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; will-change: transform; }
   #boy .shadow { position: absolute; left: 10px; top: 16px; width: 48px; height: 42px; border-radius: 50%; background: rgba(0,0,0,.22); }
-  #boy svg { position: absolute; inset: 0; }
+  #boy svg { position: absolute; top:0;right:0;bottom:0;left:0; }
 
   .hud { position: fixed; z-index: 5; }
   .pill { background: rgba(18,23,54,.88); color: #fff; border-radius: 999px; font-weight: bold; }
@@ -58,7 +83,7 @@
   body.small.miniOpen #miniBtn { background: #ffcf2e; }
   body.small #stick { display: none; }
   #walkMark { position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 3px #e0457b; display: none; pointer-events: none; animation: blink 1s ease-in-out infinite; }
-  #bigmap { position: fixed; inset: 0; z-index: 25; background: rgba(18,23,54,.92); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; }
+  #bigmap { position: fixed; top:0;right:0;bottom:0;left:0; z-index: 25; background: rgba(18,23,54,.92); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; }
   #bigmap h2 { color: #ffcf2e; font-size: 30px; font-weight: 900; }
   #bmGrid { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   #bmGrid > div { position: relative; background-size: 100% 100%; border-radius: 10px; overflow: hidden; border: 3px solid rgba(255,255,255,.3); }
@@ -116,8 +141,8 @@
   #play:active { transform: translateY(5px); }
   @keyframes pulse { 50% { transform: scale(1.07); } }
 
-  #fade { position: fixed; inset: 0; background: #121736; opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 8; }
-  .modal { position: fixed; inset: 0; z-index: 10; background: rgba(18,23,54,.6); display: none; align-items: center; justify-content: center; padding: 20px; }
+  #fade { position: fixed; top:0;right:0;bottom:0;left:0; background: #121736; opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 8; }
+  .modal { position: fixed; top:0;right:0;bottom:0;left:0; z-index: 10; background: rgba(18,23,54,.6); display: none; align-items: center; justify-content: center; padding: 20px; }
   .box { background: #fff; border-radius: 32px; padding: 30px 40px; max-width: 600px; width: 100%; text-align: center;
          box-shadow: 0 12px 0 #e0457b, 0 24px 60px rgba(0,0,0,.35); display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .box .num { width: 70px; height: 70px; border-radius: 50%; background: #121736; color: #ffcf2e; font-size: 34px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
@@ -129,7 +154,7 @@
          background: #7ee081; color: #0d3310; box-shadow: 0 6px 0 #3e9a41; }
   .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #3e9a41; }
   #start { display: flex; background: radial-gradient(circle at 50% 20%, #2b3a8c, #121736 70%); }
-  #start h1 { font-size: clamp(38px, 7vw, 68px); color: #ffcf2e; text-shadow: 0 4px 0 #e0457b; }
+  #start h1 { font-size: 52px; font-size: clamp(38px, 7vw, 68px); color: #ffcf2e; text-shadow: 0 4px 0 #e0457b; }
   #start p { color: #fff; font-size: 24px; font-weight: bold; }
   #start .inner { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
 
@@ -147,13 +172,13 @@
   #toast { left: 50%; top: 45%; transform: translate(-50%, -50%); display: none; background: #fff; color: #121736; font-weight: 900; font-size: 34px; padding: 16px 34px; border-radius: 24px; box-shadow: 0 8px 0 #e0457b, 0 20px 40px rgba(0,0,0,.3); text-align: center; pointer-events: none; z-index: 12; }
   .ud { position: absolute; width: 50px; height: 60px; }
   .ot { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; transition: none; }
-  .ot svg { position: absolute; inset: 0; }
+  .ot svg { position: absolute; top:0;right:0;bottom:0;left:0; }
   .ot em { position: absolute; left: 50%; top: -18px; transform: translateX(-50%); font-style: normal; font-weight: 900; font-size: 18px; color: #fff; padding: 0 8px; border-radius: 8px; border: 2px solid #fff; }
   #mini u { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; color: #fff; font-size: 9px; font-weight: 900; text-decoration: none; display: flex; align-items: center; justify-content: center; border: 1.5px solid #fff; z-index: 1; }
   #mini b { position: absolute; font-size: 11px; margin: -7px 0 0 -6px; }
   .players { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
   .players button .crown { position: absolute; top: -30px; left: 50%; transform: translateX(-50%) rotate(-8deg); font-size: 44px; filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)); }
-  .players button { position: relative; width: 120px; height: 140px; border: none; border-radius: 26px; cursor: pointer; font-family: inherit; color: #fff; font-weight: 900; font-size: 64px;
+  .players button { position: relative; margin: 0 4px; width: 120px; height: 140px; border: none; border-radius: 26px; cursor: pointer; font-family: inherit; color: #fff; font-weight: 900; font-size: 64px;
                     display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 8px 0 rgba(0,0,0,.35); }
   .players button small { font-size: 18px; margin-top: 4px; }
   .players button:active { transform: translateY(5px); box-shadow: 0 3px 0 rgba(0,0,0,.35); }

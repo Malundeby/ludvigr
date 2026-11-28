@@ -28,7 +28,7 @@
       if (a.coins() < price) {
         a.sfx('bad');
         await a.dialog(`<div class="row2 sayrow"><h3>DU HAR IKKE NOK PENGER</h3></div>
-          <div class="vis"><span style="position:relative;font-size:90px">${em}<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:100px">❌</span></span></div>
+          <div class="vis"><span style="position:relative;font-size:90px">${em}<span style="position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;font-size:100px">❌</span></span></div>
           <div class="vis" style="font-size:24px">🏷️ ${a.coinsHtml(price)}</div>
           <div class="vis" style="font-size:24px">👛 ${a.coinsHtml(a.coins())}</div>
           <p>${name} KOSTER ${price} KR. DU HAR ${a.coins()} KR.<br>TJEN PENGER I SPILLENE 🎮 ELLER JOBB I KIOSKEN 🧑‍🍳</p>`, [['OK 👍', 1]],
@@ -58,7 +58,7 @@
             <div class="vis" style="font-size:20px">${a.coinsHtml(price)}</div>
             <div style="width:100%;position:relative;height:64px;border-radius:18px;border:4px solid #a07c1c;background:#fff6d6;overflow:hidden">
               <div style="position:absolute;left:0;top:0;bottom:0;width:${pct}%;background:${full ? '#7ee081' : '#ffd27a'};transition:width .25s"></div>
-              <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:2px;flex-wrap:wrap">${laid.map(c => `<span class="cn c${c}">${c}</span>`).join('') || '<b style="font-size:20px;color:#a07c1c">⬇️ LEGG MYNTER HER</b>'}</div>
+              <div style="position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;gap:2px;flex-wrap:wrap">${laid.map(c => `<span class="cn c${c}">${c}</span>`).join('') || '<b style="font-size:20px;color:#a07c1c">⬇️ LEGG MYNTER HER</b>'}</div>
             </div>
             <div style="font-size:24px;font-weight:900">${paid} / ${price} KR ${full ? '✅' : '⏳'}</div>
             <div class="row2" id="kc"></div>

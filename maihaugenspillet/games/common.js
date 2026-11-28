@@ -9,7 +9,7 @@
   const LW = 1200, LH = 800;
 
   const css = `
-  #mg { position: fixed; inset: 0; z-index: 30; background: #121736; display: none; flex-direction: column; font-family: "Trebuchet MS", system-ui, sans-serif; }
+  #mg { position: fixed; top:0;right:0;bottom:0;left:0; z-index: 30; background: #121736; display: none; flex-direction: column; font-family: "Trebuchet MS", system-ui, sans-serif; }
   #mg .bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); }
   #mg .bar .t { flex: 1; text-align: center; color: #ffcf2e; font-weight: 900; font-size: 28px; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #mg .pillb { background: rgba(255,255,255,.14); color: #fff; border: none; border-radius: 999px; font: inherit; font-weight: bold; font-size: 20px; padding: 10px 18px; cursor: pointer; }
@@ -17,7 +17,7 @@
   .mkr { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: #f0b81c; border: 2px solid #a07c1c; color: #6b4e00; font-size: 14px; font-weight: 900; align-items: center; justify-content: center; }
   #mg .stage { flex: 1; position: relative; overflow: hidden; }
   #mg canvas { position: absolute; touch-action: none; }
-  #mg .ui { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+  #mg .ui { position: absolute; top:0;right:0;bottom:0;left:0; pointer-events: none; display: flex; align-items: center; justify-content: center; }
   #mg .dlg { pointer-events: auto; background: #fff; border-radius: 28px; padding: 22px 30px; max-width: 640px; width: calc(100% - 30px); text-align: center;
              box-shadow: 0 10px 0 #e0457b, 0 20px 50px rgba(0,0,0,.4); display: flex; flex-direction: column; align-items: center; gap: 12px; color: #121736; }
   #mg .dlg h3 { font-size: 30px; line-height: 1.15; font-weight: 900; }
@@ -46,7 +46,7 @@
   .vis { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 34px; font-weight: 900; }
   .vis .op { font-size: 40px; color: #b5523b; }
   .vis .q { width: 70px; height: 56px; border-radius: 12px; border: 4px dashed #ffcf2e; display: inline-flex; align-items: center; justify-content: center; color: #a07c1c; }
-  #mgCheer { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; z-index: 5; }
+  #mgCheer { position: absolute; top:0;right:0;bottom:0;left:0; display: none; align-items: center; justify-content: center; pointer-events: none; z-index: 5; }
   #mgCheer b { font-size: 170px; filter: drop-shadow(0 8px 0 rgba(0,0,0,.25)); animation: mgpop .9s ease-out; }
   #mgCheer i { position: absolute; font-style: normal; font-size: 40px; animation: mgfly 1s ease-out forwards; }
   @keyframes mgpop { 0% { transform: scale(.2); } 40% { transform: scale(1.2); } 70% { transform: scale(1); } }
