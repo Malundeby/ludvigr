@@ -216,3 +216,11 @@ Besøkende i parken (passiv inntekt)
 - De besøkende blir i parken i **20 minutter** før de går hjem.
 - Når det betales, spretter en mynt med «+10» opp over en besøkende, med et lite pling.
 - De besøkende kan også gå inn i Nybygda og Ludvigs bygd og handle i kioskene som er bygget der.
+
+## Bygget 28. november 2026: små skjermer (mobil)
+
+- Liten skjerm: den korteste siden er under 600 piksler. iPad er uendret.
+- Minikartet er skjult bak en rund knapp 🗺️ øverst til høyre. Trykk for å åpne og trykk igjen for å lukke. Trykk på minikartet for å åpne det store kartet.
+- Ingen synlig styringsring. Trykk på kartet, så går gutten dit (en blinkende ring viser målet). Hold og dra hvor som helst for å styre som før.
+- Gutten stopper hvis han går seg fast. Piltaster og dra avbryter turen.
+- Målere, lommebok og parkkasse er uendret foreløpig.
