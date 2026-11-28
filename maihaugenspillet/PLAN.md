@@ -159,3 +159,16 @@ Status: avklart 28. november 2026, ikke bygget. Ikke start før eieren sier at d
 4. Billettluka med kø, priser og tidspress.
 5. Besøkende som går rundt på kartet.
 6. Kiosk og utedo man bygger, virker som de andre. Flere hus gir flere besøkende.
+
+## Forbedring: tydeligere kioskbetaling (ikke bygget)
+
+Mål: man skal kunne handle uten å MÅTTE lese teksten. Teksten blir stående, men bilder og symboler bærer meningen.
+
+- **Varen og prisen som bilde:** stor tegning av varen (🥐) med prisen som mynter ved siden av, for eksempel en 5-mynt og tre 1-mynter for 8 kr, i tillegg til tallet.
+- **Myntene ser ut som mynter:** runde mynter i ulike størrelser og farger etter verdi (1, 5, 10, 20) og en seddel for 50. Tallet står på hver mynt.
+- **Disken fylles synlig:** myntene man trykker på, glir ned på disken. En fremdriftslinje eller «krukke» viser hvor mye som er betalt i forhold til prisen. Den blir grønn når nok er betalt.
+- **For lite eller for mye med symboler:** rød pil eller tom del av krukka når det mangler. Når det er betalt for mye, vises de ekstra myntene markert som «tilbake».
+- **Vekslepenger som bilde:** spørsmålet «hvor mye får du tilbake?» vises også som regnestykke med mynter: betalte mynter minus pris, med tomrom for svaret.
+- **Ikke nok penger:** lommeboka vises tom eller med for få mynter, med et rødt kryss over varen. Ingen tekst nødvendig.
+- **Tydelig når svaret er riktig:** stort grønt hake-symbol ✅ og glad lyd, stjerner/konfetti som spretter, varen hopper ned i en pose, og gutten sier «Riktig!». Galt svar: mild rist, oransje (ikke rødt og skummelt) og et nytt forsøk.
+- Samme stil brukes senere i billettluka.
