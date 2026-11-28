@@ -11,28 +11,37 @@
     kiosk: { name: 'KIOSK', em: '🏪', w: 2, h: 2, cost: 40, block: true },
     tommer: { name: 'TØMMERHUS', em: '🏠', w: 3, h: 2, cost: 40, block: true },
     byhus: { name: 'BYHUS', em: '🏡', w: 3, h: 2, cost: 50, block: true },
-    laave: { name: 'LÅVE', em: '🏚️', w: 4, h: 3, cost: 60, block: true }
+    laave: { name: 'LÅVE', em: '🏚️', w: 4, h: 3, cost: 60, block: true },
+    // låses opp av felles parkmål (goal = hvilket mål som må være nådd)
+    karusell: { name: 'KARUSELL', em: '🎠', w: 3, h: 3, cost: 80, block: true, goal: 1 },
+    huske: { name: 'LEKEPLASS', em: '🎈', w: 3, h: 2, cost: 60, block: true, goal: 2 },
+    fontene: { name: 'FONTENE', em: '⛲', w: 2, h: 2, cost: 50, block: true, goal: 3 }
   };
-  const HOUSES = ['stabbur', 'kiosk', 'tommer', 'byhus', 'laave'];
+  const HOUSES = ['stabbur', 'kiosk', 'tommer', 'byhus', 'laave', 'karusell', 'huske', 'fontene'];
+  const GOALS = [500, 1000, 2000, 4000, 8000, 16000];
+  const goalLevel = e => { let n = 0; while (n < GOALS.length && e >= GOALS[n]) n++; return n; };
   const BUILD_MAPS = ['kart5', 'kart6'];
   const FOREST = { kart5: [[0, 0, 1600, 150], [0, 0, 140, 1100]], kart6: [[0, 0, 1600, 150], [1460, 0, 140, 1100]] };
   const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
-  window.Bygg = { CAT, BUILD_MAPS, FOREST, init };
+  window.Bygg = { CAT, BUILD_MAPS, FOREST, GOALS, goalLevel, init };
 
   function init(h) {
     const { $, D, W, H } = h;
-    let items = {}, cash = 100, ver = -1, pendingOps = [], pendingPark = 0, active = false, tool = 'vei', sel = null, painting = false, lastCell = null;
+    let items = {}, cash = 100, earned = 0, ver = -1, pendingOps = [], pendingPark = 0, active = false, tool = 'vei', sel = null, painting = false, lastCell = null;
     const store = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
     // --- data ---
     async function load() {
       if (h.online()) {
-        try { const r = await fetch('/api/mh?bygg=1', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); items = j.items || {}; cash = j.cash; ver = j.ver; afterChange(); return; } } catch (e) {}
+        try { const r = await fetch('/api/mh?bygg=1', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); items = j.items || {}; cash = j.cash; ver = j.ver; setEarned(j.earned || 0); afterChange(); return; } } catch (e) {}
       }
-      const l = store.get('mh-bygg', null); if (l) { items = l.items || {}; cash = l.cash; } afterChange();
+      const l = store.get('mh-bygg', null); if (l) { items = l.items || {}; cash = l.cash; if (l.earned != null) setEarned(l.earned); } setEarned(earned); afterChange();
     }
-    function saveLocal() { if (!h.online()) store.set('mh-bygg', { items, cash }); }
+    function saveLocal() { if (!h.online()) store.set('mh-bygg', { items, cash, earned }); }
+    let goalShown = false;
+    function setEarned(e) { if (e === earned && goalShown) return; earned = e; goalShown = true; if (h.goal) h.goal(earned); if (active) hud(); }
+    const unlocked = t => !CAT[t].goal || goalLevel(earned) >= CAT[t].goal;
     function dims(it) { const c = CAT[it.t]; return it.r % 2 ? [c.h, c.w] : [c.w, c.h]; }
     function rectPx(it) { const [w, hh] = dims(it); return [it.x * CELL, it.y * CELL, w * CELL, hh * CELL]; }
     function onMap(m) { return Object.entries(items).filter(([, it]) => it.m === m); }
@@ -54,6 +63,19 @@
       if (it.t === 'blomst') return `<svg width="${w}" height="${hh}">${[[12, 14, '#e0457b'], [32, 12, '#ffcf2e'], [22, 30, '#fff'], [38, 34, '#b48ee0'], [10, 38, '#ff7a3d']].map(([x, y, f]) => `<circle cx="${x}" cy="${y}" r="6" fill="${f}" stroke="#3e7a3e" stroke-width="1.5"/><circle cx="${x}" cy="${y}" r="2" fill="#a07c1c"/>`).join('')}</svg>`;
       if (it.t === 'gjerde') return `<svg width="${w}" height="${hh}"><rect x="0" y="20" width="50" height="5" fill="#a77a4a"/><rect x="0" y="30" width="50" height="5" fill="#a77a4a"/>${[4, 22, 40].map(x => `<rect x="${x}" y="12" width="6" height="28" rx="2" fill="#8a5a2a" stroke="#5a3414"/>`).join('')}</svg>`;
       if (it.t === 'utedo') return `<svg viewBox="0 0 50 60" width="${w}" height="${hh}"><rect x="5" y="8" width="46" height="56" rx="3" fill="#000" opacity=".2"/><rect x="0" y="0" width="50" height="34" fill="#6d5136" stroke="#3e2c1c" stroke-width="3"/><rect x="2" y="32" width="46" height="27" fill="#b5523b" stroke="#6b2f22" stroke-width="2.5"/><rect x="16" y="35" width="18" height="24" fill="#8a3e2c"/><path d="M25 41 c-3-3-7 0-4 3 l4 4 l4-4 c3-3-1-6-4-3z" fill="#ffcf2e"/></svg>`;
+      if (it.t === 'karusell') {
+        let s = `<svg width="${w}" height="${hh}"><circle cx="${w / 2 + 5}" cy="${hh / 2 + 6}" r="${w / 2 - 6}" fill="#000" opacity=".18"/><circle cx="${w / 2}" cy="${hh / 2}" r="${w / 2 - 6}" fill="#ffcf2e" stroke="#a07c1c" stroke-width="3"/>`;
+        for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, x2 = w / 2 + Math.cos(a) * (w / 2 - 6), y2 = hh / 2 + Math.sin(a) * (hh / 2 - 6); s += `<path d="M${w / 2} ${hh / 2} L${x2} ${y2} A${w / 2 - 6} ${w / 2 - 6} 0 0 1 ${w / 2 + Math.cos(a + Math.PI / 4) * (w / 2 - 6)} ${hh / 2 + Math.sin(a + Math.PI / 4) * (hh / 2 - 6)} Z" fill="${i % 2 ? '#e0453a' : '#fff'}"/>`; }
+        for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.3; s += `<circle cx="${w / 2 + Math.cos(a) * w * 0.3}" cy="${hh / 2 + Math.sin(a) * hh * 0.3}" r="9" fill="${['#2f6fd6', '#3e9a41', '#8e4fd6'][i % 3]}" stroke="#121736" stroke-width="2"/>`; }
+        return s + `<circle cx="${w / 2}" cy="${hh / 2}" r="12" fill="#e0457b" stroke="#121736" stroke-width="2"/></svg>`;
+      }
+      if (it.t === 'huske') {
+        let s = `<svg width="${w}" height="${hh}"><rect x="4" y="4" width="${w - 8}" height="${hh - 8}" rx="10" fill="#e8d4ac" stroke="#c9a36b" stroke-width="2"/>`;
+        s += `<rect x="14" y="16" width="${w * 0.45}" height="8" rx="3" fill="#7a5a34"/>${[22, 46].map(x => `<line x1="${x}" y1="20" x2="${x}" y2="60" stroke="#555" stroke-width="2"/><rect x="${x - 9}" y="58" width="18" height="6" rx="2" fill="#e0453a"/>`).join('')}`;
+        s += `<path d="M${w - 70} 20 L${w - 20} 80" stroke="#2f6fd6" stroke-width="12" stroke-linecap="round"/><rect x="${w - 80}" y="12" width="18" height="18" fill="#ffcf2e" stroke="#a07c1c" stroke-width="2"/>`;
+        return s + `<circle cx="${w / 2 + 6}" cy="${hh - 22}" r="12" fill="#f2d16b" stroke="#c9a36b" stroke-width="2"/></svg>`;
+      }
+      if (it.t === 'fontene') return `<svg width="${w}" height="${hh}"><circle cx="${w / 2 + 4}" cy="${hh / 2 + 5}" r="${w / 2 - 6}" fill="#000" opacity=".18"/><circle cx="${w / 2}" cy="${hh / 2}" r="${w / 2 - 6}" fill="#9aa3ad" stroke="#4b5361" stroke-width="3"/><circle cx="${w / 2}" cy="${hh / 2}" r="${w / 2 - 14}" fill="#5fb7e6"/><circle cx="${w / 2}" cy="${hh / 2}" r="12" fill="#c9ccd6" stroke="#4b5361" stroke-width="2"/><circle cx="${w / 2}" cy="${hh / 2}" r="5" fill="#fff"/>${[0, 1, 2, 3, 4, 5].map(i => `<circle cx="${w / 2 + Math.cos(i) * 22}" cy="${hh / 2 + Math.sin(i) * 22}" r="3" fill="#fff" opacity=".8"/>`).join('')}</svg>`;
       // hus: tak øverst, fremvegg nederst
       const roofs = { byhus: pick(['#b4432f', '#4b5361', '#33363d']), tommer: '#6fae47', stabbur: '#6d5136', laave: '#7c8086', kiosk: '#e0453a' };
       const walls = { byhus: pick(['#f4efe2', '#e8c45a', '#9cc6d9', '#c0503a', '#b5d6a7']), tommer: pick(['#7a5a34', '#8b6a3e']), stabbur: '#8b6a3e', laave: '#b5523b', kiosk: '#fff6d6' };
@@ -146,6 +168,7 @@
     function itemAt(m, cx, cy) { return occupied(m).get(cx + ',' + cy) || null; }
     function tryPlace(cx, cy) {
       const m = h.map(), c = CAT[tool];
+      if (!unlocked(tool)) { h.sfx('bad'); h.toast(`🔒 ${c.name} LÅSES OPP<br>NÅR PARKMÅLET ${GOALS[c.goal - 1]} KR ER NÅDD`, 2600); h.say(`${c.name.toLowerCase()} låses opp når parkmålet på ${GOALS[c.goal - 1]} kroner er nådd.`); return false; }
       const it = { t: tool, x: cx - Math.floor((c.w - 1) / 2), y: cy - Math.floor((c.h - 1) / 2), r: 0, m, by: h.P() };
       if (!canPlace(m, it)) { if (tool !== 'vei') { h.sfx('bad'); flashCell(it, false); } return false; }
       if (!pay(c.cost)) return false;
@@ -197,7 +220,10 @@
       const can = BUILD_MAPS.includes(h.map());
       $('hammer').style.display = can && !active ? 'flex' : 'none';
       $('palette').style.display = active ? 'flex' : 'none';
-      if (active) $('palette').querySelectorAll('button[data-t]').forEach(b => { b.classList.toggle('on', b.dataset.t === tool); const c = CAT[b.dataset.t]; b.classList.toggle('poor', !!c && cash < c.cost); });
+      if (active) $('palette').querySelectorAll('button[data-t]').forEach(b => {
+        b.classList.toggle('on', b.dataset.t === tool); const c = CAT[b.dataset.t]; b.classList.toggle('poor', !!c && cash < c.cost);
+        if (c && c.goal) { const lock = !unlocked(b.dataset.t); b.classList.toggle('locked', lock); b.querySelector('i').textContent = lock ? `🔒 MÅL ${GOALS[c.goal - 1]}` : `${c.cost} KR`; }
+      });
     }
     function buildPalette() {
       let s = '';
@@ -300,7 +326,7 @@
         } else if (n.el) { n.el.remove(); n.el = null; }
       }
       // uten nett: regn ut de passive pengene her på enheten
-      if (!h.online() && npcs.length) { trickT += dt; if (trickT >= TRICKLE_S) { trickT = 0; cash += TRICKLE_KR; saveLocal(); hud(); coinPop(); } }
+      if (!h.online() && npcs.length) { trickT += dt; if (trickT >= TRICKLE_S) { trickT = 0; cash += TRICKLE_KR; setEarned(earned + TRICKLE_KR); saveLocal(); hud(); coinPop(); } }
       saveT += dt; if (saveT > 5) { saveT = 0; saveNpcs(); }
     }
 
@@ -327,13 +353,14 @@
       if (b.ops) pendingOps = pendingOps.slice(b.ops.length);
       if (!j) { if (b.parkAdd) pendingPark += b.parkAdd; if (b.ops) pendingOps = b.ops.concat(pendingOps); return; }
       if (j.trickle) { cash += j.trickle; coinPop(); }
+      if (j.earned != null) setEarned(j.earned);
       const failed = b.ops && (j.results || []).some(r => r === 0);
       if (failed) { h.toast('🏛️ IKKE NOK PENGER I PARKKASSA', 2000); }
       const expect = ver + (b.ops ? 1 : 0);
       if (failed || j.ver !== expect) { ver = j.ver; if (!pendingOps.length && !pendingPark) load(); return; }
       ver = j.ver; if (!pendingOps.length && !pendingPark) cash = j.cash; hud();
     }
-    function addPark(n) { pendingPark += n; cash += n; saveLocal(); hud(); h.net(); }
+    function addPark(n) { pendingPark += n; cash += n; if (!h.online()) setEarned(earned + n); saveLocal(); hud(); h.net(); }
 
     // --- oppsett ---
     const view = h.view;
@@ -347,7 +374,7 @@
     $('hammer').addEventListener('pointerdown', e => e.stopPropagation());
     return {
       load, render, hud, camera: () => active ? camera() : null, active: () => active, setActive, addPark, payload, sent, spawn, updateNpcs, specials,
-      houseCount, cash: () => cash, CAT, npcs: () => npcs,
+      houseCount, cash: () => cash, earned: () => earned, CAT, npcs: () => npcs,
       mapBlocks: m => onMap(m).map(([, it]) => { const [x, y, w, hh] = rectPx(it); return { x, y, w, h: hh, t: it.t }; })
     };
   }

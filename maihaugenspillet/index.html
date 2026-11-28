@@ -238,6 +238,20 @@
   .box .stars { font-size: 46px; color: #ffcf2e; text-shadow: 0 3px 0 #a07c1c; letter-spacing: 4px; }
   .st i { font-style: normal; color: #ffcf2e; font-size: 16px; text-shadow: 0 1px 0 #a07c1c; margin-left: 4px; }
 
+  /* felles parkmål, flerspill og fyrverkeri */
+  #palette button.locked { opacity: .5; }
+  #goal { right: max(14px, env(safe-area-inset-right)); top: 262px; display: none; align-items: center; gap: 6px; padding: 4px 12px 4px 8px; font-size: 14px; color: #fff; }
+  #goal div { width: 80px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.2); overflow: hidden; }
+  #goal div span { display: block; height: 100%; background: #ffcf2e; border-radius: 4px; }
+  #mpBar { left: 50%; bottom: 24px; transform: translateX(-50%); display: none; background: #121736; color: #ffcf2e; font-weight: 900; font-size: 22px; padding: 8px 22px; border-radius: 999px; box-shadow: 0 4px 0 #e0457b; white-space: nowrap; z-index: 7; pointer-events: none; }
+  #gjemBtn { left: 50%; bottom: 84px; transform: translateX(-50%); display: none; border: none; border-radius: 999px; background: #7ee081; color: #0d3310; font-family: inherit; font-weight: 900; font-size: 26px; padding: 14px 30px; box-shadow: 0 6px 0 #3e9a41; cursor: pointer; z-index: 7; }
+  #mpModal { z-index: 35; }
+  #mpBox .plist { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin: 8px 0; }
+  #mpBox .plist button { width: 90px; height: 90px; border-radius: 50%; border: 5px solid #fff; color: #fff; font-family: inherit; font-weight: 900; font-size: 40px; box-shadow: 0 5px 0 rgba(0,0,0,.3); cursor: pointer; }
+  #mpBox h2 { font-size: 30px; } #mpBox p { font-size: 20px; font-weight: bold; margin: 6px 0; }
+  #fireworks { position: fixed; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; z-index: 40; overflow: hidden; }
+  #fireworks i { position: absolute; font-style: normal; font-size: 60px; animation: fwPop 1.6s ease-out forwards; }
+  @keyframes fwPop { 0% { transform: scale(.1); opacity: 1; } 50% { transform: scale(1.4); opacity: 1; } 100% { transform: scale(1.8) translateY(-40px); opacity: 0; } }
   /* små skjermer (mobil): alt kompakt, så kartet synes */
   body.small #home { top: 8px; padding: 7px 12px; font-size: 15px; }
   body.small #title { top: 8px; font-size: 15px; padding: 4px 14px; box-shadow: 0 3px 0 #e0457b; max-width: calc(100% - 230px); overflow: hidden; text-overflow: ellipsis; }
@@ -263,12 +277,19 @@
   body.small #toast { font-size: 22px; padding: 10px 20px; }
   body.small #mini { grid-template-columns: 74px 74px; }
   body.small #mini div { height: 50px; }
+  body.small #goal { top: 88px; font-size: 12px; padding: 3px 8px 3px 6px; }
+  body.small #goal div { width: 50px; height: 6px; }
+  body.small #mpBar { bottom: 14px; font-size: 15px; padding: 6px 14px; }
+  body.small #gjemBtn { bottom: 60px; font-size: 18px; padding: 10px 20px; }
   /* mobil på høykant: tittelen under knappene, så den ikke krasjer */
   @media (max-width: 600px) and (orientation: portrait) {
     body.small #title { top: 56px; left: auto; right: max(10px, env(safe-area-inset-right)); transform: none; max-width: 50%; font-size: 13px; padding: 3px 10px; }
     body.small #count { top: 90px; }
     body.small #near { top: 128px; }
     body.small #urgent { top: 170px; }
+    body.small #goal { top: 90px; right: auto; left: max(14px, env(safe-area-inset-left)); }
+    body.small #mpBar { bottom: 120px; }
+    body.small #gjemBtn { bottom: 160px; }
   }
 </style>
 </head>
@@ -315,6 +336,11 @@
 </div>
 <div id="urgent" class="hud"></div>
 <div id="toast" class="hud"></div>
+<div id="goal" class="hud pill"><span>🎯</span><div><span id="goalBar"></span></div><b id="goalTxt"></b></div>
+<div id="mpBar" class="hud"></div>
+<button id="gjemBtn" class="hud" type="button">🙈 GJEM MEG HER</button>
+<div id="mpModal" class="modal"><div class="box" id="mpBox"></div></div>
+<div id="fireworks"></div>
 <div id="title" class="hud">BYEN</div>
 <div id="topright" class="hud">
   <div id="mini" class="pill" aria-label="Minikart"></div>
@@ -333,7 +359,7 @@
 <div id="palette" class="hud"></div>
 <div id="bigmap"><h2>KART OVER MAIHAUGEN</h2><div id="bmGrid"></div>
   <div id="bmLegend"><button type="button" data-c="spill">🎮 SPILL</button><button type="button" data-c="kiosk">🏪 KIOSK</button><button type="button" data-c="utedo">🚽 UTEDO</button><button type="button" data-c="spillere">👥 SPILLERE</button><button type="button" data-c="bygget">🔨 BYGGET</button></div>
-  <div id="bmBtns"><button class="big" id="bmTop" type="button" style="background:#ffcf2e;color:#121736;box-shadow:0 6px 0 #a07c1c">🏆 TOPPLISTE</button><button class="big" id="bmClose" type="button">LUKK</button></div></div>
+  <div id="bmBtns"><button class="big" id="bmGjem" type="button" style="background:#8fd3ff;color:#08324d;box-shadow:0 6px 0 #3b8ec2">🙈 GJEMSEL</button><button class="big" id="bmTop" type="button" style="background:#ffcf2e;color:#121736;box-shadow:0 6px 0 #a07c1c">🏆 TOPPLISTE</button><button class="big" id="bmClose" type="button">LUKK</button></div></div>
 <div id="topModal" class="modal"><div class="box" id="topBox"><h2>🏆 TOPPLISTE</h2><div id="topGrid"></div><div class="row"><button class="big" id="topClose" type="button">LUKK</button></div></div></div>
 
 <div id="card" class="modal">
@@ -376,6 +402,7 @@
 <script src="games/ender.js"></script>
 <script src="games/ro.js"></script>
 <script src="games/honer.js"></script>
+<script src="games/regn.js"></script>
 <script src="musikk.js"></script>
 <script src="bygg.js"></script>
 <script>
@@ -421,7 +448,7 @@
   }
   const PLAYERS = ['L', 'K', 'Ø', 'M', 'V'];
   const SHIRT = { L: '#2f6fd6', K: '#e0453a', 'Ø': '#3e9a41', M: '#8e4fd6', V: '#ff8a1e' };
-  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 2: 'kiosk', 15: 'kiosk', 7: 'kiosk', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer' };
+  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 2: 'kiosk', 15: 'kiosk', 7: 'kiosk', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 13: 'regn' };
   const RENAME = { 2: 'Kiosk', 15: 'Kiosk', 7: 'Kiosk', 14: 'Eplejakten', 19: 'Hest og kjerre' };
   const SAYNAME = { 2: 'handle i kiosken', 15: 'handle i kiosken', 7: 'handle i kiosken', 14: 'plukke epler og passe deg for biene', 19: 'kjøre hest og kjerre' };
   for (const k in D) for (const st of D[k].stations) if (RENAME[st.n]) { st.game = RENAME[st.n]; st.say = SAYNAME[st.n]; }
@@ -671,9 +698,10 @@
   const oEls = {};
   function drawOthers(rebuild) {
     const box = $('others');
-    for (const p in oEls) if (!others[p] || others[p].map !== S.map) { oEls[p].remove(); delete oEls[p]; }
+    const hid = hiddenP();
+    for (const p in oEls) if (!others[p] || others[p].map !== S.map || p === hid) { oEls[p].remove(); delete oEls[p]; }
     for (const p in others) {
-      const o = others[p]; if (o.map !== S.map) continue;
+      const o = others[p]; if (o.map !== S.map || p === hid) continue;
       if (!oEls[p]) {
         const e = document.createElement('div'); e.className = 'ot';
         e.innerHTML = BOY_SVG.replace('#2f6fd6', SHIRT[p] || '#999') + `<em style="background:${SHIRT[p]}">${p}</em>`;
@@ -682,7 +710,7 @@
     }
     // prikker på minikartet
     document.querySelectorAll('#mini u').forEach(e => e.remove());
-    for (const p in others) { const o = others[p], t = $('mini-' + o.map); if (t) t.insertAdjacentHTML('beforeend', `<u style="background:${SHIRT[p]};left:${o.x / W * 100}%;top:${o.y / H * 100}%">${p}</u>`); }
+    for (const p in others) { const o = others[p], t = $('mini-' + o.map); if (t && p !== hid) t.insertAdjacentHTML('beforeend', `<u style="background:${SHIRT[p]};left:${o.x / W * 100}%;top:${o.y / H * 100}%">${p}</u>`); }
   }
   function moveOthers(dt) {
     for (const p in oEls) {
@@ -694,13 +722,14 @@
   let netBusy = false, lastNet = 0, netAgain = false, netFrame = false;
   async function netTick(force) {
     if (!P || netBusy || online === false) return;
-    const now = performance.now(), gap = Object.keys(others).length ? 1200 : 3000;
+    const now = performance.now(), gap = GJ || (mpCur && mpCur.st === 'play') ? 900 : Object.keys(others).length ? 1200 : 3000;
     if (!force && now - lastNet < gap) return;
     if (force && netBusy) { netAgain = true; return; }
     lastNet = now; netBusy = true; netFrame = true;
     const body = { p: P, pos: { map: S.map, x: Math.round(S.x), y: Math.round(S.y), ang: +S.ang.toFixed(2) } };
     if (dirty) { body.state = snapshot(); dirty = false; }
     const extra = BY.payload(); Object.assign(body, extra);
+    if (mpQ.length) body.mp = mpQ[0]; else if (Object.keys(others).length || mpCur || GJ) body.mpPoll = 1;
     try {
       const r = await fetch('/api/mh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (r.ok) {
@@ -709,6 +738,8 @@
         const changed = Object.keys(n).join() !== Object.keys(others).join() || Object.keys(n).some(p => !others[p] || others[p].map !== n[p].map);
         others = n; drawOthers(); if (changed) drawOthers(true);
         BY.sent(extra, j);
+        if (body.mp) mpQ.shift();
+        if (j.mp) mpGot(j.mp); else if (body.mpPoll === undefined && !body.mp) { mpCur = null; mpInv = null; }
       } else { if (body.state) dirty = true; BY.sent(extra, null); }
     } catch (e) { if (body.state) dirty = true; BY.sent(extra, null); }
     netBusy = false;
@@ -861,7 +892,8 @@
   function frame(t) {
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
     const paused = $('card').style.display === 'flex' || started === false || MG.isOpen() || $('bigmap').style.display === 'flex' || (window.BY && BY.active());
-    const [ix, iy] = paused ? [0, 0] : input();
+    const [ix, iy] = paused || gjLocked() ? [0, 0] : input();
+    gjTick();
     const mag = Math.hypot(ix, iy);
     if (mag > 0 && !switching) {
       const step = SPEED * dt * (G && (G.mat <= 0 || G.drikke <= 0) ? 0.65 : 1) * (auto ? 2 : 1);
@@ -986,9 +1018,159 @@
   $('topModal').addEventListener('pointerdown', e => e.stopPropagation());
   $('topModal').addEventListener('click', e => { if (e.target.id === 'topModal') $('topModal').style.display = 'none'; });
 
+  // --- felles parkmål ---
+  const GOAL_PRIZE = ['KARUSELL 🎠', 'LEKEPLASS 🎈', 'FONTENE ⛲'];
+  function onGoal(e) {
+    const lvl = Bygg.goalLevel(e), next = Bygg.GOALS[Math.min(lvl, Bygg.GOALS.length - 1)], prev = lvl ? Bygg.GOALS[lvl - 1] : 0;
+    $('goal').style.display = 'flex';
+    $('goalTxt').textContent = lvl >= Bygg.GOALS.length ? `${e} KR` : `${e} / ${next}`;
+    $('goalBar').style.width = Math.min(100, (e - prev) / Math.max(1, next - prev) * 100) + '%';
+    const seen = store.get('mh-goal-seen', 0);
+    if (lvl > seen) {
+      store.set('mh-goal-seen', lvl);
+      const prize = GOAL_PRIZE[lvl - 1];
+      fireworks();
+      toast(`🎉 PARKMÅLET PÅ ${Bygg.GOALS[lvl - 1]} KR ER NÅDD!${prize ? `<br>NYTT I BYGGEMENYEN: ${prize}` : ''}`, 5000);
+      say(`Hurra! Parkmålet på ${Bygg.GOALS[lvl - 1]} kroner er nådd!` + (prize ? ` Nå kan dere bygge ${prize.split(' ')[0].toLowerCase()} i Nybygda og Ludvigs bygd.` : ''));
+    }
+  }
+  function fireworks() {
+    const box = $('fireworks');
+    for (let i = 0; i < 26; i++) setTimeout(() => {
+      const e = document.createElement('i'); e.textContent = ['🎆', '🎇', '✨', '🎉', '⭐'][i % 5];
+      e.style.left = (5 + Math.random() * 85) + '%'; e.style.top = (5 + Math.random() * 70) + '%';
+      box.appendChild(e); setTimeout(() => e.remove(), 1700);
+      if (i % 6 === 0) sfx('win');
+    }, i * 140);
+  }
+
+  // --- flerspill: Regnekamp og Gjemsel ---
+  // En kamp ligger på serveren (mh:mp:<id>). Endringer sendes med neste nett-runde, og svaret gir kampen tilbake.
+  let mpCur = null, mpInv = null, mpQ = [], mpShown = {}, mpEnded = {}, mpClock = 0, GJ = null;
+  const sNow = () => Date.now() + mpClock;
+  function mpSend(op, a) { mpQ.push(Object.assign({ op }, a || {})); netTick(true); }
+  function mpGot(mp) {
+    mpInv = mp.inv; mpCur = mp.cur; if (mp.now) mpClock = mp.now - Date.now();
+    const d = mpInv;
+    if (d && d.st === 'inv' && d.to === P && !mpShown[d.id] && !MG.isOpen() && !GJ && !(mpCur && mpCur.st === 'play') && $('card').style.display !== 'flex') showInvite(d);
+    const c = mpCur;
+    if (!c) return;
+    if (c.st === 'inv' && c.from === P && sNow() - c.t > 75000) { mpSend('leave', { id: c.id }); if (c.kind === 'gjem') toast(`${c.to} SVARTE IKKE`); return; }
+    if (c.kind === 'gjem') gjStep(c);
+    else if (['no', 'quit', 'done'].includes(c.st) && !MG.isOpen() && !mpEnded[c.id]) { mpEnded[c.id] = 1; mpSend('leave', { id: c.id }); }
+  }
+  function mpModal(html) { $('mpBox').innerHTML = html; $('mpModal').style.display = html ? 'flex' : 'none'; }
+  $('mpModal').addEventListener('pointerdown', e => e.stopPropagation());
+  function showInvite(d) {
+    mpShown[d.id] = 1;
+    const txt = d.kind === 'regn' ? `${d.from} VIL HA REGNEKAMP MED DEG! 🧮` : `${d.from} VIL LEKE GJEMSEL! 🙈<br><small>${d.from} GJEMMER SEG, DU LETER.</small>`;
+    mpModal(`<h2>${txt}</h2><div class="row"><button class="big" id="mpYes" type="button">JA!</button><button class="big" id="mpNo" type="button" style="background:#8fd3ff;color:#08324d;box-shadow:0 6px 0 #3b8ec2">NEI</button></div>`);
+    say(d.kind === 'regn' ? `${d.from} vil ha regnekamp med deg!` : `${d.from} vil leke gjemsel! ${d.from} gjemmer seg, og du leter.`);
+    sfx('good');
+    const t = setTimeout(() => { if ($('mpYes')) mpModal(''); }, 60000);
+    $('mpYes').onclick = () => {
+      clearTimeout(t); mpModal(''); mpSend('accept', { id: d.id });
+      if (d.kind === 'regn') { closeBigMap(); startGame(REGN_ST, d.id); }
+      else { GJ = { id: d.id, role: 'seeker', other: d.from, phase: 'hide', hint: '' }; closeBigMap(); }
+    };
+    $('mpNo').onclick = () => { clearTimeout(t); mpModal(''); mpSend('decline', { id: d.id }); };
+  }
+  const REGN_ST = (() => { for (const k in D) for (const st of D[k].stations) if (st.n === 13) return st; return { n: 13, place: 'Skolestua', game: 'Regnekamp', say: 'regne' }; })();
+  function pickPlayer(title, cb) {
+    const l = Object.keys(others);
+    if (!l.length) { toast('INGEN ANDRE SPILLER<br>AKKURAT NÅ'); say('Ingen andre spiller akkurat nå. Be noen åpne Maihaugenspillet på sin enhet.'); return; }
+    mpModal(`<h2>${title}</h2><div class="plist">${l.map(p => `<button type="button" data-p="${p}" style="background:${SHIRT[p] || '#999'}">${p}</button>`).join('')}</div><div class="row"><button class="big" id="mpCancel" type="button" style="background:#8fd3ff;color:#08324d;box-shadow:0 6px 0 #3b8ec2">AVBRYT</button></div>`);
+    $('mpCancel').onclick = () => mpModal('');
+    document.querySelectorAll('#mpBox .plist button').forEach(b => b.onclick = () => { mpModal(''); cb(b.dataset.p); });
+  }
+  // --- gjemsel ---
+  $('bmGjem').addEventListener('click', () => {
+    if (GJ) { toast('🙈 DU ER ALLEREDE MIDT I GJEMSEL'); return; }
+    say('Gjemsel! Hvem vil du leke med? Du gjemmer deg, og den andre leter.');
+    pickPlayer('🙈 GJEMSEL: HVEM SKAL LETE ETTER DEG?', p => {
+      closeBigMap(); mpSend('invite', { to: p, kind: 'gjem' });
+      toast(`VENTER PÅ SVAR FRA ${p}... ⏳`, 3000); say(`Nå spør vi ${p}.`);
+    });
+  });
+  const HIDE_S = 45, SEEK_S = 300;
+  function hiddenP() { return GJ && GJ.role === 'seeker' && GJ.phase !== 'end' ? GJ.other : null; }
+  function gjLocked() { return !!GJ && ((GJ.role === 'hider' && GJ.phase === 'seek') || (GJ.role === 'seeker' && GJ.phase === 'hide')); }
+  function gjGlobal(map, x, y) { const [ox, oy] = offOf(map); return [x + ox, y + oy]; }
+  function gjStep(d) {
+    if (!GJ) {
+      if (d.st === 'play' && d.from === P) { GJ = { id: d.id, role: 'hider', other: d.to, phase: 'hide' }; say(`${d.to} vil leke! Gå og gjem deg, og trykk gjem meg her.`); sfx('win'); closeBigMap(); }
+      else if (d.st === 'no' && d.from === P && !mpEnded[d.id]) { mpEnded[d.id] = 1; toast(`${d.to} SA NEI DENNE GANGEN`); say(`${d.to} kan ikke akkurat nå.`); mpSend('leave', { id: d.id }); }
+      else if (['quit', 'found', 'timeout'].includes(d.st) && !mpEnded[d.id]) { mpEnded[d.id] = 1; mpSend('leave', { id: d.id }); }
+      if (!GJ) return;
+    }
+    if (d.id !== GJ.id) return;
+    GJ.d = d;
+    const hider = GJ.role === 'hider' ? P : GJ.other, hid = d.data && d.data[hider] && d.data[hider].hid;
+    if (GJ.phase === 'hide' && hid) { GJ.phase = 'seek'; GJ.hid = hid; drawOthers(true); if (GJ.role === 'seeker') { say(`Nå kan du lete etter ${GJ.other}!`); sfx('win'); } }
+    if (['found', 'timeout', 'quit'].includes(d.st)) gjEnd(d);
+  }
+  function gjHide() {
+    if (!GJ || GJ.role !== 'hider' || GJ.phase !== 'hide') return;
+    GJ.phase = 'seek'; GJ.hid = { map: S.map, x: Math.round(S.x), y: Math.round(S.y), ht: sNow() };
+    setWalk(null); stopAuto();
+    mpSend('set', { id: GJ.id, v: { hid: GJ.hid } }); sfx('pop'); say(`Du er gjemt! Stå stille. Nå leter ${GJ.other}.`);
+  }
+  $('gjemBtn').addEventListener('pointerdown', e => e.stopPropagation());
+  $('gjemBtn').addEventListener('click', gjHide);
+  const HINTS = [[1600, 'ISKALDT 🥶'], [1000, 'KALDT ❄️'], [550, 'LUNKENT 🙂'], [250, 'VARMT 🔥'], [0, 'KOKENDE 🔥🔥']];
+  function gjTick() {
+    const bar = $('mpBar'), btn = $('gjemBtn');
+    if (!GJ || GJ.phase === 'end' || !GJ.d) { if (!GJ || GJ.phase === 'end') { bar.style.display = 'none'; btn.style.display = 'none'; } return; }
+    const d = GJ.d, t0 = d.t0 || d.t;
+    let txt = '';
+    if (GJ.phase === 'hide') {
+      const left = Math.max(0, Math.ceil(HIDE_S - (sNow() - t0) / 1000));
+      if (GJ.role === 'hider') { txt = `🙈 GÅ OG GJEM DEG! ${left}`; btn.style.display = 'block'; if (left <= 0) gjHide(); }
+      else { txt = `🙈 ${GJ.other} GJEMMER SEG... ${left}`; btn.style.display = 'none'; }
+    } else {
+      btn.style.display = 'none';
+      const h = GJ.hid, used = (sNow() - (h.ht || t0)) / 1000, left = Math.max(0, Math.ceil(SEEK_S - used));
+      const mm = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+      if (GJ.role === 'seeker') {
+        const [ax, ay] = gjGlobal(S.map, S.x, S.y), [bx, by] = gjGlobal(h.map, h.x, h.y), dist = Math.hypot(ax - bx, ay - by);
+        const hint = HINTS.find(x => dist >= x[0])[1];
+        if (hint !== GJ.hint) { GJ.hint = hint; say(hint.split(' ')[0].toLowerCase() + '!'); }
+        txt = `🔍 FINN ${GJ.other}: ${hint}  ${mm}`;
+        if (S.map === h.map && dist < 90 && !GJ.sentEnd) { GJ.sentEnd = 1; mpSend('set', { id: GJ.id, v: { ft: sNow() }, st: 'found' }); }
+      } else {
+        const o = others[GJ.other];
+        let near = `${GJ.other} LETER`;
+        if (o) { const [ax, ay] = gjGlobal(S.map, S.x, S.y), [bx, by] = gjGlobal(o.map, o.x, o.y), dd = Math.hypot(ax - bx, ay - by); near = dd > 1000 ? `${GJ.other} ER LANGT UNNA` : dd > 400 ? `${GJ.other} NÆRMER SEG!` : `${GJ.other} ER RETT VED! 😱`; }
+        txt = `🙈 DU ER GJEMT. ${near}  ${mm}`;
+      }
+      if (left <= 0 && !GJ.sentEnd) { GJ.sentEnd = 1; mpSend('set', { id: GJ.id, v: { to: 1 }, st: 'timeout' }); }
+    }
+    bar.textContent = txt; bar.style.display = 'block';
+  }
+  function gjEnd(d) {
+    if (!GJ || GJ.phase === 'end') return;
+    GJ.phase = 'end'; drawOthers(true);
+    const hider = GJ.role === 'hider' ? P : GJ.other, h = (d.data && d.data[hider] && d.data[hider].hid) || GJ.hid || {};
+    const secs = Math.max(0, ((d.tEnd || sNow()) - (h.ht || d.t0 || d.t)) / 1000);
+    let coins = 0, msg = '';
+    if (d.st === 'found') {
+      if (GJ.role === 'seeker') { coins = Math.max(3, 12 - Math.floor(secs / 30)); msg = `DU FANT ${GJ.other}! 🎉`; }
+      else { coins = Math.min(10, 2 + Math.floor(secs / 30)); msg = `${GJ.other} FANT DEG! 🙈`; }
+    } else if (d.st === 'timeout') {
+      if (GJ.role === 'hider') { coins = 10; msg = 'INGEN FANT DEG! DU VANT! 🏆'; } else { coins = 2; msg = `${GJ.other} VAR GODT GJEMT!`; }
+    } else msg = `${GJ.other} SLUTTET Å LEKE`;
+    if (coins) { G.coins += coins; markDirty(); hud(); sfx('coin'); }
+    if (d.st === 'found' || (d.st === 'timeout' && GJ.role === 'hider')) fireworks();
+    toast(`${msg}${coins ? `<br>DU FÅR ${coins} KR` : ''}`, 4000);
+    say(msg.replace(/[^A-ZÆØÅa-zæøå0-9 !.]/g, '').toLowerCase() + (coins ? ` Du får ${coins} kroner.` : ''));
+    const id = GJ.id; mpEnded[id] = 1; mpSend('leave', { id });
+    setTimeout(() => { if (GJ && GJ.id === id) GJ = null; }, 500);
+  }
+
   // --- kort når man trykker SPILL ---
   let cardSt = null;
   function openCard() {
+    if (GJ) { toast('🙈 DU ER MIDT I GJEMSEL'); return; }
     if (!nearSt) { say('Gå bort til et sted med et tall først.'); return; }
     const s = nearSt;
     if (s === DO_ST) return useToilet();
@@ -997,8 +1179,8 @@
     const has = !!GAMES[s.n];
     $('cSoon').style.display = has ? 'none' : ''; $('cWhere').style.display = has ? 'none' : ''; $('cGo').style.display = has ? '' : 'none';
     $('cStars').innerHTML = has && GAMES[s.n] !== 'kiosk' ? '★'.repeat(G.stars[s.n] || 0) + '<span style="color:#d7d9e2;text-shadow:none">' + '★'.repeat(3 - (G.stars[s.n] || 0)) + '</span>' : '';
-    const tg = GAMES[s.n]; $('cTop').innerHTML = tg && tg !== 'kiosk' ? '<h4>🏆 TOPP 10</h4>' + topTable(tg) : '';
-    if (tg && tg !== 'kiosk') loadTop(() => { if (cardSt === s && $('card').style.display === 'flex') $('cTop').innerHTML = '<h4>🏆 TOPP 10</h4>' + topTable(tg); });
+    const tg = GAMES[s.n]; $('cTop').innerHTML = TOP_NAMES[tg] ? '<h4>🏆 TOPP 10</h4>' + topTable(tg) : '';
+    if (TOP_NAMES[tg]) loadTop(() => { if (cardSt === s && $('card').style.display === 'flex') $('cTop').innerHTML = '<h4>🏆 TOPP 10</h4>' + topTable(tg); });
     $('card').style.display = 'flex';
     if (!s.built && !visited.has(s.n)) { visited.add(s.n); markDirty(); buildLabels(); place(); }
   }
@@ -1008,18 +1190,21 @@
     const pay = G.coins >= 5 ? 5 : 0; G.coins -= pay; G.blaere = 0; urgentT = 0; markDirty(); hud(); sfx('good');
     toast(`AHH, SÅ DEILIG! 🚽<br>${pay ? 'DET KOSTET 5 KR' : 'GRATIS I DAG'}`, 2600); say(pay ? 'Ahh, så deilig! Det kostet fem kroner.' : 'Ahh, så deilig! Det var gratis i dag.');
   }
-  async function startGame() {
-    const s = cardSt, name = GAMES[s.n]; if (!name) return;
+  async function startGame(st, joinId) {
+    const s = st && st.n ? st : cardSt, name = GAMES[s.n]; if (!name) return;
     closeCard(); keys.length = 0; for (const k in keys) keys[k] = false;
     setSong(name);
     const res = await MG.open(name, {
       title: s.game, shirt: SHIRT[P], say, sfx,
-      opts: { station: s.n, data: (G.data[name] = G.data[name] || {}), extra: Math.min(8, Math.floor(BY.houseCount() / 3)) },
+      opts: { station: s.n, data: (G.data[name] = G.data[name] || {}), extra: Math.min(8, Math.floor(BY.houseCount() / 3)),
+        duel: name === 'regn' ? { me: P, joinId: typeof joinId === 'string' ? joinId : null, list: () => Object.keys(others), shirt: p => SHIRT[p] || '#999', cur: () => mpCur,
+          invite: to => mpSend('invite', { to, kind: 'regn' }), set: (id, v, stt) => mpSend('set', { id, v, st: stt }), leave: id => mpSend('leave', { id }) } : null },
       addPark: n => BY.addPark(n),
       getCoins: () => G.coins, addCoins: n => { G.coins = Math.max(0, G.coins + n); markDirty(); hud(); },
       getMath: () => G.math, mathResult, apply: applyEffect
     });
     setSong('park');
+    if (name === 'regn' && mpCur && mpCur.kind === 'regn') mpSend('leave', { id: mpCur.id });
     if (res && !s.built && res.stars > (G.stars[s.n] || 0)) G.stars[s.n] = res.stars;
     if (res && res.visitors) BY.spawn(Math.min(10, res.visitors));
     if (res && name !== 'kiosk') submitTop(name, name === 'billett' ? res.park : res.coins);
@@ -1027,7 +1212,7 @@
   }
   $('play').addEventListener('click', openCard);
   $('cBack').addEventListener('click', closeCard);
-  $('cGo').addEventListener('click', startGame);
+  $('cGo').addEventListener('click', () => startGame());
   $('cSay').addEventListener('click', () => { if (cardSt) say(`${cardSt.place}. Her skal du ${cardSt.say}.` + (GAMES[cardSt.n] ? ' Trykk spill for å starte.' : ' Dette spillet kommer snart. Se etter steder med gul skilt og spillkontroll, der er spillene klare.')); });
   ['play', 'music', 'home', 'nearSay', 'me'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
 
@@ -1144,7 +1329,7 @@
 
   window.MH = { S, get G() { return G; }, get others() { return others; }, buildLabels: () => { buildLabels(); place(); } };
   // --- stort kart ---
-  const ICON = { fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', kiosk: '🏪', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔' };
+  const ICON = { fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', kiosk: '🏪', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮' };
   function openBigMap() {
     const vw = innerWidth - 24, vh = innerHeight - 150, cw = Math.min(vw / 2 - 6, (vh / 3 - 6) * W / H), ch = cw * H / W;
     let h = '';
@@ -1159,7 +1344,7 @@
       for (const b of BY.mapBlocks(k)) m += `<i class="c-bygget" style="position:absolute;left:${b.x / W * 100}%;top:${b.y / H * 100}%;width:${b.w / W * 100}%;height:${b.h / H * 100}%;background:${b.t === 'vei' ? '#d9b77a' : b.t === 'blomst' ? '#e0457b' : b.t === 'tre' ? '#3f8a3a' : '#8b4a32'};border-radius:2px"></i>`;
       if (UTEDO[k]) m += `<div class="bm c-utedo" style="${pos(UTEDO[k][0] + 25, UTEDO[k][1] + 30)}"><b>🚽</b></div>`;
       for (const sp of BY.specials(k)) m += `<div class="bm c-${sp.kind === 'kiosk' ? 'kiosk' : 'utedo'} c-bygget" style="${pos(sp.r[0] + sp.r[2] / 2, sp.r[1] + sp.r[3] / 2)}"><b>${sp.kind === 'kiosk' ? '🏪' : '🚽'}</b></div>`;
-      for (const p in others) if (others[p].map === k) m += `<div class="bm ot c-spillere" style="${pos(others[p].x, others[p].y)}"><b style="background:${SHIRT[p]}">${p}</b></div>`;
+      for (const p in others) if (others[p].map === k && p !== hiddenP()) m += `<div class="bm ot c-spillere" style="${pos(others[p].x, others[p].y)}"><b style="background:${SHIRT[p]}">${p}</b></div>`;
       if (k === S.map) m += `<div class="bm me" style="${pos(S.x, S.y)}"><b style="background:${SHIRT[P]}"></b><span>DU ER HER</span></div>`;
       h += `<div data-k="${k}" class="${k === S.map ? 'on' : ''}" style="width:${cw}px;height:${ch}px;background-image:url(bilder/${k}-mid.jpg)"><div class="lbl">${MINI[k]}</div>${m}</div>`;
     }
@@ -1200,7 +1385,7 @@
   $('bigmap').addEventListener('pointerdown', e => e.stopPropagation());
   $('bigmap').addEventListener('click', e => { if (e.target.id === 'bigmap') closeBigMap(); });
   // --- byggeområde og parkkasse ---
-  window.BY = Bygg.init({ $, D, W, H, S, view, SHIRT, say, sfx, toast, blocked, map: () => S.map, P: () => P, online: () => online === true,
+  window.BY = Bygg.init({ $, D, W, H, S, view, SHIRT, say, sfx, toast, blocked, map: () => S.map, P: () => P, online: () => online === true, goal: e => onGoal(e),
     net: () => netTick(true), changed: () => { if (G && blocked(S.map, S.x, S.y)) [S.x, S.y] = freeSpot(S.map, S.x, S.y); place(); } });
   // --- start: velg spiller ---
   let started = false;

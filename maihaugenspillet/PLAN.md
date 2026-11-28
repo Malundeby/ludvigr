@@ -318,3 +318,23 @@ Ludvig valgte 1, 3, 4, 10, 12, 17 og 18. Alle penger går til lommeboka, og skå
 - På små skjermer er tittel, knapper, statusstripe, skiltet med stedet, SPILL-knappen og hammeren mindre, så kartet synes.
 - På mobil på høykant står tittelen under knappene til høyre, så den ikke dekker kartknappen og musikkknappen.
 - Safari på iPhone og iPad lot siden zoomes med to fingre, så knappene havnet utenfor skjermen. Zoom med to fingre stoppes nå, dobbelttrykk på knapper zoomer ikke, og hvis siden likevel er zoomet, settes den tilbake.
+
+## Avklart og bygget 28. november 2026: spill for flere på hver sin enhet
+
+Valgt: 1 Regnekamp, 2 Gjemsel og 3 Felles parkmål. Send gave venter. Der det ikke kom svar, brukte jeg forslagene mine.
+
+1) Regnekamp i Skolestua (nummer 13)
+- Ved Skolestua ser du hvem som spiller nå, og kan utfordre en av dem. Den andre får en invitasjon med JA og NEI, uansett hvor de er (ikke midt i et annet spill).
+- Begge får ti stykker på sitt eget nivå. For hvert stykke får den som svarer riktig raskest, poenget. Tiden måles på hver enhet, så forsinkelse på nettet ikke betyr noe.
+- 1 kr per poeng, og vinneren får 5 kr ekstra. Den som er ferdig først, venter på den andre (opptil 2 minutter).
+
+2) Gjemsel (knapp på det store kartet)
+- Du velger hvem du vil leke med. Den som inviterer, gjemmer seg, og den andre leter.
+- Den som gjemmer seg, har 45 sekunder til å gå et sted og trykke GJEM MEG, og står så stille. Den som leter, venter mens det telles ned.
+- Den som leter, ser ikke den andre på kartet, men får hint: ISKALDT, KALDT, LUNKENT, VARMT, KOKENDE. Funnet når man er nær nok på samme kart.
+- Den som leter, får mer jo fortere det går (12 kr ned til 3 kr). Den som gjemmer seg, får 2 kr pluss 1 kr per halve minutt, høyst 10 kr. Ikke funnet etter 5 minutter: den som gjemte seg, vinner.
+
+3) Felles parkmål
+- Alt parkkassa tjener (billetter, besøkende, kiosker) teller mot et felles mål: 500, 1000, 2000, 4000 og så videre. Bygging trekker ikke fra.
+- Målet vises med en liten måler. Når det er nådd, kommer fyrverkeri hos alle.
+- Belønning: 500 kr låser opp KARUSELL, 1000 kr låser opp LEKEPLASS, 2000 kr låser opp FONTENE i byggemenyen. De teller som hus og gir flere besøkende.
