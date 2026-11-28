@@ -345,3 +345,4 @@ Valgt: 1 Regnekamp, 2 Gjemsel og 3 Felles parkmål. Send gave venter. Der det ik
 - Stiene leses fra kartene (elementene med sti-fargen #dcbd84) og lagres i stier.js. Kjør python3 verktoy/lag-stier.py når et kart endres.
 - I Nybygda og Ludvigs bygd teller veiene dere har bygget, som sti.
 - Å gå utenfor stien koster 14 ganger mer i veivalget, og snarveier langs en sti må ligge på stien.
+- Gjemsel (lagt til 28. november): når du har gjemt deg, følger kameraet ditt den som leter, også over til andre kart. Din egen gutt står stille der du gjemte deg og vises bare når kameraet er på det kartet. Når leken er slutt, er du tilbake der du gjemte deg.

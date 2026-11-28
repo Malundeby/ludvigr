@@ -466,7 +466,7 @@
   function fresh() { return { v: 1, map: 'kart1', x: 1335, y: 990, coins: 20, stars: {}, visited: [], mat: 80, drikke: 80, blaere: 10, math: 1, mathRun: 0, data: {}, ts: 0 }; }
   let dirty = false, online = null, others = {};
   function markDirty() { dirty = true; if (G) { G.ts = Date.now(); store.set('mh-p-' + P, snapshot()); } }
-  function snapshot() { G.map = S.map; G.x = Math.round(S.x); G.y = Math.round(S.y); G.visited = [...visited]; return G; }
+  function snapshot() { const sp = spectating(); G.map = sp ? sp.map : S.map; G.x = Math.round(sp ? sp.x : S.x); G.y = Math.round(sp ? sp.y : S.y); G.visited = [...visited]; return G; }
   async function loadPlayer(p) {
     let local = store.get('mh-p-' + p, null), remote = null;
     // gammel lagring fra før spillervalg tilhører L
@@ -737,7 +737,8 @@
     if (!force && now - lastNet < gap) return;
     if (force && netBusy) { netAgain = true; return; }
     lastNet = now; netBusy = true; netFrame = true;
-    const body = { p: P, pos: { map: S.map, x: Math.round(S.x), y: Math.round(S.y), ang: +S.ang.toFixed(2) } };
+    const sp = spectating(), pm = sp || S;
+    const body = { p: P, pos: { map: pm.map, x: Math.round(pm.x), y: Math.round(pm.y), ang: +S.ang.toFixed(2) } };
     if (dirty) { body.state = snapshot(); dirty = false; }
     const extra = BY.payload(); Object.assign(body, extra);
     if (mpQ.length) body.mp = mpQ[0]; else if (Object.keys(others).length || mpCur || GJ) body.mpPoll = 1;
@@ -861,6 +862,7 @@
     return Math.hypot(x - cx, y - cy);
   }
   function updateNear(force) {
+    if (spectating()) { $('near').style.display = 'none'; $('play').classList.remove('ready'); nearSt = null; return; }
     let best = null, bd = 60;
     for (const s of D[S.map].stations) { const d = distRect(s.r, S.x, S.y); if (d < bd) { bd = d; best = s; } }
     if (UTEDO[S.map]) { const [ux, uy] = UTEDO[S.map], d = distRect([ux, uy, 50, 60], S.x, S.y); if (d < 50 && d < bd) { bd = d; best = DO_ST; } }
@@ -882,8 +884,10 @@
     else {
       scale = Math.max(0.55, Math.min(1.3, Math.min(vh / 800, vw / 1000)));
       const sw = vw / scale, sh = vh / scale;
-      cx = W <= sw ? (W - sw) / 2 : Math.max(0, Math.min(W - sw, S.x - sw / 2));
-      cy = H <= sh ? (H - sh) / 2 : Math.max(0, Math.min(H - sh, S.y - sh / 2));
+      // i gjemsel følger kameraet til den som gjemmer seg, den som leter
+      const so = spectating() && others[GJ.other], tx = so ? (so.dx != null ? so.dx : so.x) : S.x, ty = so ? (so.dy != null ? so.dy : so.y) : S.y;
+      cx = W <= sw ? (W - sw) / 2 : Math.max(0, Math.min(W - sw, tx - sw / 2));
+      cy = H <= sh ? (H - sh) / 2 : Math.max(0, Math.min(H - sh, ty - sh / 2));
     }
     camX = cx; camY = cy;
     const dpr = window.devicePixelRatio || 1, tx = Math.round(-cx * scale * dpr) / dpr, ty = Math.round(-cy * scale * dpr) / dpr;
@@ -1104,6 +1108,19 @@
     });
   });
   const HIDE_S = 45, SEEK_S = 300;
+  // den som har gjemt seg, ser det den som leter ser (kameraet følger den som leter)
+  function spectating() { return GJ && GJ.role === 'hider' && GJ.phase === 'seek' && GJ.hid ? GJ.hid : null; }
+  function spectateStep() {
+    const h = spectating(), o = h && others[GJ.other];
+    if (h && o && o.map !== S.map && !switching) { S.map = o.map; buildLabels(); drawOthers(true); }
+    boy.style.display = !h || S.map === h.map ? '' : 'none';
+  }
+  function spectateEnd() {
+    const h = GJ && GJ.hid; if (!h || GJ.role !== 'hider') return;
+    boy.style.display = '';
+    if (S.map !== h.map) { S.map = h.map; S.x = h.x; S.y = h.y; buildLabels(); drawOthers(true); }
+    place();
+  }
   function hiddenP() { return GJ && GJ.role === 'seeker' && GJ.phase !== 'end' ? GJ.other : null; }
   function gjLocked() { return !!GJ && ((GJ.role === 'hider' && GJ.phase === 'seek') || (GJ.role === 'seeker' && GJ.phase === 'hide')); }
   function gjGlobal(map, x, y) { const [ox, oy] = offOf(map); return [x + ox, y + oy]; }
@@ -1124,12 +1141,13 @@
     if (!GJ || GJ.role !== 'hider' || GJ.phase !== 'hide') return;
     GJ.phase = 'seek'; GJ.hid = { map: S.map, x: Math.round(S.x), y: Math.round(S.y), ht: sNow() };
     setWalk(null); stopAuto();
-    mpSend('set', { id: GJ.id, v: { hid: GJ.hid } }); sfx('pop'); say(`Du er gjemt! Stå stille. Nå leter ${GJ.other}.`);
+    mpSend('set', { id: GJ.id, v: { hid: GJ.hid } }); sfx('pop'); say(`Du er gjemt! Nå ser du hvor ${GJ.other} leter.`);
   }
   $('gjemBtn').addEventListener('pointerdown', e => e.stopPropagation());
   $('gjemBtn').addEventListener('click', gjHide);
   const HINTS = [[1600, 'ISKALDT 🥶'], [1000, 'KALDT ❄️'], [550, 'LUNKENT 🙂'], [250, 'VARMT 🔥'], [0, 'KOKENDE 🔥🔥']];
   function gjTick() {
+    spectateStep();
     const bar = $('mpBar'), btn = $('gjemBtn');
     if (!GJ || GJ.phase === 'end' || !GJ.d) { if (!GJ || GJ.phase === 'end') { bar.style.display = 'none'; btn.style.display = 'none'; } return; }
     const d = GJ.d, t0 = d.t0 || d.t;
@@ -1151,8 +1169,8 @@
       } else {
         const o = others[GJ.other];
         let near = `${GJ.other} LETER`;
-        if (o) { const [ax, ay] = gjGlobal(S.map, S.x, S.y), [bx, by] = gjGlobal(o.map, o.x, o.y), dd = Math.hypot(ax - bx, ay - by); near = dd > 1000 ? `${GJ.other} ER LANGT UNNA` : dd > 400 ? `${GJ.other} NÆRMER SEG!` : `${GJ.other} ER RETT VED! 😱`; }
-        txt = `🙈 DU ER GJEMT. ${near}  ${mm}`;
+        if (o) { const [ax, ay] = gjGlobal(h.map, h.x, h.y), [bx, by] = gjGlobal(o.map, o.x, o.y), dd = Math.hypot(ax - bx, ay - by); near = dd > 1000 ? `${GJ.other} ER LANGT UNNA` : dd > 400 ? `${GJ.other} NÆRMER SEG!` : `${GJ.other} ER RETT VED! 😱`; }
+        txt = `🙈 DU ER GJEMT. ${near} 👀 ${mm}`;
       }
       if (left <= 0 && !GJ.sentEnd) { GJ.sentEnd = 1; mpSend('set', { id: GJ.id, v: { to: 1 }, st: 'timeout' }); }
     }
@@ -1160,6 +1178,7 @@
   }
   function gjEnd(d) {
     if (!GJ || GJ.phase === 'end') return;
+    spectateEnd();
     GJ.phase = 'end'; drawOthers(true);
     const hider = GJ.role === 'hider' ? P : GJ.other, h = (d.data && d.data[hider] && d.data[hider].hid) || GJ.hid || {};
     const secs = Math.max(0, ((d.tEnd || sNow()) - (h.ht || d.t0 || d.t)) / 1000);
