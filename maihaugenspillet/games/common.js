@@ -1,0 +1,188 @@
+// Felles rammeverk for minispillene i Maihaugenspillet.
+// Hvert spill registreres som MG.games[navn] = { title, init(api), update(dt), draw(g), down(x,y), up(x,y), move(x,y), key(k,down) }
+(() => {
+  const MG = window.MG = { games: {} };
+  const LW = 1200, LH = 800;
+
+  const css = `
+  #mg { position: fixed; inset: 0; z-index: 30; background: #121736; display: none; flex-direction: column; font-family: "Trebuchet MS", system-ui, sans-serif; }
+  #mg .bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); }
+  #mg .bar .t { flex: 1; text-align: center; color: #ffcf2e; font-weight: 900; font-size: 28px; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #mg .pillb { background: rgba(255,255,255,.14); color: #fff; border: none; border-radius: 999px; font: inherit; font-weight: bold; font-size: 20px; padding: 10px 18px; cursor: pointer; }
+  #mg .money { background: #ffcf2e; color: #121736; border-radius: 999px; font-weight: 900; font-size: 22px; padding: 8px 16px; display: flex; align-items: center; gap: 8px; }
+  .mkr { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: #f0b81c; border: 2px solid #a07c1c; color: #6b4e00; font-size: 14px; font-weight: 900; align-items: center; justify-content: center; }
+  #mg .stage { flex: 1; position: relative; overflow: hidden; }
+  #mg canvas { position: absolute; touch-action: none; }
+  #mg .ui { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+  #mg .dlg { pointer-events: auto; background: #fff; border-radius: 28px; padding: 22px 30px; max-width: 640px; width: calc(100% - 30px); text-align: center;
+             box-shadow: 0 10px 0 #e0457b, 0 20px 50px rgba(0,0,0,.4); display: flex; flex-direction: column; align-items: center; gap: 12px; color: #121736; }
+  #mg .dlg h3 { font-size: 30px; line-height: 1.15; font-weight: 900; }
+  #mg .dlg p { font-size: 22px; font-weight: bold; line-height: 1.3; }
+  #mg .row2 { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  #mg .btn { font: inherit; font-weight: 900; font-size: 24px; padding: 12px 30px; border: none; border-radius: 18px; cursor: pointer; background: #7ee081; color: #0d3310; box-shadow: 0 6px 0 #3e9a41; }
+  #mg .btn.alt { background: #8fd3ff; color: #08324d; box-shadow: 0 6px 0 #3b8ec2; }
+  #mg .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #3e9a41; }
+  #mg .sayb { width: 54px; height: 54px; flex: none; border: none; border-radius: 50%; background: #8fd3ff; box-shadow: 0 4px 0 #3b8ec2; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  #mg .pad { display: grid; grid-template-columns: repeat(3, 78px); gap: 8px; }
+  #mg .pad button { font: inherit; font-size: 32px; font-weight: 900; height: 62px; border: none; border-radius: 14px; background: #eef0f7; color: #121736; box-shadow: 0 4px 0 #c4c8d6; cursor: pointer; }
+  #mg .pad button:active { transform: translateY(3px); box-shadow: 0 1px 0 #c4c8d6; }
+  #mg .pad .ok { background: #7ee081; box-shadow: 0 4px 0 #3e9a41; }
+  #mg .disp { font-size: 44px; font-weight: 900; min-width: 180px; padding: 2px 16px; border-radius: 14px; background: #fff6d6; border: 3px solid #ffcf2e; min-height: 60px; }
+  #mg .stars { font-size: 64px; letter-spacing: 6px; color: #ffcf2e; text-shadow: 0 3px 0 #a07c1c; }
+  #mg .stars .off { color: #d7d9e2; text-shadow: none; }
+  #mg .shake { animation: mgshake .35s; }
+  @keyframes mgshake { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+  `;
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  const SAY_SVG = '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#08324d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#08324d"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+  MG.SAY_SVG = SAY_SVG;
+
+  const root = document.createElement('div'); root.id = 'mg';
+  root.innerHTML = `<div class="bar"><button class="pillb" id="mgBack" type="button">← TILBAKE</button><div class="t" id="mgTitle"></div>
+    <div class="money"><span class="mkr">M</span><span id="mgCoins">0</span></div></div>
+    <div class="stage" id="mgStage"><canvas id="mgCv"></canvas><div class="ui" id="mgUi"></div></div>`;
+  document.body.appendChild(root);
+  const $ = id => document.getElementById(id);
+  const cv = $('mgCv'), g = cv.getContext('2d'), ui = $('mgUi'), stage = $('mgStage');
+  ['pointerdown', 'pointermove', 'pointerup'].forEach(ev => root.addEventListener(ev, e => e.stopPropagation()));
+
+  let host = null, game = null, running = false, resolveFn = null, last = 0, sc = 1, ox = 0, oy = 0, dlgOpen = false;
+
+  function fit() {
+    const w = stage.clientWidth, h = stage.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+    sc = Math.min(w / LW, h / LH); ox = (w - LW * sc) / 2; oy = (h - LH * sc) / 2;
+    cv.style.left = ox + 'px'; cv.style.top = oy + 'px'; cv.style.width = LW * sc + 'px'; cv.style.height = LH * sc + 'px';
+    cv.width = Math.round(LW * sc * dpr); cv.height = Math.round(LH * sc * dpr);
+    g.setTransform(cv.width / LW, 0, 0, cv.height / LH, 0, 0);
+  }
+  addEventListener('resize', () => { if (running) fit(); });
+  const lp = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * LW, (e.clientY - r.top) / r.height * LH]; };
+  cv.addEventListener('pointerdown', e => { if (!game || dlgOpen) return; cv.setPointerCapture(e.pointerId); game.down && game.down(...lp(e), e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (game && !dlgOpen && game.move) game.move(...lp(e), e.pointerId); });
+  const up = e => { if (game && game.up) game.up(...lp(e), e.pointerId); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  addEventListener('keydown', e => { if (!running || !game) return; e.stopPropagation(); if (dlgOpen) { if (e.key === 'Enter') { const b = ui.querySelector('.btn'); if (b && !ui.querySelector('.pad')) b.click(); } return; } if (game.key) { game.key(e.key, true); e.preventDefault(); } }, true);
+  addEventListener('keyup', e => { if (!running || !game) return; e.stopPropagation(); if (game.key) game.key(e.key, false); }, true);
+  $('mgBack').addEventListener('click', () => { if (running) close({ stars: 0, coins: 0, quit: true }); });
+
+  function loop(t) {
+    if (!running) return;
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    requestAnimationFrame(loop);
+    try {
+      if (game.update && !(dlgOpen && game.pauseOnDialog !== false)) game.update(dt);
+      g.save(); game.draw(g); g.restore();
+    } catch (e) { g.restore(); console.error(e); }
+  }
+  function close(res) {
+    running = false; root.style.display = 'none'; ui.innerHTML = ''; dlgOpen = false;
+    const r = resolveFn; resolveFn = null; game = null; if (r) r(res);
+  }
+  function refreshCoins() { $('mgCoins').textContent = host.getCoins(); }
+
+  // --- dialoger ---
+  function dialog(html, buttons, opts = {}) {
+    return new Promise(ok => {
+      dlgOpen = true;
+      const d = document.createElement('div'); d.className = 'dlg'; d.innerHTML = html;
+      if (opts.sayText) {
+        const r = d.querySelector('.sayrow') || d;
+        const b = document.createElement('button'); b.className = 'sayb'; b.type = 'button'; b.innerHTML = SAY_SVG;
+        b.onclick = () => host.say(opts.sayText); r.appendChild(b);
+      }
+      const row = document.createElement('div'); row.className = 'row2';
+      (buttons || []).forEach(([label, val, cls]) => {
+        const b = document.createElement('button'); b.className = 'btn ' + (cls || ''); b.type = 'button'; b.textContent = label;
+        b.onclick = () => { ui.innerHTML = ''; dlgOpen = false; ok(val); }; row.appendChild(b);
+      });
+      if (buttons && buttons.length) d.appendChild(row);
+      ui.innerHTML = ''; ui.appendChild(d);
+      if (opts.autoSay !== false && opts.sayText) host.say(opts.sayText);
+    });
+  }
+  // Spør etter et tall. Gir true hvis riktig innen to forsøk.
+  function ask(question, answer, sayText) {
+    return new Promise(ok => {
+      dlgOpen = true; let tries = 0, val = '';
+      const d = document.createElement('div'); d.className = 'dlg';
+      d.innerHTML = `<div class="row2 sayrow"><h3>${question}</h3></div><div class="disp" id="mgDisp"></div><div class="pad">` +
+        [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('') +
+        `<button type="button" data-k="del">⌫</button><button type="button" data-k="0">0</button><button type="button" class="ok" data-k="ok">OK</button></div>`;
+      const b = document.createElement('button'); b.className = 'sayb'; b.type = 'button'; b.innerHTML = SAY_SVG; b.onclick = () => host.say(sayText || question);
+      d.querySelector('.sayrow').appendChild(b);
+      ui.innerHTML = ''; ui.appendChild(d); host.say(sayText || question);
+      const disp = d.querySelector('#mgDisp');
+      const press = k => {
+        if (k === 'del') val = val.slice(0, -1);
+        else if (k === 'ok') {
+          if (!val) return;
+          if (+val === answer) { host.sfx('good'); host.say('Riktig!'); ui.innerHTML = ''; dlgOpen = false; removeEventListener('keydown', kh, true); ok(true); return; }
+          tries++; host.sfx('bad'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake');
+          if (tries >= 2) {
+            removeEventListener('keydown', kh, true);
+            disp.textContent = answer; disp.style.background = '#ffe0e0';
+            host.say(`Nesten! Svaret er ${answer}.`);
+            setTimeout(() => { ui.innerHTML = ''; dlgOpen = false; ok(false); }, 2200); return;
+          }
+          host.say('Prøv en gang til!'); val = '';
+        } else if (val.length < 4) val += k;
+        disp.textContent = val;
+      };
+      d.querySelectorAll('.pad button').forEach(btn => btn.addEventListener('click', () => press(btn.dataset.k)));
+      const kh = e => { if (/^[0-9]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('del'); else if (e.key === 'Enter') press('ok'); };
+      addEventListener('keydown', kh, true);
+    });
+  }
+  function starsHtml(n) { let s = ''; for (let i = 0; i < 3; i++) s += i < n ? '★' : '<span class="off">★</span>'; return `<div class="stars">${s}</div>`; }
+  async function finish(r) {
+    const stars = r.stars || 0, coins = r.coins || 0;
+    host.sfx(stars > 0 ? 'win' : 'bad');
+    if (coins) { host.addCoins(coins); refreshCoins(); }
+    const txt = r.text || '';
+    await dialog(`<h3>${stars > 0 ? 'BRA JOBBA!' : 'GODT FORSØK!'}</h3>${starsHtml(stars)}<p>${txt}</p>` +
+      (coins ? `<div class="money" style="font-size:30px"><span class="mkr">M</span>+${coins} KR</div>` : ''),
+      [['FERDIG', 1]], { sayText: (r.sayText || txt.replace(/<[^>]+>/g, ' ')) });
+    close({ stars, coins });
+  }
+
+  // --- tegnehjelp ---
+  const D = MG.draw = {
+    rr(x, y, w, h, r, fill, stroke, lw) { g.beginPath(); g.roundRect(x, y, w, h, r); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.lineWidth = lw || 3; g.strokeStyle = stroke; g.stroke(); } },
+    circ(x, y, r, fill, stroke, lw) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.lineWidth = lw || 3; g.strokeStyle = stroke; g.stroke(); } },
+    text(s, x, y, size, color, align, weight) { g.font = `${weight || 900} ${size}px "Trebuchet MS", system-ui, sans-serif`; g.textAlign = align || 'center'; g.textBaseline = 'middle'; g.fillStyle = color || '#121736'; g.fillText(s, x, y); },
+    label(s, x, y, size, bg, fg) {
+      g.font = `900 ${size}px "Trebuchet MS", system-ui, sans-serif`; const w = g.measureText(s).width + size;
+      D.rr(x - w / 2, y - size * 0.75, w, size * 1.5, size * 0.75, bg || 'rgba(18,23,54,.85)'); D.text(s, x, y + 1, size, fg || '#fff');
+    },
+    // Gutten sett ovenfra (samme stil som på kartet), retning a i radianer (0 = opp)
+    boy(x, y, a, s, shirt, phase) {
+      g.save(); g.translate(x, y); g.rotate(a || 0); g.scale(s || 1, s || 1);
+      const sw = Math.sin(phase || 0) * 7;
+      g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(2, 5, 24, 21, 0, 0, 7); g.fill();
+      g.fillStyle = '#4a2e1d'; g.beginPath(); g.ellipse(-8, -sw, 6, 9, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(8, sw, 6, 9, 0, 0, 7); g.fill();
+      D.circ(-20, 2 + sw * .6, 6, '#f2c29b', '#121736', 2); D.circ(20, 2 - sw * .6, 6, '#f2c29b', '#121736', 2);
+      g.beginPath(); g.ellipse(0, 3, 21, 13, 0, 0, 7); g.fillStyle = shirt || '#2f6fd6'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#121736'; g.stroke();
+      D.circ(0, -1, 14, '#7a4a1e', '#121736', 3);
+      g.restore();
+    }
+  };
+  MG.LW = LW; MG.LH = LH;
+
+  // --- åpne et spill ---
+  MG.open = function (name, h) {
+    host = h; game = Object.create(MG.games[name]);
+    $('mgTitle').textContent = (h.title || game.title || '').toUpperCase();
+    root.style.display = 'flex'; ui.innerHTML = ''; dlgOpen = false; fit(); refreshCoins();
+    const api = {
+      g, LW, LH, D, dialog, ask, finish,
+      panel: el => { dlgOpen = true; ui.innerHTML = ''; ui.appendChild(el); }, clearPanel: () => { ui.innerHTML = ''; dlgOpen = false; }, say: h.say, sfx: h.sfx, refreshCoins,
+      coins: () => h.getCoins(), addCoins: n => { h.addCoins(n); refreshCoins(); },
+      math: () => h.getMath(), mathResult: ok => h.mathResult(ok), apply: eff => h.apply(eff),
+      shirt: h.shirt, opts: h.opts || {}, close
+    };
+    game.api = api; MG.cur = game;
+    running = true; last = performance.now();
+    return new Promise(ok => { resolveFn = ok; game.init(api); requestAnimationFrame(loop); });
+  };
+  MG.isOpen = () => running;
+})();

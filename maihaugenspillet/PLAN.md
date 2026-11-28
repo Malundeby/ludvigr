@@ -1,6 +1,6 @@
 # Maihaugenspillet: plan for de fem første spillene
 
-Status: planlagt, ikke bygget. Ikke start byggingen før eieren sier at det er klart.
+Status: bygget 28. november 2026 (første versjon av alle punktene).
 Sist oppdatert: 28. november 2026.
 
 ## Felles regler

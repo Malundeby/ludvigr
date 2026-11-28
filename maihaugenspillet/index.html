@@ -81,6 +81,32 @@
   #start h1 { font-size: clamp(38px, 7vw, 68px); color: #ffcf2e; text-shadow: 0 4px 0 #e0457b; }
   #start p { color: #fff; font-size: 24px; font-weight: bold; }
   #start .inner { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
+
+  #who { left: max(14px, env(safe-area-inset-left)); top: 76px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+  #me { display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 6px; font-size: 20px; border: none; cursor: pointer; font-family: inherit; }
+  #me b { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; color: #fff; border: 3px solid #fff; }
+  #wallet { background: #ffcf2e; color: #121736; border-radius: 999px; font-weight: 900; font-size: 24px; padding: 6px 16px 6px 8px; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 #a07c1c; }
+  .mkr { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: #f0b81c; border: 2px solid #a07c1c; color: #6b4e00; font-size: 16px; font-weight: 900; align-items: center; justify-content: center; }
+  #meters { background: rgba(18,23,54,.88); border-radius: 16px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .meter { display: flex; align-items: center; gap: 8px; color: #fff; font-weight: bold; font-size: 15px; }
+  .meter i { font-style: normal; font-size: 20px; width: 24px; text-align: center; }
+  .meter div { width: 110px; height: 14px; border-radius: 7px; background: rgba(255,255,255,.2); overflow: hidden; }
+  .meter span { display: block; height: 100%; border-radius: 7px; background: #7ee081; transition: width .4s; }
+  #urgent { left: 50%; top: 175px; transform: translateX(-50%); display: none; background: #e0457b; color: #fff; font-weight: 900; font-size: 28px; padding: 10px 26px; border-radius: 999px; box-shadow: 0 6px 0 #9a2a50; animation: pulse 1s infinite; white-space: nowrap; }
+  #toast { left: 50%; top: 45%; transform: translate(-50%, -50%); display: none; background: #fff; color: #121736; font-weight: 900; font-size: 34px; padding: 16px 34px; border-radius: 24px; box-shadow: 0 8px 0 #e0457b, 0 20px 40px rgba(0,0,0,.3); text-align: center; pointer-events: none; z-index: 12; }
+  .ud { position: absolute; width: 50px; height: 60px; }
+  .ot { position: absolute; left: 0; top: 0; width: 64px; height: 64px; margin: -32px 0 0 -32px; transition: none; }
+  .ot svg { position: absolute; inset: 0; }
+  .ot em { position: absolute; left: 50%; top: -18px; transform: translateX(-50%); font-style: normal; font-weight: 900; font-size: 18px; color: #fff; padding: 0 8px; border-radius: 8px; border: 2px solid #fff; }
+  #mini u { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; color: #fff; font-size: 9px; font-weight: 900; text-decoration: none; display: flex; align-items: center; justify-content: center; border: 1.5px solid #fff; z-index: 1; }
+  #mini b { position: absolute; font-size: 11px; margin: -7px 0 0 -6px; }
+  .players { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+  .players button { width: 120px; height: 140px; border: none; border-radius: 26px; cursor: pointer; font-family: inherit; color: #fff; font-weight: 900; font-size: 64px;
+                    display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 8px 0 rgba(0,0,0,.35); }
+  .players button small { font-size: 18px; margin-top: 4px; }
+  .players button:active { transform: translateY(5px); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  .box .stars { font-size: 46px; color: #ffcf2e; text-shadow: 0 3px 0 #a07c1c; letter-spacing: 4px; }
+  .st i { font-style: normal; color: #ffcf2e; font-size: 16px; text-shadow: 0 1px 0 #a07c1c; margin-left: 4px; }
 </style>
 </head>
 <body>
@@ -88,6 +114,7 @@
   <div id="world">
     <img id="map" alt="" src="kart1.svg">
     <div id="labels"></div>
+    <div id="others"></div>
     <div id="boy">
       <div class="shadow"></div>
       <svg viewBox="0 0 64 64" aria-hidden="true">
@@ -108,6 +135,17 @@
 </div>
 
 <a id="home" class="hud pill" href="/">← Hjem</a>
+<div id="who" class="hud">
+  <button id="me" class="pill" type="button" aria-label="Bytt spiller"><b id="meL">L</b>BYTT</button>
+  <div id="wallet"><span class="mkr">M</span><span id="coins">0</span> KR</div>
+  <div id="meters">
+    <div class="meter"><i>🍞</i><div><span id="mMat"></span></div></div>
+    <div class="meter"><i>💧</i><div><span id="mDrikke"></span></div></div>
+    <div class="meter"><i>🚽</i><div><span id="mBlaere"></span></div></div>
+  </div>
+</div>
+<div id="urgent" class="hud"></div>
+<div id="toast" class="hud"></div>
 <div id="title" class="hud">BYEN</div>
 <div id="topright" class="hud">
   <div id="mini" class="pill" aria-label="Minikart"></div>
@@ -127,10 +165,12 @@
     <div class="num" id="cNum">1</div>
     <h2 id="cPlace"></h2>
     <div class="g" id="cGame"></div>
-    <div class="soon">KOMMER SNART!</div>
+    <div class="stars" id="cStars"></div>
+    <div class="soon" id="cSoon">KOMMER SNART!</div>
     <div class="row">
       <button class="say" id="cSay" type="button" aria-label="Les opp"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#08324d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#08324d"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
-      <button class="big" id="cBack" type="button">TILBAKE</button>
+      <button class="big" id="cGo" type="button">SPILL!</button>
+      <button class="big" id="cBack" type="button" style="background:#8fd3ff;color:#08324d;box-shadow:0 6px 0 #3b8ec2">TILBAKE</button>
     </div>
   </div>
 </div>
@@ -138,12 +178,18 @@
 <div id="start" class="modal">
   <div class="inner">
     <h1>MAIHAUGENSPILLET</h1>
-    <p>GÅ RUNDT OG FINN SPILLENE!</p>
-    <button class="big" id="startBtn" type="button">START</button>
+    <p id="startMsg">HVEM SKAL SPILLE?</p>
+    <div class="players" id="players"></div>
   </div>
 </div>
 
 <script src="data.js"></script>
+<script src="games/common.js"></script>
+<script src="games/fiske.js"></script>
+<script src="games/ved.js"></script>
+<script src="games/labyrint.js"></script>
+<script src="games/kjerre.js"></script>
+<script src="games/kiosk.js"></script>
 <script>
 (() => {
   const D = window.MAIHAUGEN;
@@ -162,10 +208,41 @@
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   };
-  let visited = new Set(store.get('mh-visited', []));
-  const saved = store.get('mh-pos', null);
+  const PLAYERS = ['L', 'K', 'Ø', 'M', 'V'];
+  const SHIRT = { L: '#2f6fd6', K: '#e0453a', 'Ø': '#3e9a41', M: '#8e4fd6', V: '#ff8a1e' };
+  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 2: 'kiosk', 15: 'kiosk', 7: 'kiosk' };
+  const RENAME = { 2: 'Kiosk', 15: 'Kiosk', 7: 'Kiosk', 14: 'Eplejakten', 19: 'Hest og kjerre' };
+  const SAYNAME = { 2: 'handle i kiosken', 15: 'handle i kiosken', 7: 'handle i kiosken', 14: 'plukke epler og passe deg for biene', 19: 'kjøre hest og kjerre' };
+  for (const k in D) for (const st of D[k].stations) if (RENAME[st.n]) { st.game = RENAME[st.n]; st.say = SAYNAME[st.n]; }
+  // utedo på hvert kart (egen kollisjon og eget "sted")
+  const UTEDO = { kart1: [1140, 730], kart2: [206, 686], kart3: [960, 272], kart4: [229, 386] };
+  for (const k in UTEDO) { const [x, y] = UTEDO[k]; D[k].col.rects.push([x, y, 50, 60]); }
+  const DO_ST = { n: 'do', place: 'Utedo', game: 'Gå på do', say: 'gå på do' };
+
+  let P = null;           // valgt spiller
+  let visited = new Set();
   const S = { map: 'kart1', x: 1335, y: 990, ang: 0, phase: 0 };
-  if (saved && D[saved.map]) Object.assign(S, { map: saved.map, x: saved.x, y: saved.y });
+  // tilstand som lagres for hver spiller
+  let G = null;
+  function fresh() { return { v: 1, map: 'kart1', x: 1335, y: 990, coins: 20, stars: {}, visited: [], mat: 80, drikke: 80, blaere: 10, math: 1, mathRun: 0, data: {}, ts: 0 }; }
+  let dirty = false, online = null, others = {};
+  function markDirty() { dirty = true; if (G) { G.ts = Date.now(); store.set('mh-p-' + P, snapshot()); } }
+  function snapshot() { G.map = S.map; G.x = Math.round(S.x); G.y = Math.round(S.y); G.visited = [...visited]; return G; }
+  async function loadPlayer(p) {
+    let local = store.get('mh-p-' + p, null), remote = null;
+    // gammel lagring fra før spillervalg tilhører L
+    if (!local && p === 'L' && store.get('mh-visited', null)) {
+      local = fresh(); local.visited = store.get('mh-visited', []); const pos = store.get('mh-pos', null); if (pos) Object.assign(local, pos);
+    }
+    try {
+      const r = await fetch('/api/mh?p=' + encodeURIComponent(p), { cache: 'no-store' });
+      if (r.ok) { remote = (await r.json()).state; online = true; } else online = false;
+    } catch (e) { online = false; }
+    let st = remote && (!local || (remote.ts || 0) >= (local.ts || 0)) ? remote : local;
+    G = Object.assign(fresh(), st || {});
+    visited = new Set(G.visited || []);
+    if (D[G.map]) Object.assign(S, { map: G.map, x: G.x, y: G.y });
+  }
 
   // --- kollisjon ---
   function inPoly(p, x, y) {
@@ -198,12 +275,17 @@
   }
 
   // --- tegne etiketter ---
+  const UD_SVG = '<svg viewBox="0 0 50 60" width="50" height="60"><rect x="5" y="8" width="46" height="56" rx="3" fill="#000" opacity=".2"/><rect x="0" y="0" width="50" height="34" fill="#6d5136" stroke="#3e2c1c" stroke-width="3"/><line x1="0" y1="17" x2="50" y2="17" stroke="#3e2c1c" stroke-width="3"/><rect x="2" y="32" width="46" height="27" fill="#b5523b" stroke="#6b2f22" stroke-width="2.5"/><rect x="16" y="35" width="18" height="24" fill="#8a3e2c" stroke="#5a2418" stroke-width="2"/><path d="M25 41 c-3-3-7 0-4 3 l4 4 l4-4 c3-3-1-6-4-3z" fill="#ffcf2e"/></svg>';
+  const starStr = n => { const k = (G && G.stars[n]) || 0; return k ? '★'.repeat(k) + '☆'.repeat(3 - k) : ''; };
+  function totalStars() { let t = 0; for (const k in G.stars) t += G.stars[k]; return t; }
   function buildLabels() {
     const m = D[S.map]; let h = '';
     for (const a of m.areas) h += `<div class="ar" style="left:${a[0]}px;top:${a[1]}px">${a[2]}</div>`;
     for (const n of m.names) h += `<div class="nm" style="left:${n[0]}px;top:${n[1]}px">${n[2].toUpperCase()}</div>`;
     for (const s of m.signs) h += `<div class="sg" style="left:${s[0]}px;top:${s[1]}px">${s[2].toUpperCase()}</div>`;
-    for (const s of m.stations) h += `<div class="st${visited.has(s.n) ? ' done' : ''}" style="left:${s.lx}px;top:${s.ly}px"><b>${visited.has(s.n) ? '✓' : s.n}</b>${s.place.toUpperCase()}</div>`;
+    for (const s of m.stations) h += `<div class="st${visited.has(s.n) ? ' done' : ''}" style="left:${s.lx}px;top:${s.ly}px"><b>${visited.has(s.n) ? '✓' : s.n}</b>${s.place.toUpperCase()}${starStr(s.n) ? `<i>${starStr(s.n)}</i>` : ''}</div>`;
+    const [ux, uy] = UTEDO[S.map];
+    h += `<div class="ud" style="left:${ux}px;top:${uy}px">${UD_SVG}</div><div class="nm" style="left:${ux - 6}px;top:${uy + 62}px">UTEDO</div>`;
     $('labels').innerHTML = h;
     $('title').textContent = m.title.toUpperCase();
     mapImg.src = pre[S.map].src;
@@ -211,18 +293,110 @@
     for (const k of ['kart1', 'kart2', 'kart3', 'kart4']) {
       let st = '';
       for (const s of D[k].stations) st += `<s class="${visited.has(s.n) ? 'done' : ''}" style="left:${(s.r[0] + s.r[2] / 2) / W * 100}%;top:${(s.r[1] + s.r[3] / 2) / H * 100}%"></s>`;
+      st += `<b style="left:${(UTEDO[k][0] + 25) / W * 100}%;top:${(UTEDO[k][1] + 30) / H * 100}%">🚽</b>`;
       mini += `<div class="${k === S.map ? 'on' : ''}" id="mini-${k}" style="background-image:url(${k}.svg)">${st}<span>${MINI[k]}</span></div>`;
     }
     $('mini').innerHTML = mini;
     $('mini-' + S.map).insertAdjacentHTML('beforeend', '<i id="dot"></i>');
-    $('count').textContent = `BESØKT ${visited.size} / 20`;
+    $('count').textContent = `BESØKT ${visited.size} / 20  ⭐ ${G ? totalStars() : 0}`;
+    drawOthers(true); hud();
   }
+
+  // --- lommebok og målere ---
+  function hud() {
+    if (!G) return;
+    $('coins').textContent = G.coins;
+    const bar = (id, v, bad) => { const e = $(id); e.style.width = Math.max(3, v) + '%'; e.style.background = bad ? '#ff5a5a' : v < 25 ? '#ffb03d' : '#7ee081'; };
+    bar('mMat', G.mat, G.mat <= 0); bar('mDrikke', G.drikke, G.drikke <= 0);
+    const b = $('mBlaere'); b.style.width = Math.max(3, G.blaere) + '%'; b.style.background = G.blaere >= 100 ? '#ff5a5a' : G.blaere > 70 ? '#ffb03d' : '#8fd3ff';
+  }
+  let toastT = null;
+  function toast(t, ms) { const e = $('toast'); e.innerHTML = t; e.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => e.style.display = 'none', ms || 2200); }
+  let urgentT = 0;
+  function needs(dt, moving) {
+    if (!G) return;
+    G.mat = Math.max(0, G.mat - dt * 100 / 900 * (moving ? 1 : 0.4));
+    G.drikke = Math.max(0, G.drikke - dt * 100 / 720 * (moving ? 1 : 0.4));
+    if (G.blaere >= 100) {
+      if (urgentT <= 0) { urgentT = 60; say('Jeg må tisse! Finn utedoet!'); }
+      urgentT -= dt;
+      $('urgent').style.display = 'block'; $('urgent').textContent = `MÅ TISSE! FINN UTEDOET 🚽 ${Math.ceil(urgentT)}`;
+      if (urgentT <= 0) { G.blaere = 0; urgentT = 0; $('urgent').style.display = 'none'; toast('OI! FOR SEINT...<br>GUTTEN TISSET I BUSKENE 🌳', 3000); say('Oi, for seint! Gutten måtte tisse i buskene.'); markDirty(); }
+    } else { $('urgent').style.display = 'none'; urgentT = 0; }
+    hudT += dt; if (hudT > 1) { hudT = 0; hud(); }
+  }
+  let hudT = 0;
+  function applyEffect(eff) {
+    if (eff.mat) G.mat = Math.min(100, G.mat + eff.mat);
+    if (eff.drikke) G.drikke = Math.min(100, G.drikke + eff.drikke);
+    if (eff.blaere) G.blaere = Math.min(100, G.blaere + eff.blaere);
+    markDirty(); hud();
+  }
+  function mathResult(ok) {
+    G.mathRun = ok ? Math.max(0, G.mathRun) + 1 : Math.min(0, G.mathRun) - 1;
+    if (G.mathRun >= 3) { G.math = Math.min(5, G.math + 1); G.mathRun = 0; }
+    if (G.mathRun <= -2) { G.math = Math.max(1, G.math - 1); G.mathRun = 0; }
+    markDirty();
+  }
+
+  // --- andre spillere ---
+  const BOY_SVG = document.querySelector('#boy svg').outerHTML.replace(/ id="[^"]+"/g, '');
+  const oEls = {};
+  function drawOthers(rebuild) {
+    const box = $('others');
+    for (const p in oEls) if (!others[p] || others[p].map !== S.map) { oEls[p].remove(); delete oEls[p]; }
+    for (const p in others) {
+      const o = others[p]; if (o.map !== S.map) continue;
+      if (!oEls[p]) {
+        const e = document.createElement('div'); e.className = 'ot';
+        e.innerHTML = BOY_SVG.replace('#2f6fd6', SHIRT[p] || '#999') + `<em style="background:${SHIRT[p]}">${p}</em>`;
+        box.appendChild(e); oEls[p] = e; o.dx = o.x; o.dy = o.y;
+      }
+    }
+    // prikker på minikartet
+    document.querySelectorAll('#mini u').forEach(e => e.remove());
+    for (const p in others) { const o = others[p], t = $('mini-' + o.map); if (t) t.insertAdjacentHTML('beforeend', `<u style="background:${SHIRT[p]};left:${o.x / W * 100}%;top:${o.y / H * 100}%">${p}</u>`); }
+  }
+  function moveOthers(dt) {
+    for (const p in oEls) {
+      const o = others[p]; if (!o) continue;
+      const k = Math.min(1, dt * 6); o.dx += (o.x - o.dx) * k; o.dy += (o.y - o.dy) * k;
+      const svg = oEls[p].firstChild; oEls[p].style.transform = `translate(${o.dx}px,${o.dy}px)`; svg.style.transform = `rotate(${o.ang}rad)`;
+    }
+  }
+  let netBusy = false, lastNet = 0;
+  async function netTick(force) {
+    if (!P || netBusy || online === false) return;
+    const now = performance.now(), gap = Object.keys(others).length ? 1200 : 3000;
+    if (!force && now - lastNet < gap) return;
+    lastNet = now; netBusy = true;
+    const body = { p: P, pos: { map: S.map, x: Math.round(S.x), y: Math.round(S.y), ang: +S.ang.toFixed(2) } };
+    if (dirty) { body.state = snapshot(); dirty = false; }
+    try {
+      const r = await fetch('/api/mh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (r.ok) {
+        const j = await r.json(), n = {};
+        for (const o of j.others) { n[o.p] = Object.assign(others[o.p] || {}, o); }
+        const changed = Object.keys(n).join() !== Object.keys(others).join() || Object.keys(n).some(p => !others[p] || others[p].map !== n[p].map);
+        others = n; drawOthers(); if (changed) drawOthers(true);
+      } else if (body.state) dirty = true;
+    } catch (e) { if (body.state) dirty = true; }
+    netBusy = false;
+  }
+  function flush() {
+    if (!P || !G) return;
+    store.set('mh-p-' + P, snapshot());
+    if (online) try { navigator.sendBeacon('/api/mh', new Blob([JSON.stringify({ p: P, state: snapshot() })], { type: 'application/json' })); } catch (e) {}
+  }
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  addEventListener('pagehide', flush);
 
   // --- styring ---
   const keys = {};
   addEventListener('keydown', e => {
+    if (MG.isOpen() || !started) return;
     keys[e.key.toLowerCase()] = true;
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if ($('card').style.display === 'flex') closeCard(); else openCard(); }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if ($('card').style.display === 'flex') { if (cardSt && GAMES[cardSt.n]) startGame(); else closeCard(); } else openCard(); }
     startAudioOnce();
   });
   addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
@@ -293,6 +467,7 @@
   function updateNear(force) {
     let best = null, bd = 60;
     for (const s of D[S.map].stations) { const d = distRect(s.r, S.x, S.y); if (d < bd) { bd = d; best = s; } }
+    { const [ux, uy] = UTEDO[S.map], d = distRect([ux, uy, 50, 60], S.x, S.y); if (d < 50 && d < bd) { bd = d; best = DO_ST; } }
     if (best === nearSt && !force) return;
     nearSt = best;
     $('near').style.display = best ? 'flex' : 'none';
@@ -318,10 +493,11 @@
   const footL = $('footL'), footR = $('footR'), armL = $('armL'), armR = $('armR');
   function frame(t) {
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
-    const [ix, iy] = $('card').style.display === 'flex' || started === false ? [0, 0] : input();
+    const paused = $('card').style.display === 'flex' || started === false || MG.isOpen();
+    const [ix, iy] = paused ? [0, 0] : input();
     const mag = Math.hypot(ix, iy);
     if (mag > 0 && !switching) {
-      const step = SPEED * dt;
+      const step = SPEED * dt * (G && (G.mat <= 0 || G.drikke <= 0) ? 0.65 : 1);
       let nx = S.x + ix * step, ny = S.y + iy * step;
       // kanten: bytt kart eller stopp
       if (nx < R && goTo([-1, 0], nx - R, ny)) {} else if (nx > W - R && goTo([1, 0], nx + R, ny)) {}
@@ -343,8 +519,10 @@
     const sw = Math.sin(S.phase) * 7 * Math.min(1, mag * 2 + 0.001);
     footL.setAttribute('cy', 32 - sw); footR.setAttribute('cy', 32 + sw);
     armL.setAttribute('cy', 34 + sw * 0.6); armR.setAttribute('cy', 34 - sw * 0.6);
+    if (!paused) needs(dt, mag > 0);
+    moveOthers(dt); netTick();
     place(); updateNear(false);
-    saveT += dt; if (saveT > 2) { saveT = 0; store.set('mh-pos', { map: S.map, x: Math.round(S.x), y: Math.round(S.y) }); }
+    saveT += dt; if (saveT > 2 && G) { saveT = 0; store.set('mh-p-' + P, snapshot()); }
     requestAnimationFrame(frame);
   }
 
@@ -365,18 +543,42 @@
   $('nearSay').addEventListener('click', () => { if (nearSt) say(`${nearSt.place}. Her kan du ${nearSt.say}.`); });
 
   // --- kort når man trykker SPILL ---
+  let cardSt = null;
   function openCard() {
     if (!nearSt) { say('Gå bort til et sted med et tall først.'); return; }
     const s = nearSt;
+    if (s === DO_ST) return useToilet();
+    cardSt = s;
     $('cNum').textContent = s.n; $('cPlace').textContent = s.place.toUpperCase(); $('cGame').textContent = s.game.toUpperCase();
+    const has = !!GAMES[s.n];
+    $('cSoon').style.display = has ? 'none' : ''; $('cGo').style.display = has ? '' : 'none';
+    $('cStars').innerHTML = has && GAMES[s.n] !== 'kiosk' ? '★'.repeat(G.stars[s.n] || 0) + '<span style="color:#d7d9e2;text-shadow:none">' + '★'.repeat(3 - (G.stars[s.n] || 0)) + '</span>' : '';
     $('card').style.display = 'flex';
-    if (!visited.has(s.n)) { visited.add(s.n); store.set('mh-visited', [...visited]); buildLabels(); place(); }
+    if (!visited.has(s.n)) { visited.add(s.n); markDirty(); buildLabels(); place(); }
   }
   function closeCard() { $('card').style.display = 'none'; }
+  function useToilet() {
+    if (G.blaere < 25) { toast('DU TRENGER IKKE<br>Å TISSE NÅ 🙂'); say('Du trenger ikke å tisse nå.'); return; }
+    const pay = G.coins >= 5 ? 5 : 0; G.coins -= pay; G.blaere = 0; urgentT = 0; markDirty(); hud(); sfx('good');
+    toast(`AHH, SÅ DEILIG! 🚽<br>${pay ? 'DET KOSTET 5 KR' : 'GRATIS I DAG'}`, 2600); say(pay ? 'Ahh, så deilig! Det kostet fem kroner.' : 'Ahh, så deilig! Det var gratis i dag.');
+  }
+  async function startGame() {
+    const s = cardSt, name = GAMES[s.n]; if (!name) return;
+    closeCard(); keys.length = 0; for (const k in keys) keys[k] = false;
+    const res = await MG.open(name, {
+      title: s.game, shirt: SHIRT[P], say, sfx,
+      opts: { station: s.n, data: (G.data[name] = G.data[name] || {}) },
+      getCoins: () => G.coins, addCoins: n => { G.coins = Math.max(0, G.coins + n); markDirty(); hud(); },
+      getMath: () => G.math, mathResult, apply: applyEffect
+    });
+    if (res && res.stars > (G.stars[s.n] || 0)) G.stars[s.n] = res.stars;
+    markDirty(); buildLabels(); place(); netTick(true);
+  }
   $('play').addEventListener('click', openCard);
   $('cBack').addEventListener('click', closeCard);
-  $('cSay').addEventListener('click', () => { if (nearSt) say(`${nearSt.place}. Her skal du ${nearSt.say}. Dette spillet kommer snart.`); });
-  ['play', 'music', 'home', 'nearSay'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
+  $('cGo').addEventListener('click', startGame);
+  $('cSay').addEventListener('click', () => { if (cardSt) say(`${cardSt.place}. Her skal du ${cardSt.say}.` + (GAMES[cardSt.n] ? ' Trykk spill for å starte.' : ' Dette spillet kommer snart.')); });
+  ['play', 'music', 'home', 'nearSay', 'me'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
 
   // --- rolig bakgrunnsmusikk laget i nettleseren ---
   let ac = null, master = null, out = null, nextBar = 0, bar = 0, timer = null;
@@ -429,14 +631,41 @@
   $('music').addEventListener('click', () => { audioStarted = true; setMusic(!musicOn); });
   $('music').classList.toggle('off', !musicOn);
 
-  // --- start ---
+  // --- lydeffekter ---
+  function sfx(kind) {
+    initAudio(); if (!ac) return; ac.resume();
+    const t = ac.currentTime, o = n => { const os = ac.createOscillator(), g = ac.createGain(); os.connect(g); g.connect(ac.destination); return [os, g]; };
+    const tone = (f, f2, d, type, v, at) => { const [os, g] = o(); os.type = type; os.frequency.setValueAtTime(f, t + (at || 0)); if (f2) os.frequency.exponentialRampToValueAtTime(f2, t + (at || 0) + d);
+      g.gain.setValueAtTime(0.0001, t + (at || 0)); g.gain.linearRampToValueAtTime(v, t + (at || 0) + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + (at || 0) + d); os.start(t + (at || 0)); os.stop(t + (at || 0) + d + 0.05); };
+    if (kind === 'coin') { tone(988, 0, 0.12, 'square', 0.05); tone(1319, 0, 0.3, 'square', 0.05, 0.08); }
+    else if (kind === 'good') { tone(660, 0, 0.15, 'triangle', 0.15); tone(880, 0, 0.25, 'triangle', 0.15, 0.1); }
+    else if (kind === 'bad') { tone(300, 180, 0.35, 'sawtooth', 0.06); }
+    else if (kind === 'win') { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0, 0.3, 'triangle', 0.14, i * 0.11)); }
+    else if (kind === 'pop') tone(500, 900, 0.08, 'sine', 0.15);
+    else if (kind === 'tick') tone(1200, 0, 0.04, 'square', 0.04);
+    else if (kind === 'splash') tone(900, 120, 0.3, 'sawtooth', 0.04);
+    else if (kind === 'chop') tone(160, 60, 0.18, 'square', 0.12);
+  }
+
+  window.MH = { S, get G() { return G; }, get others() { return others; }, buildLabels: () => { buildLabels(); place(); } };
+  // --- start: velg spiller ---
   let started = false;
-  $('startBtn').addEventListener('click', () => {
+  $('players').innerHTML = PLAYERS.map(p => `<button type="button" data-p="${p}" style="background:${SHIRT[p]}">${p}<small id="pc-${p}"></small></button>`).join('');
+  for (const p of PLAYERS) { const l = store.get('mh-p-' + p, null); if (l) $('pc-' + p).textContent = `${l.coins} KR`; }
+  document.querySelectorAll('#players button').forEach(b => b.addEventListener('click', async () => {
+    const p = b.dataset.p; startAudioOnce();
+    $('startMsg').textContent = 'HENTER...';
+    await loadPlayer(p); P = p;
+    document.querySelector('#boy ellipse[rx="21"]').setAttribute('fill', SHIRT[p]);
+    $('meL').textContent = p; $('meL').style.background = SHIRT[p];
+    [S.x, S.y] = freeSpot(S.map, S.x, S.y);
     $('start').style.display = 'none'; started = true;
-    startAudioOnce(); say('Velkommen til Maihaugen!');
-  });
+    buildLabels(); place(); updateNear(true); netTick(true);
+    say(`Hei ${p}! Velkommen til Maihaugen!`);
+  }));
+  $('me').addEventListener('click', () => { flush(); location.reload(); });
   [S.x, S.y] = freeSpot(S.map, S.x, S.y);
-  buildLabels(); place(); updateNear(true);
+  place();
   requestAnimationFrame(frame);
 })();
 </script>
