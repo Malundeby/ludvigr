@@ -102,10 +102,10 @@ Egen labyrint (ikke kopi av Flåklypa-spillet), i samme ånd som Pac-Man.
 ## Rekkefølge når vi bygger
 
 1. Spillervalg (L, K, Ø, M, V) og lagring i Upstash Redis.
-2. Lommebok, sult og blære, utedo på hvert kart.
-3. Kiosk med matteoppgaver.
-4. Fiske.
-5. Hogg ved.
-6. Labyrint.
-7. Hest og kjerre.
-8. Se hverandre på kartet (kan flyttes fram, den bygger på punkt 1).
+2. Se hverandre på kartet.
+3. Lommebok, sult og blære, utedo på hvert kart.
+4. Kiosk med matteoppgaver.
+5. Fiske.
+6. Hogg ved.
+7. Labyrint.
+8. Hest og kjerre.
