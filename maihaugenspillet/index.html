@@ -326,6 +326,7 @@
 <script src="games/ender.js"></script>
 <script src="games/ro.js"></script>
 <script src="games/honer.js"></script>
+<script src="musikk.js"></script>
 <script src="bygg.js"></script>
 <script>
 (() => {
@@ -879,6 +880,10 @@
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'nb-NO'; if (voice) u.voice = voice; u.rate = 0.92; u.pitch = 1.05;
+    // musikken spiller lavere mens noe leses opp
+    const id = ++duckId, undo = () => { if (id === duckId) duckMusic(false); };
+    u.onstart = () => { if (id === duckId) duckMusic(true); }; u.onend = undo; u.onerror = undo;
+    duckMusic(true); setTimeout(undo, 1500 + text.length * 90);
     speechSynthesis.speak(u);
   }
   $('nearSay').addEventListener('click', () => { if (nearSt) say(`${nearSt.place}. Her kan du ${nearSt.say}.`); });
@@ -956,6 +961,7 @@
   async function startGame() {
     const s = cardSt, name = GAMES[s.n]; if (!name) return;
     closeCard(); keys.length = 0; for (const k in keys) keys[k] = false;
+    setSong(name);
     const res = await MG.open(name, {
       title: s.game, shirt: SHIRT[P], say, sfx,
       opts: { station: s.n, data: (G.data[name] = G.data[name] || {}), extra: Math.min(8, Math.floor(BY.houseCount() / 3)) },
@@ -963,6 +969,7 @@
       getCoins: () => G.coins, addCoins: n => { G.coins = Math.max(0, G.coins + n); markDirty(); hud(); },
       getMath: () => G.math, mathResult, apply: applyEffect
     });
+    setSong('park');
     if (res && !s.built && res.stars > (G.stars[s.n] || 0)) G.stars[s.n] = res.stars;
     if (res && res.visitors) BY.spawn(Math.min(10, res.visitors));
     if (res && name !== 'kiosk') submitTop(name, name === 'billett' ? res.park : res.coins);
@@ -975,7 +982,7 @@
   ['play', 'music', 'home', 'nearSay', 'me'].forEach(id => $(id).addEventListener('pointerdown', e => e.stopPropagation()));
 
   // --- rolig bakgrunnsmusikk laget i nettleseren ---
-  let ac = null, master = null, out = null, nextBar = 0, bar = 0, timer = null;
+  let ac = null, master = null, out = null, nextBar = 0, bar = 0, timer = null, duck = null, gbus = null, song = 'park', sg = null, noiseBuf = null;
   let musicOn = store.get('mh-music', true);
   const CHORDS = [[261.63, 329.63, 392.0], [220.0, 261.63, 329.63], [174.61, 220.0, 261.63], [196.0, 246.94, 293.66]];
   const SCALE = [[523.25, 659.25, 783.99, 880], [440, 523.25, 659.25, 783.99], [523.25, 698.46, 880, 587.33], [587.33, 783.99, 493.88, 659.25]];
@@ -984,8 +991,42 @@
     o.type = type; o.frequency.value = f;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + att);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.1);
+    o.connect(g); g.connect(sg); o.start(t); o.stop(t + dur + 0.1);
   }
+  // trommer og smålyder til spillmusikken
+  function env(node, t, vol, dur) { const g = ac.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); node.connect(g); g.connect(sg); return g; }
+  function noise(t, dur, vol, type, f) {
+    const src = ac.createBufferSource(); src.buffer = noiseBuf;
+    const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; src.connect(fl);
+    env(fl, t, vol, dur); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+  }
+  const SND = {
+    note,
+    hat: (t, v) => noise(t, 0.05, v || 0.03, 'highpass', 7000),
+    snare: (t, v) => { noise(t, 0.18, v || 0.06, 'bandpass', 1800); SND.knock(t, 190, (v || 0.06) * 0.8); },
+    kick: (t, v) => { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.15); env(o, t, v || 0.3, 0.2); o.start(t); o.stop(t + 0.25); },
+    knock: (t, f, v) => { const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = f; env(o, t, v || 0.05, 0.07); o.start(t); o.stop(t + 0.1); },
+    drip: t => { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(1800, t + 0.08); env(o, t, 0.04, 0.12); o.start(t); o.stop(t + 0.15); },
+    bird: t => { for (let k = 0; k < 3; k++) { const o = ac.createOscillator(), s = t + k * 0.09; o.type = 'sine'; o.frequency.setValueAtTime(2600, s); o.frequency.exponentialRampToValueAtTime(3600, s + 0.06); env(o, s, 0.025, 0.07); o.start(s); o.stop(s + 0.1); } }
+  };
+  // Bytt musikk: parkmusikken på kartet, egen melodi i hvert spill (litt lavere)
+  function setSong(name) {
+    if (!ac) { song = name; return; }
+    if (name === song && sg) return;
+    song = name;
+    const now = ac.currentTime, old = sg;
+    if (old) { old.gain.cancelScheduledValues(now); old.gain.setTargetAtTime(0, now, 0.15); setTimeout(() => { try { old.disconnect(); } catch (e) {} }, 2500); }
+    sg = ac.createGain(); sg.gain.setValueAtTime(0, now); sg.gain.setTargetAtTime(name === 'park' ? 1 : 0.7, now + 0.1, 0.3);
+    sg.connect(name === 'park' ? out : gbus);
+    bar = 0; nextBar = now + 0.25;
+  }
+  function songBar(t) {
+    const fn = song !== 'park' && window.MUSIC && MUSIC[song];
+    if (fn) { try { return fn(SND, t, bar++); } catch (e) { console.error(e); } }
+    return scheduleBar(t);
+  }
+  let duckId = 0;
+  function duckMusic(on) { if (!duck) return; duck.gain.cancelScheduledValues(ac.currentTime); duck.gain.setTargetAtTime(on ? 0.35 : 1, ac.currentTime, on ? 0.08 : 0.4); }
   function scheduleBar(t) {
     const i = bar % 4, BAR = 3.6;
     for (const f of CHORDS[i]) note(f, t, BAR + 1.2, 'triangle', 0.035, 0.9);
@@ -1001,11 +1042,21 @@
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     ac = new AC();
     master = ac.createGain(); master.gain.value = 0; master.connect(ac.destination);
+    duck = ac.createGain(); duck.connect(master);
     const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
     const dl = ac.createDelay(); dl.delayTime.value = 0.45; const fb = ac.createGain(); fb.gain.value = 0.32;
-    out = ac.createGain(); out.connect(lp); lp.connect(master); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(master);
-    nextBar = ac.currentTime + 0.2;
-    timer = setInterval(() => { if (!ac) return; while (nextBar < ac.currentTime + 1.5) nextBar += scheduleBar(nextBar); }, 300);
+    out = ac.createGain(); out.connect(lp); lp.connect(duck); lp.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(duck);
+    // spillmusikken: lysere og uten ekko, så rytmen blir tydelig
+    const lp2 = ac.createBiquadFilter(); lp2.type = 'lowpass'; lp2.frequency.value = 6000;
+    gbus = ac.createGain(); gbus.connect(lp2); lp2.connect(duck);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const nd = noiseBuf.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    const want = song; song = null; setSong(want);
+    timer = setInterval(() => {
+      if (!ac) return;
+      // når musikken er av, lages det ingen toner (sparer kraft på eldre iPad)
+      if (!musicOn) { nextBar = ac.currentTime + 0.2; return; }
+      while (nextBar < ac.currentTime + 1.5) nextBar += songBar(nextBar);
+    }, 300);
   }
   function setMusic(on) {
     musicOn = on; store.set('mh-music', on);
