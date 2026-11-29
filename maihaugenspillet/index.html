@@ -1281,6 +1281,7 @@
     });
     setSong('park');
     if (name === 'regn' && mpCur && mpCur.kind === 'regn') mpSend('leave', { id: mpCur.id });
+    if (res && res.again) setTimeout(() => startGame(s), 60);
     if (res && !s.built && res.stars > (G.stars[s.n] || 0)) G.stars[s.n] = res.stars;
     if (res && res.visitors) BY.spawn(Math.min(10, res.visitors));
     if (res && name !== 'kiosk') submitTop(name, name === 'billett' ? res.park : res.coins);

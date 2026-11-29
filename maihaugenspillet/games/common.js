@@ -112,7 +112,16 @@
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   addEventListener('keydown', e => { if (!running || !game) return; e.stopPropagation(); if (dlgOpen) { if (e.key === 'Enter') { const b = ui.querySelector('.btn'); if (b && !ui.querySelector('.pad')) b.click(); } return; } if (game.key) { game.key(e.key, true); e.preventDefault(); } }, true);
   addEventListener('keyup', e => { if (!running || !game) return; e.stopPropagation(); if (game.key) game.key(e.key, false); }, true);
-  $('mgBack').addEventListener('click', () => { if (running) close({ stars: 0, coins: 0, quit: true }); });
+  // TILBAKE midt i et spill må trykkes to ganger, så man ikke mister spillet ved et uhell
+  let backArm = 0;
+  $('mgBack').addEventListener('click', () => {
+    if (!running) return;
+    const b = $('mgBack');
+    if (performance.now() - backArm < 2500) { b.textContent = '← TILBAKE'; close({ stars: 0, coins: 0, quit: true }); return; }
+    backArm = performance.now(); b.textContent = 'TRYKK IGJEN FOR Å AVSLUTTE';
+    if (host && host.say) host.say('Trykk en gang til for å avslutte spillet.');
+    setTimeout(() => { if (performance.now() - backArm >= 2400) b.textContent = '← TILBAKE'; }, 2600);
+  });
 
   function loop(t) {
     if (!running) return;
@@ -149,6 +158,7 @@
 
   // --- dialoger ---
   function dialog(html, buttons, opts = {}) {
+    if (MG.test) return Promise.resolve(MG.test.dialog(html, buttons));
     return new Promise(ok => {
       dlgOpen = true;
       const d = document.createElement('div'); d.className = 'dlg'; d.innerHTML = html;
@@ -170,6 +180,7 @@
   // Spør etter et tall. Gir true hvis riktig innen to forsøk. firstTry() sier om det var riktig med en gang.
   let lastFirst = false;
   function ask(question, answer, sayText, visual) {
+    if (MG.test) { lastFirst = true; return Promise.resolve(MG.test.ask(question, answer)); }
     return new Promise(ok0 => {
       dlgOpen = true; let tries = 0, val = ''; lastFirst = false;
       const ok = v => { pendingAsk = null; removeEventListener('keydown', kh, true); ok0(v); }; pendingAsk = v => ok(v);
@@ -211,8 +222,9 @@
     const txt = r.text || '';
     await dialog(`<h3>${stars > 0 ? 'BRA JOBBA!' : 'GODT FORSØK!'}</h3>${starsHtml(stars)}<p>${txt}</p>` +
       (coins ? `<div class="money" style="font-size:30px"><span class="mkr">M</span>+${coins} KR</div>` : '') + (r.park ? `<div class="money" style="font-size:30px;background:#8fd3ff">🏛️ +${r.park} KR TIL PARKKASSA</div>` : ''),
-      [['FERDIG', 1]], { sayText: (r.sayText || txt.replace(/<[^>]+>/g, ' ')) });
-    close(Object.assign({}, r, { stars, coins }));
+      [['SPILL IGJEN 🔁', 2], ['FERDIG', 1]], { sayText: (r.sayText || txt.replace(/<[^>]+>/g, ' ')) }).then(v => {
+      close(Object.assign({}, r, { stars, coins, again: v === 2 }));
+    });
   }
 
   // --- tegnehjelp ---

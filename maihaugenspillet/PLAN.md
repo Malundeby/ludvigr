@@ -349,3 +349,11 @@ Valgt: 1 Regnekamp, 2 Gjemsel og 3 Felles parkmål. Send gave venter. Der det ik
 - Gjemsel for flere (lagt til 28. november): den som starter, velger alle som skal være med (én eller flere) og hvem som skal lete (også seg selv). De andre gjemmer seg. Leken starter når den som leter og minst én som gjemmer seg, har sagt ja. Sier den som leter nei, avlyses leken.
 - Den som leter, ser «FUNNET 1 AV 3» og hint til den nærmeste som ikke er funnet. Hver som blir funnet, får beskjed og pengene sine med en gang og kan gå fritt igjen. Leken er over når alle er funnet eller tiden er ute.
 - Den som leter, får 12 kr ned til 3 kr for hver som blir funnet, og 2 kr ekstra hvis tiden går ut.
+
+## Bygget 29. november 2026: gjennomgang og testing av alle spill
+
+- Alle 13 spillene er kjørt automatisk på flere nivåer (en robot som trykker og svarer). Ingen feil i noen av dem.
+- Fiske: når det ikke er fisk i nærheten av duppen, sveiver han inn av seg selv etter 3,5 sekunder (og etter 15 sekunder hvis fisken aldri kommer fram). Før kunne man bli stående og vente for alltid. Det koster ikke et kast.
+- Alle spill: knappen SPILL IGJEN 🔁 på sluttskjermen starter samme spill på nytt med en gang.
+- Alle spill: TILBAKE midt i et spill må trykkes to ganger (første trykk viser «TRYKK IGJEN FOR Å AVSLUTTE»), så man ikke mister spillet ved et uhell.
+- games/common.js har en liten testkrok (MG.test) som bare brukes av testene. I vanlig spill er den tom.

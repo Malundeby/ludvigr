@@ -82,6 +82,8 @@
         }
       } else if (this.state === 'wait') {
         this.waitT += dt; const b = this.bob;
+        // ingen fisk i nærheten, eller fisken kommer aldri fram: sveiv inn av seg selv, så man ikke blir stående og vente
+        if (!this.biter && ((!this.coming && this.waitT > 3.5) || this.waitT > 15)) { if (this.coming) { this.coming.mode = 'swim'; this.coming = null; } this.press(); return; }
         if (this.coming && !this.biter) {
           const f = this.coming;
           if (Math.hypot(f.x - b.x, f.y - b.y - 14) < 10) { this.biter = f; this.phase = 'gap'; this.pt = rnd(0.5, 1.1); this.nibbles = Math.floor(rnd(1, 4)); }
