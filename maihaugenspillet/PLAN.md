@@ -366,3 +366,17 @@ Valgt: 1 Regnekamp, 2 Gjemsel og 3 Felles parkmål. Send gave venter. Der det ik
 - Man kan miste fem epler til sammen. Fem eple-ikoner viser hvor mange som er igjen.
 - Gulleple gir ekstra (5 kr). Råttent eple skal man ikke ta: tar man det, teller det som et mistet eple. Råtne epler som faller i bakken, teller ikke.
 - Ingen regnestykker. 1 kr per to epler, og eplene teller på topplista.
+
+## Bygget 29. november 2026: Pinnsvinet og eplene (9) og Bilrace med Lynraketten (5)
+
+Pinnsvinet og eplene (Øygardssetra):
+- Bygget som avklart over. Eplene rister litt i treet før de faller, så man rekker å se dem. Inntil 1 eple om gangen de første 8, så 2, så 3 og til slutt 4. Fallfarten øker med hvert eple.
+- Topplista viser antall epler (ikke kroner).
+
+Bilrace med Lynraketten (OL-museet). Ingen regnestykker. Bilen er en egen superbil, ikke Il Tempo Gigante fra Flåklypa (den kan vi ikke bruke). Navnet kan byttes når Ludvig har funnet på et.
+- Banen ses ovenfra og har svinger. Tre runder. Styr ved å dra fingeren dit bilen skal kjøre (piltaster virker også). Utenfor banen går det saktere.
+- Før start: trykk tre ganger for å sveive i gang motoren. Ved start og ved hver ny runde stiler bilen seg på bakhjulene, og to hjelpere må hoppe på panseret (trykk to ganger). Da smeller den ned og får ekstra fart en liten stund.
+- Alene: tre datamaskinbiler. Med andre: velg hvem du vil kjøre mot og trykk INVITER. Når noen har sagt ja, trykker den som inviterte START LØPET. Hver kjører på sin egen enhet og ser de andre bilene.
+- Stiler en annen spillers bil seg, står det HJELP! over den. Trykker du der, hopper en hjelper på panseret hennes.
+- 1. plass 15 kr, 2. plass 10 kr, 3. plass 7 kr, ellers 5 kr. Er alle andre i mål, avsluttes løpet 30 sekunder senere.
+- Serveren: bilrace bruker flerspillkanalen (kind bil), med players, joined og out som i gjemsel. Den som inviterte, setter st til play.

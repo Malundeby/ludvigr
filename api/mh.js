@@ -13,7 +13,7 @@ const envFind = re => { for (const k of Object.keys(process.env)) if (re.test(k)
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || envFind(/REST_API_URL$|REDIS_REST_URL$/);
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || envFind(/REST_API_TOKEN$|REDIS_REST_TOKEN$/);
 const START_CASH = 100;
-const TOP_GAMES = ['fiske', 'ved', 'labyrint', 'kjerre', 'billett', 'post', 'stol', 'leker', 'hytte', 'ender', 'ro', 'honer'];
+const TOP_GAMES = ['fiske', 'ved', 'labyrint', 'kjerre', 'billett', 'post', 'stol', 'leker', 'hytte', 'ender', 'ro', 'honer', 'pinnsvin'];
 // Legg inn et resultat og behold de 10 beste. Lik skår: den eldste står først.
 const TOP_LUA = `--mhtop1
 local list = {}
@@ -83,7 +83,7 @@ return { redis.call('HGETALL', KEYS[1]), redis.call('GET', KEYS[3]), redis.call(
 // Flerspill (Regnekamp og Gjemsel). En kamp: mh:mp:<id>. Invitasjon til en spiller: mh:mpinv:<p>. Kampen en spiller er med i: mh:mpcur:<p>.
 // ARGV: player, op, argsJson, now. Gir tilbake { invitasjonen min, kampen min } som JSON-tekst (eller tom tekst).
 // Gjemsel kan ha mange: players (alle, også den som inviterer), seeker (den som leter), joined (har sagt ja), out (sa nei eller gikk).
-const MP_LUA = `--mhmp2
+const MP_LUA = `--mhmp3
 local p, op, now = ARGV[1], ARGV[2], tonumber(ARGV[4])
 local a = {}
 if ARGV[3] ~= '' then a = cjson.decode(ARGV[3]) end
@@ -106,8 +106,8 @@ local function gjCheck(d)
 end
 if op == 'invite' then
   local d = { id = p .. '-' .. now, kind = a.kind, from = p, st = 'inv', t = now, data = { x = 0 } }
-  if a.kind == 'gjem' then
-    d.players = a.players; d.seeker = a.seeker; d.joined = { x = 0 }; d.joined[p] = 1; d.out = { x = 0 }
+  if a.kind == 'gjem' or a.kind == 'bil' then
+    d.players = a.players; d.seeker = a.seeker or ''; d.joined = { x = 0 }; d.joined[p] = 1; d.out = { x = 0 }
     for _, q in ipairs(a.players) do if q ~= p then redis.call('SET', 'mh:mpinv:' .. q, d.id, 'EX', 70) end end
   else
     d.to = a.to
@@ -117,10 +117,11 @@ if op == 'invite' then
   redis.call('SET', 'mh:mpcur:' .. p, d.id, 'EX', 900)
 elseif op == 'accept' or op == 'decline' then
   local d = get(a.id)
-  if d and d.kind == 'gjem' then
+  if d and d.players then
     if member(d, p) and (d.st == 'inv' or d.st == 'play') then
       if op == 'accept' then d.joined[p] = 1; redis.call('SET', 'mh:mpcur:' .. p, d.id, 'EX', 900) else d.out[p] = 1 end
-      gjCheck(d); put(d)
+      if d.kind == 'gjem' then gjCheck(d) end
+      put(d)
     end
   elseif d and d.to == p and d.st == 'inv' then
     if op == 'accept' then d.st = 'play'; d.t0 = now; redis.call('SET', 'mh:mpcur:' .. p, d.id, 'EX', 900) else d.st = 'no' end
@@ -131,7 +132,9 @@ elseif op == 'set' then
   local d = get(a.id)
   if d and member(d, p) then
     d.data[p] = a.v
-    if a.st and (d.st == 'play' or d.st == 'inv') then d.st = a.st; d.tEnd = now end
+    -- bilrace: den som inviterte starter løpet (st = play) når de som skal være med har sagt ja
+    if a.st == 'play' and d.st == 'inv' and p == d.from then d.st = 'play'; d.t0 = now
+    elseif a.st and a.st ~= 'play' and (d.st == 'play' or d.st == 'inv') then d.st = a.st; d.tEnd = now end
     put(d)
   end
 elseif op == 'leave' then
@@ -139,6 +142,7 @@ elseif op == 'leave' then
   if d and member(d, p) and (d.st == 'play' or d.st == 'inv') then
     -- i gjemsel slutter leken bare hvis den som leter går (eller den som inviterte før start)
     if d.kind == 'gjem' and p ~= d.seeker and not (d.st == 'inv' and p == d.from) then d.out[p] = 1; gjCheck(d)
+    elseif d.kind == 'bil' and not (d.st == 'inv' and p == d.from) then d.out[p] = 1
     else d.st = 'quit'; d.quit = p end
     put(d)
   end
@@ -151,12 +155,16 @@ if inv then ri = redis.call('GET', 'mh:mp:' .. inv) end
 local rc = false
 if cur then rc = redis.call('GET', 'mh:mp:' .. cur) end
 return { ri or '', rc or '' }`;
-const MP_OPS = ['invite', 'accept', 'decline', 'set', 'leave'], MP_KINDS = ['regn', 'gjem'];
+const MP_OPS = ['invite', 'accept', 'decline', 'set', 'leave'], MP_KINDS = ['regn', 'gjem', 'bil'];
 function mpArgs(m, me) {
   const op = String(m.op || '');
   if (!MP_OPS.includes(op)) return null;
   if (op === 'invite') {
     const kind = String(m.kind || '');
+    if (kind === 'bil') {
+      const players = [...new Set((Array.isArray(m.players) ? m.players : []).map(String).filter(q => PLAYERS.includes(q)).concat([me]))];
+      return players.length >= 2 ? [op, { kind, players }] : null;
+    }
     if (kind === 'gjem') {
       const players = [...new Set((Array.isArray(m.players) ? m.players : []).map(String).filter(q => PLAYERS.includes(q)).concat([me]))];
       const seeker = String(m.seeker || '');
@@ -169,7 +177,7 @@ function mpArgs(m, me) {
     const v = JSON.stringify(m.v === undefined ? null : m.v);
     if (v.length > 2000) return null;
     a.v = m.v === undefined ? null : m.v;
-    if (['done', 'found', 'timeout'].includes(m.st)) a.st = m.st;
+    if (['done', 'found', 'timeout', 'play'].includes(m.st)) a.st = m.st;
   }
   return [op, a];
 }

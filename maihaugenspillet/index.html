@@ -403,6 +403,8 @@
 <script src="games/ro.js"></script>
 <script src="games/honer.js"></script>
 <script src="games/regn.js"></script>
+<script src="games/pinnsvin.js"></script>
+<script src="games/bil.js"></script>
 <script src="musikk.js"></script>
 <script src="stier.js"></script>
 <script src="bygg.js"></script>
@@ -449,7 +451,7 @@
   }
   const PLAYERS = ['L', 'K', 'Ø', 'M', 'V'];
   const SHIRT = { L: '#2f6fd6', K: '#e0453a', 'Ø': '#3e9a41', M: '#8e4fd6', V: '#ff8a1e' };
-  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 2: 'kiosk', 15: 'kiosk', 7: 'kiosk', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 13: 'regn' };
+  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 2: 'kiosk', 15: 'kiosk', 7: 'kiosk', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 13: 'regn', 9: 'pinnsvin', 5: 'bil' };
   const RENAME = { 2: 'Kiosk', 15: 'Kiosk', 7: 'Kiosk', 14: 'Eplejakten', 19: 'Hest og kjerre' };
   const SAYNAME = { 2: 'handle i kiosken', 15: 'handle i kiosken', 7: 'handle i kiosken', 14: 'plukke epler og passe deg for biene', 19: 'kjøre hest og kjerre' };
   for (const k in D) for (const st of D[k].stations) if (RENAME[st.n]) { st.game = RENAME[st.n]; st.say = SAYNAME[st.n]; }
@@ -985,14 +987,15 @@
   $('nearSay').addEventListener('click', () => { if (nearSt) say(`${nearSt.place}. Her kan du ${nearSt.say}.`); });
 
   // --- toppliste: topp 10 per lek, skår er kronene man tjente i runden ---
-  const TOP_NAMES = { fiske: 'FISKE', ved: 'HOGG VED', labyrint: 'EPLEJAKTEN', kjerre: 'HEST OG KJERRE', billett: 'BILLETTLUKA', post: 'SORTER BREVENE', stol: 'LAG EN STOL', leker: 'FINN LEKENE', hytte: 'BYGG EN HYTTE', ender: 'MAT ENDENE', ro: 'RO OM KAPP', honer: 'FANG HØNENE' };
+  const TOP_NAMES = { fiske: 'FISKE', ved: 'HOGG VED', labyrint: 'EPLEJAKTEN', kjerre: 'HEST OG KJERRE', billett: 'BILLETTLUKA', post: 'SORTER BREVENE', stol: 'LAG EN STOL', leker: 'FINN LEKENE', hytte: 'BYGG EN HYTTE', ender: 'MAT ENDENE', ro: 'RO OM KAPP', honer: 'FANG HØNENE', pinnsvin: 'PINNSVINET OG EPLENE' };
+  const TOP_UNIT = { pinnsvin: 'EPLER' };
   let TOP = store.get('mh-top', {}), topAt = 0;
   const MONTHS = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
   const topDate = t => { const d = new Date(t); return d.getDate() + '. ' + MONTHS[d.getMonth()]; };
   function topTable(g) {
     const l = TOP[g] || [];
     if (!l.length) return '<table class="top"><tr><td class="empty">INGEN RESULTATER ENNÅ. BLI DEN FØRSTE!</td></tr></table>';
-    return '<table class="top">' + l.map((e, i) => `<tr class="${e.p === P ? 'me' : ''}"><td class="n">${i + 1}.</td><td><b style="background:${SHIRT[e.p] || '#999'}">${e.p}</b></td><td class="s">${e.s} KR</td><td class="d">${topDate(e.t)}</td></tr>`).join('') + '</table>';
+    return '<table class="top">' + l.map((e, i) => `<tr class="${e.p === P ? 'me' : ''}"><td class="n">${i + 1}.</td><td><b style="background:${SHIRT[e.p] || '#999'}">${e.p}</b></td><td class="s">${e.s} ${TOP_UNIT[g] || 'KR'}</td><td class="d">${topDate(e.t)}</td></tr>`).join('') + '</table>';
   }
   async function loadTop(cb) {
     if (online === true && performance.now() - topAt > 5000) {
@@ -1062,7 +1065,12 @@
   // En kamp ligger på serveren (mh:mp:<id>). Endringer sendes med neste nett-runde, og svaret gir kampen tilbake.
   let mpCur = null, mpInv = null, mpQ = [], mpShown = {}, mpEnded = {}, mpClock = 0, GJ = null;
   const sNow = () => Date.now() + mpClock;
-  function mpSend(op, a) { mpQ.push(Object.assign({ op }, a || {})); netTick(true); }
+  function mpSend(op, a) {
+    const m = Object.assign({ op }, a || {}), last = mpQ[mpQ.length - 1];
+    // en ny posisjon erstatter en som ikke er sendt ennå (bilrace sender ofte)
+    if (op === 'set' && !m.st && last && last.op === 'set' && !last.st && last.id === m.id && mpQ.length > 1) mpQ[mpQ.length - 1] = m; else mpQ.push(m);
+    netTick(true);
+  }
   function mpGot(mp) {
     mpInv = mp.inv; mpCur = mp.cur; if (mp.now) mpClock = mp.now - Date.now();
     const d = mpInv;
@@ -1077,20 +1085,22 @@
   $('mpModal').addEventListener('pointerdown', e => e.stopPropagation());
   function showInvite(d) {
     mpShown[d.id] = 1;
-    const others2 = d.kind === 'gjem' ? d.players.filter(q => q !== P && q !== d.from) : [];
+    const others2 = d.players ? d.players.filter(q => q !== P && q !== d.from) : [];
     const role = d.kind === 'gjem' ? (d.seeker === P ? 'DU LETER!' : `${d.seeker} LETER, DU GJEMMER DEG.`) : '';
-    const txt = d.kind === 'regn' ? `${d.from} VIL HA REGNEKAMP MED DEG! 🧮` : `${d.from} VIL LEKE GJEMSEL! 🙈<br><small>${others2.length ? `MED ${others2.join(', ')}. ` : ''}${role}</small>`;
+    const txt = d.kind === 'bil' ? `${d.from} VIL KJØRE BILRACE MED DEG! 🏎️${others2.length ? `<br><small>MED ${others2.join(', ')}</small>` : ''}` : d.kind === 'regn' ? `${d.from} VIL HA REGNEKAMP MED DEG! 🧮` : `${d.from} VIL LEKE GJEMSEL! 🙈<br><small>${others2.length ? `MED ${others2.join(', ')}. ` : ''}${role}</small>`;
     mpModal(`<h2>${txt}</h2><div class="row"><button class="big" id="mpYes" type="button">JA!</button><button class="big" id="mpNo" type="button" style="background:#8fd3ff;color:#08324d;box-shadow:0 6px 0 #3b8ec2">NEI</button></div>`);
-    say(d.kind === 'regn' ? `${d.from} vil ha regnekamp med deg!` : `${d.from} vil leke gjemsel! ` + (d.seeker === P ? 'Du skal lete.' : `${d.seeker} leter, og du gjemmer deg.`));
+    say(d.kind === 'bil' ? `${d.from} vil kjøre bilrace med deg!` : d.kind === 'regn' ? `${d.from} vil ha regnekamp med deg!` : `${d.from} vil leke gjemsel! ` + (d.seeker === P ? 'Du skal lete.' : `${d.seeker} leter, og du gjemmer deg.`));
     sfx('good');
     const t = setTimeout(() => { if ($('mpYes')) mpModal(''); }, 60000);
     $('mpYes').onclick = () => {
       clearTimeout(t); mpModal(''); mpSend('accept', { id: d.id });
       if (d.kind === 'regn') { closeBigMap(); startGame(REGN_ST, d.id); }
+      else if (d.kind === 'bil') { closeBigMap(); startGame(stationN(5), d.id); }
       else { GJ = { id: d.id, role: d.seeker === P ? 'seeker' : 'hider', seeker: d.seeker, phase: 'wait', hint: '' }; closeBigMap(); }
     };
     $('mpNo').onclick = () => { clearTimeout(t); mpModal(''); mpSend('decline', { id: d.id }); };
   }
+  function stationN(n) { for (const k in D) for (const st of D[k].stations) if (st.n === n) return st; return { n }; }
   const REGN_ST = (() => { for (const k in D) for (const st of D[k].stations) if (st.n === 13) return st; return { n: 13, place: 'Skolestua', game: 'Regnekamp', say: 'regne' }; })();
   // --- gjemsel: én leter, én eller flere gjemmer seg ---
   function pickGroup(cb) {
@@ -1273,18 +1283,20 @@
     const res = await MG.open(name, {
       title: s.game, shirt: SHIRT[P], say, sfx,
       opts: { station: s.n, data: (G.data[name] = G.data[name] || {}), extra: Math.min(8, Math.floor(BY.houseCount() / 3)),
-        duel: name === 'regn' ? { me: P, joinId: typeof joinId === 'string' ? joinId : null, list: () => Object.keys(others), shirt: p => SHIRT[p] || '#999', cur: () => mpCur,
+        duel: name === 'bil' ? { me: P, joinId: typeof joinId === 'string' ? joinId : null, list: () => Object.keys(others), shirt: p => SHIRT[p] || '#999', cur: () => mpCur, now: sNow,
+          invite: pl => mpSend('invite', { kind: 'bil', players: [P].concat(pl) }), set: (id, v) => mpSend('set', { id, v }), start: id => mpSend('set', { id, v: {}, st: 'play' }), leave: id => mpSend('leave', { id }) }
+        : name === 'regn' ? { me: P, joinId: typeof joinId === 'string' ? joinId : null, list: () => Object.keys(others), shirt: p => SHIRT[p] || '#999', cur: () => mpCur,
           invite: to => mpSend('invite', { to, kind: 'regn' }), set: (id, v, stt) => mpSend('set', { id, v, st: stt }), leave: id => mpSend('leave', { id }) } : null },
       addPark: n => BY.addPark(n),
       getCoins: () => G.coins, addCoins: n => { G.coins = Math.max(0, G.coins + n); markDirty(); hud(); },
       getMath: () => G.math, mathResult, apply: applyEffect
     });
     setSong('park');
-    if (name === 'regn' && mpCur && mpCur.kind === 'regn') mpSend('leave', { id: mpCur.id });
+    if ((name === 'regn' || name === 'bil') && mpCur && mpCur.kind === name) mpSend('leave', { id: mpCur.id });
     if (res && res.again) setTimeout(() => startGame(s), 60);
     if (res && !s.built && res.stars > (G.stars[s.n] || 0)) G.stars[s.n] = res.stars;
     if (res && res.visitors) BY.spawn(Math.min(10, res.visitors));
-    if (res && name !== 'kiosk') submitTop(name, name === 'billett' ? res.park : res.coins);
+    if (res && name !== 'kiosk') submitTop(name, res.score != null ? res.score : name === 'billett' ? res.park : res.coins);
     markDirty(); buildLabels(); place(); netTick(true);
   }
   $('play').addEventListener('click', openCard);
@@ -1406,7 +1418,7 @@
 
   window.MH = { S, get G() { return G; }, get others() { return others; }, buildLabels: () => { buildLabels(); place(); } };
   // --- stort kart ---
-  const ICON = { fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', kiosk: '🏪', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮' };
+  const ICON = { fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', kiosk: '🏪', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮', pinnsvin: '🦔', bil: '🏎️' };
   function openBigMap() {
     const vw = innerWidth - 24, vh = innerHeight - 150, cw = Math.min(vw / 2 - 6, (vh / 3 - 6) * W / H), ch = cw * H / W;
     let h = '';
