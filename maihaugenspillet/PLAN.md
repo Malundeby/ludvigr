@@ -357,3 +357,12 @@ Valgt: 1 Regnekamp, 2 Gjemsel og 3 Felles parkmål. Send gave venter. Der det ik
 - Alle spill: knappen SPILL IGJEN 🔁 på sluttskjermen starter samme spill på nytt med en gang.
 - Alle spill: TILBAKE midt i et spill må trykkes to ganger (første trykk viser «TRYKK IGJEN FOR Å AVSLUTTE»), så man ikke mister spillet ved et uhell.
 - games/common.js har en liten testkrok (MG.test) som bare brukes av testene. I vanlig spill er den tom.
+
+## Avklart 29. november 2026: Pinnsvinet og eplene (ikke bygget ennå)
+
+- Ligger på Øygardssetra (nummer 9), med mindre noe annet blir bestemt.
+- Et pinnsvin triller en trillebår fram og tilbake langs bakken. Det styres ved å dra med fingeren (piltaster på tastatur).
+- Eplene faller fra treet: først ett og ett, så to samtidig og etter hvert tre, og fortere jo lenger man holder ut.
+- Man kan miste fem epler til sammen. Fem eple-ikoner viser hvor mange som er igjen.
+- Gulleple gir ekstra (5 kr). Råttent eple skal man ikke ta: tar man det, teller det som et mistet eple. Råtne epler som faller i bakken, teller ikke.
+- Ingen regnestykker. 1 kr per to epler, og eplene teller på topplista.
