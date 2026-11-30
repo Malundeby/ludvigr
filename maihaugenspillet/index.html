@@ -488,8 +488,8 @@
   const COST = 20, FREE_GAMES = { kiosk: 1, regn: 1 };
   const SHIRT = { L: '#2f6fd6', K: '#e0453a', 'Ø': '#3e9a41', M: '#8e4fd6', V: '#ff8a1e' };
   const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 2: 'kiosk', 15: 'kiosk', 7: 'kiosk', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 13: 'regn', 9: 'pinnsvin', 5: 'bil' };
-  const RENAME = { 2: 'Kiosk', 15: 'Kiosk', 7: 'Kiosk', 14: 'Eplejakten', 19: 'Hest og kjerre' };
-  const SAYNAME = { 2: 'handle i kiosken', 15: 'handle i kiosken', 7: 'handle i kiosken', 14: 'plukke epler og passe deg for biene', 19: 'kjøre hest og kjerre' };
+  const RENAME = { 2: 'Kiosk', 15: 'Kiosk', 7: 'Kiosk', 14: 'Eplejakten', 19: 'Hest og kjerre', 17: 'Ro og fisk' };
+  const SAYNAME = { 2: 'handle i kiosken', 15: 'handle i kiosken', 7: 'handle i kiosken', 14: 'plukke epler og passe deg for biene', 19: 'kjøre hest og kjerre', 17: 'ro rundt og fiske' };
   for (const k in D) for (const st of D[k].stations) if (RENAME[st.n]) { st.game = RENAME[st.n]; st.say = SAYNAME[st.n]; }
   // utedo på hvert kart (egen kollisjon og eget "sted")
   const UTEDO = {};
@@ -1034,7 +1034,7 @@
   $('nearSay').addEventListener('click', () => { if (nearSt) say(`${nearSt.place}. Her kan du ${nearSt.say}.`); });
 
   // --- toppliste: topp 10 per lek, skår er kronene man tjente i runden ---
-  const TOP_NAMES = { fiske: 'FISKE', ved: 'HOGG VED', labyrint: 'EPLEJAKTEN', kjerre: 'HEST OG KJERRE', billett: 'BILLETTLUKA', post: 'SORTER BREVENE', stol: 'LAG EN STOL', leker: 'FINN LEKENE', hytte: 'BYGG EN HYTTE', ender: 'MAT ENDENE', ro: 'RO OM KAPP', honer: 'FANG HØNENE', pinnsvin: 'PINNSVINET OG EPLENE' };
+  const TOP_NAMES = { fiske: 'FISKE', ved: 'HOGG VED', labyrint: 'EPLEJAKTEN', kjerre: 'HEST OG KJERRE', billett: 'BILLETTLUKA', post: 'SORTER BREVENE', stol: 'LAG EN STOL', leker: 'FINN LEKENE', hytte: 'BYGG EN HYTTE', ender: 'MAT ENDENE', ro: 'RO OG FISK', honer: 'FANG HØNENE', pinnsvin: 'PINNSVINET OG EPLENE' };
   const TOP_UNIT = { pinnsvin: 'EPLER' };
   let TOP = store.get('mh-top', {}), topAt = 0;
   const MONTHS = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
