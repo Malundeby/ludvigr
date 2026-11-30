@@ -3,15 +3,15 @@
 // Trillebåra rommer fem epler. Da må pinnsvinet kjøre til bøtta til venstre og tømme den.
 // Gulleple gir 5 kr. Råttent eple skal man ikke ta (det koster et liv), men det gjør ikke noe om det faller i bakken.
 (() => {
-  const LIVES = 5, GROUND = 712, CATCH_Y = 600, HALF = 78, MINX = 110, MAXX = 1090, CAP = 5, BUCKET_X = 58;
+  const LIVES = 5, GROUND = 712, CATCH_Y = 600, HALF = 78, MINX = 110, MAXX = 1090, CAP = 5, BUCKET_X = 58, BUCKET_CAP = 15, PIE_X = 1115, BOOST = 10;
 
   MG.games.pinnsvin = {
     title: 'Pinnsvinet og eplene',
     init(api) {
-      this.t = 0; this.state = 'intro'; this.x = 600; this.tx = 600; this.lives = LIVES; this.caught = 0; this.gold = 0; this.load = 0; this.banked = 0; this.flying = []; this.fullT = 0;
+      this.t = 0; this.state = 'intro'; this.x = 600; this.tx = 600; this.lives = LIVES; this.caught = 0; this.gold = 0; this.load = 0; this.banked = 0; this.flying = []; this.fullT = 0; this.bucket = 0; this.baker = null; this.pie = null; this.boost = 0; this.pies = 0;
       this.apples = []; this.splats = []; this.pops = []; this.nextIn = 1; this.drag = null; this.keys = {}; this.walk = 0; this.face = 1;
-      api.dialog('<div class="row2 sayrow"><h3>PINNSVINET OG EPLENE 🦔</h3></div><p>DRA MED FINGEREN FOR Å STYRE PINNSVINET.<br>FANG EPLENE I TRILLEBÅRA!<br>🪣 TRILLEBÅRA ROMMER 5 EPLER. KJØR HELT TIL VENSTRE OG TØM DEN I BØTTA.<br>⭐ GULLEPLE GIR 5 KR. IKKE TA DE RÅTNE! 🤢<br>DU KAN MISTE FEM EPLER.</p>',
-        [['START', 1]], { sayText: 'Pinnsvinet og eplene. Dra med fingeren for å styre pinnsvinet, og fang eplene i trillebåra. Trillebåra rommer fem epler. Da må du kjøre helt til venstre og tømme den i bøtta. Gulleple gir fem kroner. Ikke ta de råtne eplene! Du kan miste fem epler.' })
+      api.dialog('<div class="row2 sayrow"><h3>PINNSVINET OG EPLENE 🦔</h3></div><p>DRA MED FINGEREN FOR Å STYRE PINNSVINET.<br>FANG EPLENE I TRILLEBÅRA!<br>🪣 TRILLEBÅRA ROMMER 5 EPLER. KJØR HELT TIL VENSTRE OG TØM DEN I BØTTA.<br>🥧 FULL BØTTE BLIR TIL EPLEPAI. SPIS PAIEN FOR EKSTRA FART!<br>⭐ GULLEPLE GIR 5 KR. IKKE TA DE RÅTNE! 🤢<br>DU KAN MISTE FEM EPLER.</p>',
+        [['START', 1]], { sayText: 'Pinnsvinet og eplene. Dra med fingeren for å styre pinnsvinet, og fang eplene i trillebåra. Trillebåra rommer fem epler. Da må du kjøre helt til venstre og tømme den i bøtta. Når bøtta er full, kommer bakeren og lager eplepai. Spis paien, så får du ekstra fart! Gulleple gir fem kroner. Ikke ta de råtne eplene! Du kan miste fem epler.' })
         .then(() => { this.state = 'play'; });
     },
     // hvor mange epler kan være i lufta samtidig, og hvor fort faller de
@@ -32,9 +32,11 @@
       this.pops = this.pops.filter(p => (p.t += dt) < 0.9);
       if (this.state !== 'play') return;
       // styring: følg fingeren, eller piltastene
-      if (this.keys.ArrowLeft) this.tx = Math.max(MINX, this.tx - 900 * dt);
-      if (this.keys.ArrowRight) this.tx = Math.min(MAXX, this.tx + 900 * dt);
-      const dx = this.tx - this.x, step = Math.sign(dx) * Math.min(Math.abs(dx), 1300 * dt);
+      const fast = this.boost > 0 ? 2.1 : 1; if (this.boost > 0) this.boost -= dt;
+      if (this.keys.ArrowLeft) this.tx = Math.max(MINX, this.tx - 700 * fast * dt);
+      if (this.keys.ArrowRight) this.tx = Math.min(MAXX, this.tx + 700 * fast * dt);
+      const dx = this.tx - this.x, step = Math.sign(dx) * Math.min(Math.abs(dx), 900 * fast * dt);
+      if (this.boost > 0 && Math.abs(step) > 1 && Math.random() < .5) this.api.fx.burst(this.x - this.face * 120, 640, { kind: 'spark', n: 1, speed: 40 });
       this.x += step; if (Math.abs(step) > 0.5) { this.walk += Math.abs(step) * 0.05; this.face = step > 0 ? 1 : -1; }
       // nye epler
       const L = this.level(), falling = this.apples.length;
@@ -55,12 +57,24 @@
       // tøm trillebåra i bøtta når pinnsvinet er helt til venstre
       if (this.load > 0 && this.x <= MINX + 30) {
         for (let i = 0; i < this.load; i++) this.flying.push({ t: -i * 0.08, x0: this.x - 60, y0: CATCH_Y - 30 - (i % 2) * 14 });
-        this.banked += this.load; this.load = 0; this.fullT = 0; this.api.sfx('good');
+        this.banked += this.load; this.bucket += this.load; this.load = 0; this.fullT = 0; this.api.sfx('good');
         this.pops.push({ x: BUCKET_X + 40, y: GROUND - 140, txt: '🪣 TØMT!', c: '#3e9a41', t: 0 });
         if (this.banked % 10 < 5) this.api.say('Tømt!');
       }
       this.flying = this.flying.filter(f => { f.t += dt / 0.45; if (f.t >= 1 && !f.fx) { f.fx = 1; this.api.fx.burst(BUCKET_X, GROUND - 80, { kind: 'spark', n: 3, speed: 90 }); } return f.t < 1; });
       if (this.fullT > 0) this.fullT -= dt;
+      // full bøtte: bakeren henter den, baker eplepai og setter paien på høyre side
+      if (!this.baker && this.bucket >= BUCKET_CAP) { this.baker = { phase: 'in', x: -80, ph: 0 }; this.api.say('Bøtta er full! Bakeren kommer og henter eplene.'); }
+      const bk = this.baker;
+      if (bk) {
+        const sp = 240 * dt; bk.ph += dt * 10;
+        if (bk.phase === 'in') { bk.x += sp; if (bk.x >= BUCKET_X + 40) { this.bucket -= BUCKET_CAP; bk.phase = 'out'; this.api.sfx('pop'); } }
+        else if (bk.phase === 'out') { bk.x -= sp; if (bk.x < -100) { bk.phase = 'bake'; bk.t = 5; } }
+        else if (bk.phase === 'bake') { bk.t -= dt; if (bk.t <= 0) { bk.phase = 'in2'; bk.x = 1300; } }
+        else if (bk.phase === 'in2') { bk.x -= sp; if (bk.x <= PIE_X + 70) { if (!this.pie) this.pie = { t: 0 }; bk.phase = 'out2'; this.api.sfx('good'); this.api.say('Eplepaien er ferdig! Spis den for ekstra fart.'); this.api.fx.burst(PIE_X, GROUND - 30, { kind: 'star', n: 8, speed: 120 }); } }
+        else if (bk.phase === 'out2') { bk.x += sp; if (bk.x > 1320) this.baker = null; }
+      }
+      if (this.pie) { this.pie.t += dt; if (this.x >= MAXX - 40) { this.pie = null; this.pies++; this.boost = BOOST; this.api.sfx('win'); this.api.say('Nam! Ekstra fart!'); this.api.fx.burst(this.x, 600, { kind: 'star', n: 16, speed: 260 }); this.pops.push({ x: Math.min(this.x, 960), y: CATCH_Y - 60, txt: '⚡ EKSTRA FART!', c: '#e0457b', t: 0 }); } }
       this.apples = this.apples.filter(a => !a.done);
     },
     catchIt(a) {
@@ -176,10 +190,46 @@
       g.fillStyle = bg; g.strokeStyle = '#3e2c1c'; g.lineWidth = 4; g.beginPath(); g.moveTo(bx - 50, by - 110); g.lineTo(bx + 50, by - 110); g.lineTo(bx + 40, by); g.lineTo(bx - 40, by); g.closePath(); g.fill(); g.stroke();
       g.strokeStyle = 'rgba(40,25,10,.45)'; g.lineWidth = 2; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(bx + k * 20, by - 108); g.lineTo(bx + k * 16, by - 2); g.stroke(); }
       for (const yy of [by - 92, by - 26]) { const w = 80 + 20 * (by - yy) / 110; g.fillStyle = '#8a929c'; g.fillRect(bx - w / 2, yy, w, 8); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(bx - w / 2, yy, w, 2); }
-      const heap = Math.min(9, Math.ceil(this.banked / 3));
+      const heap = Math.min(9, Math.ceil(this.bucket * 9 / BUCKET_CAP));
       for (let i = 0; i < heap; i++) this.apple(g, bx - 30 + (i % 4) * 20 + (Math.floor(i / 4) % 2) * 10, by - 116 - Math.floor(i / 4) * 12, 'red', 0.5);
-      D.rr(bx - 34, by - 66, 68, 32, 16, '#fff', '#121736', 3); D.text(String(this.banked), bx, by - 49, 22, '#121736');
+      D.rr(bx - 34, by - 66, 68, 32, 16, '#fff', '#121736', 3); D.text(`${Math.min(this.bucket, BUCKET_CAP)}/${BUCKET_CAP}`, bx, by - 49, 18, '#121736');
       for (const f of this.flying) { if (f.t < 0) continue; const k = f.t, x = f.x0 + (bx - f.x0) * k, y = f.y0 + (by - 120 - f.y0) * k - Math.sin(k * Math.PI) * 90; this.apple(g, x, y, 'red', 0.55, k * 8); }
+      // eplepaien på høyre side
+      if (this.pie) {
+        const px = PIE_X, py = GROUND - 8, bob = Math.sin(this.pie.t * 4) * 2;
+        D.rr(px - 60, py - 34, 120, 34, 6, '#8a5a30', '#4d2d18', 3); g.fillStyle = '#6b4422'; g.fillRect(px - 52, py, 10, 10); g.fillRect(px + 42, py, 10, 10);
+        D.shadow(px, py - 32, 56, 8, .3);
+        g.fillStyle = '#d8d8d8'; g.beginPath(); g.ellipse(px, py - 44 + bob, 58, 16, 0, 0, 7); g.fill(); g.strokeStyle = '#8a8a8a'; g.lineWidth = 2; g.stroke();
+        const pg = g.createRadialGradient(px - 14, py - 58 + bob, 4, px, py - 50 + bob, 56); pg.addColorStop(0, '#f2c27a'); pg.addColorStop(1, '#b8742e');
+        g.fillStyle = pg; g.beginPath(); g.ellipse(px, py - 52 + bob, 50, 16, 0, 0, 7); g.fill(); g.strokeStyle = '#7a4a1a'; g.lineWidth = 3; g.stroke();
+        g.save(); g.beginPath(); g.ellipse(px, py - 52 + bob, 46, 13, 0, 0, 7); g.clip(); g.strokeStyle = '#e8b064'; g.lineWidth = 5; for (let k = -4; k <= 4; k++) { g.beginPath(); g.moveTo(px + k * 12 - 14, py - 68 + bob); g.lineTo(px + k * 12 + 14, py - 36 + bob); g.moveTo(px + k * 12 + 14, py - 68 + bob); g.lineTo(px + k * 12 - 14, py - 36 + bob); g.stroke(); } g.restore();
+        for (let k = 0; k < 3; k++) { const st = (this.pie.t * 0.6 + k / 3) % 1; g.strokeStyle = `rgba(255,255,255,${0.6 * (1 - st)})`; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(px - 20 + k * 20, py - 66 - st * 50); g.quadraticCurveTo(px - 10 + k * 20, py - 76 - st * 50, px - 20 + k * 20, py - 86 - st * 50); g.stroke(); }
+        if (this.state === 'play') { const ax = PIE_X - 110 - Math.sin(this.t * 6) * 10; g.save(); g.translate(ax, GROUND - 190); g.scale(-1, 1); g.fillStyle = '#ffcf2e'; g.strokeStyle = '#121736'; g.lineWidth = 4; g.beginPath(); g.moveTo(-50, 0); g.lineTo(-16, -28); g.lineTo(-16, -12); g.lineTo(40, -12); g.lineTo(40, 12); g.lineTo(-16, 12); g.lineTo(-16, 28); g.closePath(); g.fill(); g.stroke(); g.restore(); D.label('🥧 SPIS PAIEN!', PIE_X - 40, GROUND - 250, 22, '#e0457b'); }
+      }
+      // bakeren som henter bøtta og kommer med pai
+      const bk = this.baker;
+      if (bk && bk.phase !== 'bake') {
+        const x = bk.x, y = GROUND, sw = Math.sin(bk.ph) * 8, dir = bk.phase === 'in' || bk.phase === 'out2' ? 1 : -1;
+        D.shadow(x, y + 2, 34, 8, .3);
+        g.save(); g.translate(x, y); g.scale(dir, 1);
+        g.strokeStyle = '#3a3f5c'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(-6, -60); g.lineTo(-6 + sw, -6); g.moveTo(6, -60); g.lineTo(6 - sw, -6); g.stroke();
+        g.fillStyle = '#2a1d12'; g.beginPath(); g.ellipse(-2 + sw, -4, 11, 6, 0, 0, 7); g.ellipse(10 - sw, -4, 11, 6, 0, 0, 7); g.fill();
+        D.rr(-24, -130, 48, 76, 16, '#ffffff', '#121736', 3); D.rr(-18, -104, 36, 50, 6, '#f4efe2', '#c9ccd6', 2);
+        g.strokeStyle = '#f2c29b'; g.lineWidth = 9; g.beginPath(); g.moveTo(14, -118); g.lineTo(34, -92); g.stroke();
+        D.circ(0, -152, 22, '#f2c29b', '#121736', 3); D.circ(8, -156, 2.5, '#121736'); g.fillStyle = 'rgba(230,120,120,.45)'; g.beginPath(); g.arc(12, -146, 4, 0, 7); g.fill();
+        g.strokeStyle = '#121736'; g.lineWidth = 2; g.beginPath(); g.arc(6, -146, 7, .3, 2); g.stroke();
+        g.fillStyle = '#7a4a1e'; g.beginPath(); g.ellipse(4, -142, 9, 4, 0, 0, Math.PI); g.fill();
+        // kokkelue
+        g.fillStyle = '#fff'; g.strokeStyle = '#c9ccd6'; g.lineWidth = 2; g.fillRect(-18, -178, 36, 12); g.strokeRect(-18, -178, 36, 12);
+        for (const [cx, cy, rr] of [[-12, -186, 11], [0, -192, 13], [12, -186, 11]]) { g.beginPath(); g.arc(cx, cy, rr, 0, 7); g.fill(); g.stroke(); }
+        g.restore();
+        // det bakeren bærer
+        const hx = x + dir * 34, hy = y - 92;
+        if (bk.phase === 'out') { D.rr(hx - 24, hy, 48, 40, 6, '#a0703f', '#3e2c1c', 3); for (let k = 0; k < 4; k++) this.apple(g, hx - 15 + k * 10, hy - 4, 'red', 0.4); }
+        if (bk.phase === 'in2') { g.fillStyle = '#d8d8d8'; g.beginPath(); g.ellipse(hx, hy + 4, 34, 9, 0, 0, 7); g.fill(); g.fillStyle = '#c88a3e'; g.beginPath(); g.ellipse(hx, hy, 30, 9, 0, 0, 7); g.fill(); g.strokeStyle = '#7a4a1a'; g.lineWidth = 2; g.stroke(); }
+      }
+      if (bk && bk.phase === 'bake') { D.label(`🥧 BAKEREN LAGER EPLEPAI ... ${Math.ceil(bk.t)}`, 600, 790 - 60, 22, '#8a5a30'); }
+      if (this.boost > 0) { D.rr(this.x - 60, 520, 120, 14, 7, 'rgba(18,23,54,.7)'); D.rr(this.x - 58, 522, 116 * this.boost / BOOST, 10, 5, '#ffcf2e'); D.text('⚡', this.x - 74, 527, 22); }
       // full trillebår: pil til bøtta
       if (this.state === 'play' && this.load >= CAP) {
         const pulse = 1 + Math.sin(this.t * 8) * 0.08, ax = bx + 30 + Math.sin(this.t * 6) * 10;
