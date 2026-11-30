@@ -1,12 +1,12 @@
 // Postmuseet: sorter brevene. Trykk på postkassen som passer husnummeret på brevet.
 (() => {
-  const N = 12, BOX_Y = 560, BOX_X = [270, 600, 930];
+  const TIME = 45, BOX_Y = 560, BOX_X = [270, 600, 930];
   const COLS = ['#e0453a', '#2f6fd6', '#3e9a41'];
 
   MG.games.post = {
     title: 'Sorter brevene',
     init(api) {
-      this.t = 0; this.state = 'intro'; this.done = 0; this.misses = 0; this.first = 0; this.counts = [0, 0, 0];
+      this.t = 0; this.left = TIME; this.state = 'intro'; this.done = 0; this.misses = 0; this.first = 0; this.counts = [0, 0, 0];
       this.flash = null; this.fly = null; this.shake = 0; this.money = 0; this.streak = 0; this.drag = null; this.stars = [];
       const lvl = api.math();
       this.ranges = lvl >= 3;
@@ -19,13 +19,13 @@
         this.boxes = [...set].sort((a, b) => a - b).map(n => [n, n]);
       }
       const rules = this.ranges ? 'HVER POSTKASSE TAR IMOT ET OMRÅDE MED HUSNUMMER.' : 'HVER POSTKASSE HAR SITT HUSNUMMER.';
-      api.dialog(`<div class="row2 sayrow"><h3>SORTER BREVENE ✉️</h3></div><p>SE PÅ HUSNUMMERET PÅ BREVET.<br>${rules}<br>DRA BREVET TIL RIKTIG POSTKASSE!<br>PAKKER GIR 4 KR, OG 3 PÅ RAD GIR BONUS!</p>`,
-        [['START', 1]], { sayText: 'Sorter brevene. Se på husnummeret på brevet, og dra det til postkassen der det skal. Pakker gir fire kroner, og tre riktige på rad gir bonus. ' + (this.ranges ? 'Hver postkasse tar imot et område med husnummer.' : 'Hver postkasse har sitt eget husnummer.') })
+      api.dialog(`<div class="row2 sayrow"><h3>SORTER BREVENE ✉️</h3></div><p>SE PÅ HUSNUMMERET PÅ BREVET.<br>${rules}<br>DRA BREVET TIL RIKTIG POSTKASSE!<br>⏱ DU HAR 45 SEKUNDER. SORTER SÅ MANGE DU RAKKER!<br>PAKKER GIR 4 KR, OG 3 PÅ RAD GIR BONUS!</p>`,
+        [['START', 1]], { sayText: 'Sorter brevene. Se på husnummeret på brevet, og dra det til postkassen der det skal. Du har 45 sekunder, så sorter så mange du rekker. Pakker gir fire kroner, og tre riktige på rad gir bonus. ' + (this.ranges ? 'Hver postkasse tar imot et område med husnummer.' : 'Hver postkasse har sitt eget husnummer.') })
         .then(() => { this.state = 'play'; this.newLetter(); });
     },
     label(i) { const [a, b] = this.boxes[i]; return a === b ? String(a) : `${a}–${b}`; },
     newLetter() {
-      if (this.done >= N) return this.end();
+      if (this.state !== 'play') return;
       const i = MG.ri(0, 2), [a, b] = this.boxes[i];
       const pk = this.done % 4 === 3;
       this.letter = { n: MG.ri(a, b), box: i, x: 600, y: -120, ty: 230, wrong: false, pk };
@@ -67,6 +67,7 @@
       this.t += dt;
       if (this.flash) { this.flash.t -= dt; if (this.flash.t <= 0) this.flash = null; }
       if (this.shake > 0) this.shake -= dt;
+      if (this.state === 'play') { const before = Math.ceil(this.left); this.left -= dt; if (Math.ceil(this.left) !== before && this.left <= 5 && this.left > 0) this.api.sfx('tick'); if (this.left <= 0) { this.left = 0; return this.end(); } }
       const L = this.letter;
       if (!L) return;
       this.stars = this.stars.filter(s => { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 900 * dt; return s.t < 0.9; });
@@ -80,12 +81,14 @@
     },
     async end() {
       this.state = 'done'; const a = this.api;
+      this.letter = null; this.drag = null; this.fly = null;
       const [x, y, z] = this.counts;
-      const ok = await a.ask(`I KASSENE LIGGER ${x}, ${y} OG ${z} BREV.<br>HVOR MANGE BREV ER DET TIL SAMMEN?`, x + y + z,
+      const ok = true || await a.ask(`I KASSENE LIGGER ${x}, ${y} OG ${z} BREV.<br>HVOR MANGE BREV ER DET TIL SAMMEN?`, x + y + z,
         `I postkassene ligger det ${x}, ${y} og ${z} brev. Hvor mange brev er det til sammen?`, `<span>${x}</span><span class="op">+</span><span>${y}</span><span class="op">+</span><span>${z}</span><span class="op">=</span><span class="q">?</span>`);
       a.mathResult(ok); if (!ok || !a.firstTry()) this.misses++;
       const coins = this.money + (ok ? 2 : 0);
-      a.finish({ stars: MG.starsFor(this.misses), coins, text: `${this.first} AV ${N} BREV OG PAKKER HAVNET RIKTIG MED EN GANG.<br>POSTMESTEREN BETALER ${coins} KR.` });
+      const n = x + y + z;
+      a.finish({ stars: n >= 14 && this.misses <= 2 ? 3 : n >= 8 ? 2 : 1, coins: this.money, text: `DU SORTERTE ${n} BREV OG PAKKER PÅ 45 SEKUNDER.<br>POSTMESTEREN BETALER ${this.money} KR.`, sayText: `Du sorterte ${n} brev og pakker. Postmesteren betaler ${this.money} kroner.` });
     },
     draw(g) {
       const D = this.api.D;
@@ -151,7 +154,7 @@
         g.restore();
       }
       for (const s of this.stars) { if (!s.fx) { s.fx = 1; this.api.fx.burst(s.x, s.y, { kind: 'star', n: 3, speed: 140 }); } g.globalAlpha = 1 - s.t / 0.9; MG.emo(g, '⭐', s.x, s.y, 28); g.globalAlpha = 1; }
-      D.rr(20, 75, 250, 50, 25, 'rgba(18,23,54,.85)'); D.text(`✉ ${this.done} / ${N}`, 145, 101, 26, '#fff');
+      D.rr(20, 75, 250, 50, 25, this.left <= 10 && this.state === 'play' ? '#e0457b' : 'rgba(18,23,54,.85)'); D.text(`⏱ ${Math.ceil(this.left)}   ✉ ${this.done}`, 145, 101, 26, '#fff');
       D.rr(930, 75, 250, 50, 25, '#ffcf2e'); D.text(`${this.money} KR`, 1055, 101, 26, '#121736');
       if (this.streak >= 2 && !this.flash) D.text('🔥'.repeat(Math.min(5, this.streak)), 1055, 145, 24);
       if (this.flash) D.label(this.flash.txt, 600, 410, 34, this.flash.good ? '#3e9a41' : '#e0457b');

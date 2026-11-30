@@ -102,7 +102,7 @@
   body.small.miniOpen #mini { display: grid; }
   body.small.miniOpen #miniBtn { background: #ffcf2e; }
   body.small #stick { display: none; }
-  #walkMark { position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 3px #e0457b; display: none; pointer-events: none; animation: blink 1s ease-in-out infinite; }
+  #walkMark { visibility: hidden; position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 3px #e0457b; display: none; pointer-events: none; animation: blink 1s ease-in-out infinite; }
   #bigmap { position: fixed; top:0;right:0;bottom:0;left:0; z-index: 25; background: rgba(18,23,54,.92); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; }
   #bigmap h2 { color: #ffcf2e; font-size: 30px; font-weight: 900; }
   #bmGrid { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -120,6 +120,7 @@
   #bmLegend { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   #bmLegend button { border: 3px solid transparent; background: rgba(255,255,255,.15); color: #fff; font-family: inherit; font-weight: 900; font-size: 17px; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
   #bmLegend button.on { background: #ffcf2e; color: #121736; border-color: #fff; }
+  #bmLegend button.act { box-shadow: 0 3px 0 rgba(0,0,0,.3); }
   .top { width: 100%; border-collapse: collapse; font-weight: 900; font-size: 16px; color: #121736; }
   .top td { padding: 2px 6px; text-align: left; }
   .top td.n { width: 26px; color: #8a8fa3; text-align: right; }
@@ -133,7 +134,7 @@
   #topModal { z-index: 30; }
   #topBox { max-width: 900px; max-height: 92vh; overflow: auto; -webkit-overflow-scrolling: touch; padding: 18px 20px; }
   #topGrid { width: 100%; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px 18px; text-align: left; }
-  #bmBtns { display: flex; gap: 12px; }
+  #bmClose { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 52px; height: 52px; border-radius: 50%; border: none; background: #fff; color: #121736; font-size: 26px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
   #bigmap { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
   .bm .stj { font-size: 10px; line-height: 1; color: #ffcf2e; text-shadow: 0 1px 0 #121736; letter-spacing: -1px; }
   #bmGrid.hl .bm:not(.me), #bmGrid.hl > div > i { opacity: .25; }
@@ -392,8 +393,8 @@
 <button id="hammer" class="hud" type="button"><b>🔨</b>BYGG</button>
 <div id="palette" class="hud"></div>
 <div id="bigmap"><h2>KART OVER MAIHAUGEN</h2><div id="bmGrid"></div>
-  <div id="bmLegend"><button type="button" data-c="spill">🎮 SPILL</button><button type="button" data-c="kiosk">🏪 KIOSK</button><button type="button" data-c="utedo">🚽 UTEDO</button><button type="button" data-c="spillere">👥 SPILLERE</button><button type="button" data-c="bygget">🔨 BYGGET</button></div>
-  <div id="bmBtns"><button class="big" id="bmGjem" type="button" style="background:#8fd3ff;color:#08324d;box-shadow:0 6px 0 #3b8ec2">🙈 GJEMSEL</button><button class="big" id="bmTop" type="button" style="background:#ffcf2e;color:#121736;box-shadow:0 6px 0 #a07c1c">🏆 TOPPLISTE</button><button class="big" id="bmClose" type="button">LUKK</button></div></div>
+  <div id="bmLegend"><button type="button" data-c="spill">🎮 SPILL</button><button type="button" data-c="spillere">👥 SPILLERE</button><button type="button" id="bmGjem" class="act" style="background:#8fd3ff;color:#08324d">🙈 GJEMSEL</button><button type="button" id="bmTop" class="act" style="background:#ffcf2e;color:#121736">🏆 TOPPLISTE</button></div>
+  <button id="bmClose" type="button" aria-label="Lukk kartet">✕</button></div>
 <div id="topModal" class="modal"><div class="box" id="topBox"><h2>🏆 TOPPLISTE</h2><div id="topGrid"></div><div class="row"><button class="big" id="topClose" type="button">LUKK</button></div></div></div>
 
 <div id="card" class="modal">
@@ -487,9 +488,9 @@
   const PLAYERS = ['L', 'K', 'Ø', 'M', 'V'];
   const COST = 20, FREE_GAMES = { kiosk: 1, regn: 1 };
   const SHIRT = { L: '#2f6fd6', K: '#e0453a', 'Ø': '#3e9a41', M: '#8e4fd6', V: '#ff8a1e' };
-  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 2: 'kiosk', 15: 'kiosk', 7: 'kiosk', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 13: 'regn', 9: 'pinnsvin', 5: 'bil' };
-  const RENAME = { 2: 'Kiosk', 15: 'Kiosk', 7: 'Kiosk', 14: 'Eplejakten', 19: 'Hest og kjerre', 17: 'Ro og fisk' };
-  const SAYNAME = { 2: 'handle i kiosken', 15: 'handle i kiosken', 7: 'handle i kiosken', 14: 'plukke epler og passe deg for biene', 19: 'kjøre hest og kjerre', 17: 'ro rundt og fiske' };
+  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 13: 'regn', 9: 'pinnsvin', 5: 'bil' };
+  const RENAME = { 14: 'Eplejakten', 19: 'Hest og kjerre', 17: 'Ro og fisk' };
+  const SAYNAME = { 14: 'plukke epler og passe deg for biene', 19: 'kjøre hest og kjerre', 17: 'ro rundt og fiske' };
   for (const k in D) for (const st of D[k].stations) if (RENAME[st.n]) { st.game = RENAME[st.n]; st.say = SAYNAME[st.n]; }
   // utedo på hvert kart (egen kollisjon og eget "sted")
   const UTEDO = {};
@@ -685,7 +686,7 @@
     for (const a of m.areas) h += `<div class="ar" style="left:${a[0]}px;top:${a[1]}px">${a[2]}</div>`;
     for (const n of m.names) h += `<div class="nm" style="left:${n[0]}px;top:${n[1]}px">${n[2].toUpperCase()}</div>`;
     for (const s of m.signs) h += `<div class="sg" style="left:${s[0]}px;top:${s[1]}px">${s[2].toUpperCase()}</div>`;
-    for (const s of m.stations) h += `<div class="st${visited.has(s.n) ? ' done' : ''}${GAMES[s.n] ? ' game' : ' soon'}" style="left:${s.lx}px;top:${s.ly}px"><b>${visited.has(s.n) ? '✓' : s.n}</b>${s.place.toUpperCase()}${GAMES[s.n] ? ' 🎮' : ''}${starStr(s.n) ? `<i>${starStr(s.n)}</i>` : ''}</div>`;
+    for (const s of m.stations) h += GAMES[s.n] ? `<div class="st${visited.has(s.n) ? ' done' : ''} game" style="left:${s.lx}px;top:${s.ly}px"><b>${visited.has(s.n) ? '✓' : s.n}</b>${s.place.toUpperCase()}${starStr(s.n) ? `<i>${starStr(s.n)}</i>` : ''}</div>` : `<div class="nm" style="left:${s.lx + 10}px;top:${s.ly + 8}px">${s.place.toUpperCase()}</div>`;
     if (UTEDO[S.map]) { const [ux, uy] = UTEDO[S.map]; h += `<div class="ud" style="left:${ux}px;top:${uy}px">${UD_SVG}</div><div class="nm" style="left:${ux - 6}px;top:${uy + 62}px">UTEDO</div>`; }
     if (S.map === 'kart1') h += `<div class="ud" style="left:${BOOTH[0]}px;top:${BOOTH[1]}px;width:60px;height:60px"><svg viewBox="0 0 60 60" width="60" height="60"><rect x="5" y="7" width="58" height="56" rx="4" fill="#000" opacity=".2"/><rect x="0" y="0" width="60" height="36" fill="#6d5136" stroke="#3e2c1c" stroke-width="3"/><rect x="2" y="34" width="56" height="25" fill="#b5523b" stroke="#6b2f22" stroke-width="2.5"/><rect x="10" y="38" width="40" height="14" fill="#fff6d6" stroke="#6b2f22" stroke-width="2"/><text x="30" y="49" text-anchor="middle" font-size="11">🎟️</text></svg></div>`;
     $('labels').innerHTML = h;
@@ -911,7 +912,7 @@
     let best = null, bd = 60;
     for (const s of D[S.map].stations) { const d = distRect(s.r, S.x, S.y); if (d < bd) { bd = d; best = s; } }
     if (UTEDO[S.map]) { const [ux, uy] = UTEDO[S.map], d = distRect([ux, uy, 50, 60], S.x, S.y); if (d < 50 && d < bd) { bd = d; best = DO_ST; } }
-    if (window.BY) for (const sp of BY.specials(S.map)) { const d = distRect(sp.r, S.x, S.y); if (d < 45 && d < bd && sp.kind !== 'utedo') { bd = d; best = sp.kind === 'utedo' ? DO_ST : { n: 2, place: 'Kiosk i ' + D[S.map].title, game: 'Kiosk', say: 'handle i kiosken', built: true }; } }
+    if (window.BY) for (const sp of BY.specials(S.map)) { const d = distRect(sp.r, S.x, S.y); if (d < 45 && d < bd && false) { bd = d; best = sp.kind === 'utedo' ? DO_ST : { n: 2, place: 'Kiosk i ' + D[S.map].title, game: 'Kiosk', say: 'handle i kiosken', built: true }; } }
     if (best === nearSt && !force) return;
     nearSt = best;
     $('near').style.display = best ? 'flex' : 'none';
@@ -1512,11 +1513,11 @@
       for (const s of D[k].stations) {
         const cx = s.r[0] + s.r[2] / 2, cy = s.r[1] + s.r[3] / 2, gm = GAMES[s.n];
         if (gm) m += `<div class="bm c-${gm === 'kiosk' ? 'kiosk' : 'spill'}" style="${pos(cx, cy)}"><b>${gm === 'kiosk' ? '🏪' : ICON[gm] || '🎮'}</b>${gm !== 'kiosk' && G.stars[s.n] ? `<span class="stj">${'★'.repeat(G.stars[s.n])}</span>` : ''}</div>`;
-        else m += `<div class="bm soon" style="${pos(cx, cy)}"><b>${s.n}</b></div>`;
+
       }
       for (const b of BY.mapBlocks(k)) m += `<i class="c-bygget" style="position:absolute;left:${b.x / W * 100}%;top:${b.y / H * 100}%;width:${b.w / W * 100}%;height:${b.h / H * 100}%;background:${b.t === 'vei' ? '#d9b77a' : b.t === 'blomst' ? '#e0457b' : b.t === 'tre' ? '#3f8a3a' : '#8b4a32'};border-radius:2px"></i>`;
-      if (UTEDO[k]) m += `<div class="bm c-utedo" style="${pos(UTEDO[k][0] + 25, UTEDO[k][1] + 30)}"><b>🚽</b></div>`;
-      for (const sp of BY.specials(k)) m += `<div class="bm c-${sp.kind === 'kiosk' ? 'kiosk' : 'utedo'} c-bygget" style="${pos(sp.r[0] + sp.r[2] / 2, sp.r[1] + sp.r[3] / 2)}"><b>${sp.kind === 'kiosk' ? '🏪' : '🚽'}</b></div>`;
+      if (false) m += `<div class="bm c-utedo" style="${pos(UTEDO[k][0] + 25, UTEDO[k][1] + 30)}"><b>🚽</b></div>`;
+      for (const sp of []) m += `<div class="bm c-${sp.kind === 'kiosk' ? 'kiosk' : 'utedo'} c-bygget" style="${pos(sp.r[0] + sp.r[2] / 2, sp.r[1] + sp.r[3] / 2)}"><b>${sp.kind === 'kiosk' ? '🏪' : '🚽'}</b></div>`;
       for (const p in others) if (others[p].map === k && !gjHidden(p)) m += `<div class="bm ot c-spillere" style="${pos(others[p].x, others[p].y)}"><b style="background:${SHIRT[p]}">${p}</b></div>`;
       if (k === S.map) m += `<div class="bm me" style="${pos(S.x, S.y)}"><b style="background:${SHIRT[P]}"></b><span>DU ER HER</span></div>`;
       h += `<div data-k="${k}" class="${k === S.map ? 'on' : ''}" style="width:${cw}px;height:${ch}px;background-image:url(bilder/${k}-mid.jpg)"><div class="lbl">${MINI[k]}</div>${m}</div>`;
@@ -1532,9 +1533,9 @@
     g.classList.toggle('hl', !!c);
     g.querySelectorAll('.lit').forEach(e => e.classList.remove('lit'));
     if (c) g.querySelectorAll('.c-' + c).forEach(e => e.classList.add('lit'));
-    document.querySelectorAll('#bmLegend button').forEach(b => b.classList.toggle('on', b.dataset.c === c));
+    document.querySelectorAll('#bmLegend button[data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === c));
   }
-  document.querySelectorAll('#bmLegend button').forEach(b => b.addEventListener('click', () => light(lit === b.dataset.c ? null : b.dataset.c)));
+  document.querySelectorAll('#bmLegend button[data-c]').forEach(b => b.addEventListener('click', () => light(lit === b.dataset.c ? null : b.dataset.c)));
   // enkelttrykk lukker kartet, dobbelttrykk sender gutten dit
   let bmTap = null, bmTimer = null;
   $('bmGrid').addEventListener('pointerup', e => {
