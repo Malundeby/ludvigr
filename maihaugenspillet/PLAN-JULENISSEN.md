@@ -28,7 +28,15 @@ Byggingen gjøres i trinn. Hvert trinn testes i nettleseren og legges ut før de
 - **Før 1. desember kl. 07.00:** startskjermen viser «Julenissen på Maihaugen» med en nedtelling til kl. 07.00 1. desember. Man kan ikke starte før det.
 - **1. desember fra kl. 07.00:** man velger bokstav, ser introduksjonen og blir kjent med spillet. Til slutt sier julenissen: «Kom tilbake i kveld kl. 18, så leter vi etter den første slededelen!» Man kan gå rundt og spille før kl. 18, men ingen del kan finnes eller leveres før da.
 - **Hver dag kl. 18.00** åpnes dagens rute i julekalenderen, og en ny del kan finnes. Kalendergrensen regnes derfor slik: før kl. 18 er grensen gårsdagens dato, og fra kl. 18 er den dagens dato. Den som ikke logger på en dag, kan ta igjen dagen etter, slik det står under julekalenderen.
-- Når man logger på etter kl. 18 og det er en ny rute, vises en liten åpning av ruta med julenissen som sier hva dagens oppdrag er, gjerne med dagens hint.
+- «Rute» betyr luke i julekalenderen. Det åpnes én ny luke hver dag kl. 18.
+- **Overgang når man åpner spillet en ny dag:** etter at man har valgt bokstav, vises julekalenderen før kartet:
+  1. En stor julekalender henger på veggen i Nissens verksted, med 24 luker i et rutenett. Snøen faller utenfor vinduet, og man hører bjeller.
+  2. Luker som allerede er åpnet, viser delen man fant bak dem. Luker man har gått glipp av, glitrer litt, og de kan tas igjen.
+  3. Dagens luke lyser og pulserer. Man trykker på den, og den svinger opp som en dør, med gnister og en liten fanfare.
+  4. Bak luka står julenissen og forteller dagens oppdrag med dagens hint, for eksempel «Noe glitrer ved Breisjøen i kveld …».
+  5. Kalenderen zoomer ut, og man er på kartet foran verkstedet.
+- Åpner man spillet før kl. 18, vises kalenderen kort med dagens luke låst og en nedtelling: «Luka åpnes kl. 18.00». Så går man rett videre til kartet.
+- Har man allerede sett dagens luke, hoppes overgangen over, og man kommer rett til kartet. Kalenderen kan alltid åpnes igjen fra sledeverkstedet.
 - Tida hentes fra serveren og ikke bare fra enheten, slik at det ikke går an å jukse ved å stille klokka. Lag en testbryter (for eksempel ?dato=2026-12-05T18:30 i adressen, bare for utviklere) slik at tidene kan testes før 1. desember.
 
 ## Introduksjonen
@@ -170,7 +178,7 @@ Målet er at alle spill krever ferdighet og gir et poeng som kan gi medaljer.
 Mål: trinn 1 til 4 ferdig og spillbart til 1. desember kl. 07.00. Den første delen skal kunne finnes fra kl. 18.00 samme dag. Resten kommer utover i desember, slik at det skjer noe nytt underveis.
 
 1. Fingerstyring uten styrespak. Egne penger uten parkkasse. Advarsel om energi og tur til verkstedet. Hus uten spill gir ikke kort.
-2. Navnet «Julenissen på Maihaugen», nedtelling til 1. desember kl. 07, introduksjonen på 20 sekunder, beskjeden om å komme tilbake kl. 18, julemusikk og ny lagring med historien. Nytt spill i innstillinger. Ny start for alle fem spillerne.
+2. Navnet «Julenissen på Maihaugen», nedtelling til 1. desember kl. 07, introduksjonen på 20 sekunder, beskjeden om å komme tilbake kl. 18, julekalenderen med luke som åpnes hver dag kl. 18, julemusikk og ny lagring med historien. Nytt spill i innstillinger. Ny start for alle fem spillerne.
 3. Kartet i 3 x 3 med Nissens verksted: sledeverkstedet (sleden, kjøp av deler, hint) og energisenteret med Regnestua, Mønsterrommet, Vekta og Regnekampen. Felles bygg med egne penger.
 4. Medaljer i stedet for stjerner, topp 5 med datamaskinens rekorder, poeng i alle spill, slededeler for gull, gjemte deler på kartet og julekalendergrensen. De små endringene fra tilbakemeldingen tas her: finn lekene på tid, full trillebår og eplejakten med start og mål.
 5. De store endringene fra tilbakemeldingen: ny stol, ny hytte og nye høner.
