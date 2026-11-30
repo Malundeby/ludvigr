@@ -179,7 +179,9 @@
 <circle cx="834" cy="870" r="1.7" fill="#b8925a"/>
 <circle cx="822" cy="882" r="2.9" fill="#b8925a"/>
 <path d="M330 590 C300 608 210 672 150 700 C90 728 0 750 -30 760" fill="none" stroke="#b8925a" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1200 170 C1185 120 1160 40 1150 -30" fill="none" stroke="#b8925a" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M330 590 C300 608 210 672 150 700 C90 728 0 750 -30 760" fill="none" stroke="#dcbd84" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1200 170 C1185 120 1160 40 1150 -30" fill="none" stroke="#dcbd84" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="325" cy="604" r="2.2" fill="#b8925a"/>
 <circle cx="329" cy="578" r="3.4" fill="#b8925a"/>
 <circle cx="286" cy="624" r="2.6" fill="#b8925a"/>

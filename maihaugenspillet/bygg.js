@@ -20,7 +20,7 @@
   const HOUSES = ['stabbur', 'kiosk', 'tommer', 'byhus', 'laave', 'karusell', 'huske', 'fontene'];
   const GOALS = [500, 1000, 2000, 4000, 8000, 16000];
   const goalLevel = e => { let n = 0; while (n < GOALS.length && e >= GOALS[n]) n++; return n; };
-  const BUILD_MAPS = ['kart5', 'kart6'];
+  const BUILD_MAPS = ['kart5'];
   const FOREST = { kart5: [[0, 0, 1600, 150], [0, 0, 140, 1100]], kart6: [[0, 0, 1600, 150], [1460, 0, 140, 1100]] };
   const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
@@ -254,7 +254,7 @@
     const LIFE = 20 * 60, TRICKLE_S = 300, TRICKLE_KR = 10;
     const npcs = [];
     const NCOL = ['#e0453a', '#2f6fd6', '#3e9a41', '#8e4fd6', '#ff8a1e', '#e0457b', '#2b9aa0'];
-    const CHAIN = ['kart1', 'kart5', 'kart6'];
+    const CHAIN = ['kart1', 'kart5'];
     // utgang fra ett kart og inngang på naboen
     const LINK = {
       'kart1>kart5': [[1150, 8], [1150, H - 8]], 'kart5>kart1': [[1150, H - 8], [1150, 8]],

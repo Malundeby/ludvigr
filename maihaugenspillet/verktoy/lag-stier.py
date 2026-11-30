@@ -6,7 +6,7 @@ from PIL import Image
 CELL, W, H, K = 20, 1600, 1100, 4
 os.chdir(os.path.join(os.path.dirname(__file__), '..'))
 out = {}
-for n in range(1, 7):
+for n in range(1, 10):
     k = f'kart{n}'
     src = open(k + '.svg', encoding='utf-8').read()
     roads = re.findall(r'<[a-z]+ [^>]*#dcbd84[^>]*/>', src)  # stier (strek) og plasser (fylt)

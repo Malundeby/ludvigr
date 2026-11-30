@@ -50,6 +50,9 @@
   .vis .op { font-size: 40px; color: #b5523b; }
   .vis .q { width: 70px; height: 56px; border-radius: 12px; border: 4px dashed #ffcf2e; display: inline-flex; align-items: center; justify-content: center; color: #a07c1c; }
   #mg.bare .money { display: none; }
+  #mg .sledeBtns { position: absolute; right: 14px; top: 12px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; pointer-events: auto; max-width: 34%; }
+  #mg .sledeBtns .btn { font-size: 20px; padding: 10px 16px; text-align: left; }
+  @media (max-height: 560px), (max-width: 600px) { #mg .sledeBtns { gap: 6px; top: 6px; right: 6px; } #mg .sledeBtns .btn { font-size: 13px; padding: 6px 10px; border-radius: 12px; } }
   #mgCheer { position: absolute; top:0;right:0;bottom:0;left:0; display: none; align-items: center; justify-content: center; pointer-events: none; z-index: 5; }
   #mgCheer b { font-size: 170px; filter: drop-shadow(0 8px 0 rgba(0,0,0,.25)); animation: mgpop .9s ease-out; }
   #mgCheer i { position: absolute; font-style: normal; font-size: 40px; animation: mgfly 1s ease-out forwards; }

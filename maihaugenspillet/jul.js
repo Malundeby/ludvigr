@@ -512,6 +512,81 @@
     }
   };
 
+  // ---------- sledeverkstedet: sleden, julenissen, kjøp av deler og hint ----------
+  // opts: { G, limit(), buy() → { ok, text }, hint() → { ok, text }, next: id på neste del som kan kjøpes, price, hintPrice(), go(navn) }
+  MG.games.slede = {
+    title: 'Sledeverkstedet', pauseOnDialog: false, noAutoFx: true,
+    init(api) {
+      this.t = 0; this.o = api.opts; this.msg = this.o.welcome(); this.shown = 0; this.bump = 0;
+      const el = document.createElement('div'); el.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none';
+      const col = document.createElement('div'); col.className = 'sledeBtns'; el.appendChild(col);
+      const mk = (html, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (cls || ''); b.innerHTML = html; b.onclick = e => { e.stopPropagation(); fn(); }; col.appendChild(b); return b; };
+      this.bBuy = mk('', () => this.buy());
+      this.bHint = mk('', () => this.hint(), 'alt');
+      mk('📅 KALENDER', () => this.go('kalender'), 'alt');
+      mk('🎬 SE INTROEN', () => this.go('intro'), 'alt');
+      mk('⚙️ NYTT SPILL', () => this.go('innst'), 'alt');
+      const say = document.createElement('button'); say.type = 'button'; say.className = 'sayb'; say.innerHTML = MG.SAY_SVG; say.style.cssText = 'position:absolute;left:16px;bottom:16px;pointer-events:auto';
+      say.onclick = e => { e.stopPropagation(); api.say(this.msg); }; el.appendChild(say);
+      api.layer(el); this.refresh();
+      api.sfx('bells');
+    },
+    refresh() {
+      const o = this.o, nx = o.nextBuy();
+      this.bBuy.innerHTML = nx ? `🛒 KJØP ${nx.name.toUpperCase()} · ${nx.price} KR` : '🛒 ALT ER KJØPT';
+      this.bBuy.disabled = !nx; this.bBuy.style.opacity = nx ? 1 : .5;
+      const hp = o.hintPrice(); this.bHint.innerHTML = hp ? `💡 HINT · ${hp} KR` : '💡 HINT · GRATIS';
+    },
+    say(text, snd) { this.msg = text; this.shown = 0; if (snd) this.api.sfx(snd); },
+    buy() { const r = this.o.buy(); this.say(r.text, r.ok ? 'fanfare' : 'bad'); if (r.ok) { this.bump = 1; this.api.fx.burst(470, 420, { kind: 'star', n: 24, speed: 360 }); this.api.fx.burst(470, 420, { kind: 'confetti', n: 24, speed: 320 }); } this.refresh(); },
+    hint() { const r = this.o.hint(); this.say(r.text, r.ok ? 'pop' : 'bad'); this.refresh(); },
+    go(name) { if (this.done) return; this.done = true; this.api.clearPanel(); this.api.close({ next: name }); },
+    tiles() { return PARTS.map((p, i) => ({ p, x: 64 + (i % 12) * 66, y: 652 + Math.floor(i / 12) * 66 })); },
+    down(x, y) {
+      for (const tl of this.tiles()) if (Math.abs(x - tl.x) < 31 && Math.abs(y - tl.y) < 31) {
+        const p = tl.p, G = this.o.G, own = (G.deler || []).includes(p.id), wait = (G.venter || []).includes(p.id);
+        const how = p.kind === 'buy' ? `Den kan du kjøpe her for ${p.price} kroner.` : p.kind === 'gold' ? `Den får du for gull i ${GAME_NAME[p.game]}.` : `Den er gjemt ${p.where}.`;
+        this.say(own ? `${p.name[0].toUpperCase() + p.name.slice(1)}. Den har du allerede!` : wait ? `${p.name[0].toUpperCase() + p.name.slice(1)}. Den venter hos meg til neste luke åpnes.` : `${p.name[0].toUpperCase() + p.name.slice(1)}. ${how}`, 'tick');
+        return;
+      }
+    },
+    update(dt) { this.t += dt; this.shown += dt * 40; this.bump = Math.max(0, this.bump - dt * 1.5); },
+    draw(g) {
+      const D = this.api.D, t = this.t, G = this.o.G, own = id => (G.deler || []).includes(id);
+      D.img(D.tex('verksted', 1200, 800, (c, W, H, R) => {
+        const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#6b3f22'); gr.addColorStop(1, '#4a2a14'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+        for (let y = 0; y < 560; y += 46) { c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, y, W, 3); }
+        for (let x = 0; x < W; x += 140) { c.fillStyle = 'rgba(0,0,0,.1)'; c.fillRect(x, 0, 4, 560); }
+        c.fillStyle = '#3a2010'; c.fillRect(0, 560, W, 240);
+        for (let x = 0; x < W; x += 90) { c.fillStyle = 'rgba(255,255,255,.04)'; c.fillRect(x, 560, 2, 240); }
+        const lg = c.createRadialGradient(470, 200, 20, 470, 300, 520); lg.addColorStop(0, 'rgba(255,220,140,.35)'); lg.addColorStop(1, 'rgba(255,220,140,0)'); c.fillStyle = lg; c.fillRect(0, 0, W, H);
+        // verktøy på veggen
+        c.strokeStyle = '#2a1a10'; c.lineWidth = 6; c.beginPath(); c.moveTo(60, 120); c.lineTo(60, 220); c.moveTo(110, 120); c.lineTo(110, 200); c.stroke();
+        c.fillStyle = '#9aa3ad'; c.fillRect(46, 110, 28, 16); c.fillRect(100, 110, 20, 30);
+      }), 0, 0, 1200, 800);
+      // lampe
+      const n = (G.deler || []).length, s = 1 + this.bump * .06;
+      D.label(`🛷 DELER ${n}/24`, 220, 46, 34, '#121736', '#ffcf2e');
+      if ((G.venter || []).length) D.label(`🎁 ${G.venter.length} ${G.venter.length === 1 ? 'DEL VENTER' : 'DELER VENTER'} TIL NESTE LUKE`, 260, 96, 20, '#e0457b', '#fff');
+      D.shadow(430, 500, 250, 22, .35);
+      g.save(); g.translate(430, 440); g.scale(s, s); sled(g, 0, 0, .95, own, { t }); g.restore();
+      julenisse(g, 1010, 600, .52, { mood: 'glad', t, wave: this.bump > 0 });
+      // snakkeboble
+      bubble(g, D, this.msg.toUpperCase(), Math.floor(this.shown), 520, 24, 360, 22, null);
+      // delene nederst
+      D.rr(24, 612, 790, 146, 20, 'rgba(0,0,0,.3)');
+      for (const tl of this.tiles()) {
+        const got = own(tl.p.id), wait = (G.venter || []).includes(tl.p.id);
+        D.rr(tl.x - 29, tl.y - 29, 58, 58, 12, got ? '#fff6d6' : 'rgba(255,255,255,.18)', got ? '#ffcf2e' : 'rgba(255,255,255,.3)', 3);
+        g.globalAlpha = got ? 1 : wait ? .8 : .3; MG.emo(g, tl.p.em, tl.x, tl.y, 34); g.globalAlpha = 1;
+        if (wait) MG.emo(g, '🎁', tl.x + 18, tl.y - 18, 20);
+        if (!got && !wait) D.text(tl.p.kind === 'buy' ? '🛒' : tl.p.kind === 'gold' ? '🥇' : '🔍', tl.x + 18, tl.y + 18, 14);
+      }
+      D.text('TRYKK PÅ EN DEL FOR Å HØRE HVOR DEN ER', 420, 784, 18, 'rgba(255,255,255,.7)');
+      D.vignette(.25);
+    }
+  };
+
   // ---------- startskjermen: natt over Maihaugen med sleden ----------
   function startScene(cv) {
     const g = cv.getContext('2d'); let t = 0, last = performance.now(), on = true;

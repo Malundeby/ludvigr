@@ -250,7 +250,9 @@
 <circle cx="1402" cy="646" r="1.6" fill="#b8925a"/>
 <circle cx="1395" cy="641" r="2.1" fill="#b8925a"/>
 <path d="M1380 460 C1397 467 1463 493 1480 500" fill="none" stroke="#b8925a" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M900 52 C900 30 900 0 900 -30" fill="none" stroke="#b8925a" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
 <path d="M1380 460 C1397 467 1463 493 1480 500" fill="none" stroke="#dcbd84" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M900 52 C900 30 900 0 900 -30" fill="none" stroke="#dcbd84" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="1368" cy="455" r="1.7" fill="#b8925a"/>
 <circle cx="1390" cy="454" r="2.0" fill="#b8925a"/>
 <circle cx="1407" cy="454" r="3.3" fill="#b8925a"/>

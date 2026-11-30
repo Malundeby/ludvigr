@@ -70,6 +70,7 @@
   .st.done b { background: #3e9a41; color: #fff; }
   .st.game { background: #ffcf2e; box-shadow: 0 2px 0 #a07c1c; }
   .st.soon { opacity: .75; }
+  .st.big { font-size: 17px; padding: 3px 12px 3px 4px; } .st.big b { width: 28px; height: 28px; font-size: 17px; background: #fff; }
   .nm { position: absolute; font-weight: bold; font-size: 11px; background: rgba(255,255,255,.72); border-radius: 5px; padding: 0 5px; white-space: nowrap; }
   .sg { position: absolute; background: #7a4a2a; color: #fff; border: 3px solid #4d2d18; border-radius: 8px; padding: 2px 12px; font-weight: bold; font-size: 18px; white-space: nowrap; box-shadow: 0 3px 0 rgba(0,0,0,.25); }
   .ar { position: absolute; font-weight: 900; font-size: 42px; letter-spacing: 3px; color: rgba(18,23,54,.4); white-space: nowrap; }
@@ -86,8 +87,8 @@
   #topright { right: max(14px, env(safe-area-inset-right)); top: 14px; display: flex; gap: 10px; align-items: flex-start; }
   #music { width: 60px; height: 60px; border: none; font-size: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
   #music.off { opacity: .55; }
-  #mini { padding: 6px; border-radius: 14px; display: grid; grid-template-columns: 88px 88px; gap: 3px; }
-  #mini div { position: relative; height: 60px; border-radius: 5px; background-size: 100% 100%; background-color: #86c45e; overflow: hidden; opacity: .6; border: 2px solid transparent; }
+  #mini { padding: 6px; border-radius: 14px; display: grid; grid-template-columns: 70px 70px 70px; gap: 3px; }
+  #mini div { position: relative; height: 48px; border-radius: 5px; background-size: 100% 100%; background-color: #86c45e; overflow: hidden; opacity: .6; border: 2px solid transparent; }
   #mini div.on { opacity: 1; border-color: #ffcf2e; box-shadow: 0 0 0 2px #ffcf2e; }
   #mini div span { position: absolute; left: 2px; bottom: 2px; font-size: 9px; font-weight: 900; color: #121736; background: rgba(255,255,255,.85); border-radius: 4px; padding: 0 3px; line-height: 12px; }
   #mini s { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #ffcf2e; border: 1.5px solid #121736; }
@@ -105,7 +106,7 @@
   #walkMark { display: none !important; visibility: hidden; position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 3px #e0457b; display: none; pointer-events: none; animation: blink 1s ease-in-out infinite; }
   #bigmap { position: fixed; top:0;right:0;bottom:0;left:0; z-index: 25; background: rgba(18,23,54,.92); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; }
   #bigmap h2 { color: #ffcf2e; font-size: 30px; font-weight: 900; }
-  #bmGrid { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #bmGrid { position: relative; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
   #bmGrid > div { position: relative; background-size: 100% 100%; border-radius: 10px; overflow: hidden; border: 3px solid rgba(255,255,255,.3); }
   #bmGrid > div.on { border-color: #ffcf2e; }
   #bmGrid .lbl { position: absolute; left: 8px; top: 6px; background: #121736; color: #ffcf2e; font-weight: 900; font-size: 16px; padding: 2px 10px; border-radius: 999px; }
@@ -164,7 +165,10 @@
   #palette button.done { background: #7ee081; }
   #palette .sep { width: 3px; height: 80px; background: rgba(255,255,255,.3); flex: none; }
   body.building #play, body.building #near, body.building #urgent, body.building #count, body.building #meters { display: none !important; }
-  #count { position: fixed; right: max(14px, env(safe-area-inset-right)); top: 222px; padding: 6px 16px; font-size: 18px; z-index: 5; }
+  #count.bump { animation: cBump 1.4s ease-out; }
+  @keyframes cBump { 0% { transform: scale(1); } 15% { transform: scale(1.5); background: #ffcf2e; color: #121736; } 30% { transform: scale(1.2); } 45% { transform: scale(1.4); background: #ffcf2e; color: #121736; } 100% { transform: scale(1); } }
+  #count .pk { display: inline-block; animation: pulse 1.2s infinite; }
+  #count { position: fixed; transform-origin: 100% 50%; right: max(14px, env(safe-area-inset-right)); top: 196px; padding: 6px 16px; font-size: 18px; z-index: 5; }
 
   #near { left: 50%; top: 72px; transform: translateX(-50%); display: none; align-items: center; gap: 14px; background: #fff;
           border-radius: 22px; padding: 10px 12px 10px 24px; box-shadow: 0 6px 0 #e0457b, 0 10px 30px rgba(0,0,0,.3); }
@@ -204,6 +208,16 @@
   #setBox .plist button { width: 76px; height: 76px; border-radius: 50%; border: 5px solid #fff; color: #fff; font-family: inherit; font-weight: 900; font-size: 34px; box-shadow: 0 5px 0 rgba(0,0,0,.3); cursor: pointer; }
   #setBox .plist button.on { border-color: #ffcf2e; box-shadow: 0 0 0 5px #ffcf2e; }
   #setBox p { font-size: 20px; font-weight: bold; }
+  #enModal { z-index: 11; }
+  .enBar { position: relative; width: 100%; height: 34px; border-radius: 17px; background: #2b3566; overflow: hidden; }
+  .enBar span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 17px; }
+  .enBar b { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; color: #fff; text-shadow: 0 2px 0 #121736; }
+  .doors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+  .doors button { border: none; border-radius: 22px; background: #fff6d6; box-shadow: 0 6px 0 #a07c1c; font-family: inherit; font-weight: 900; font-size: 22px; color: #121736; padding: 12px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .doors button b { font-size: 44px; line-height: 1; } .doors button i { font-style: normal; font-size: 14px; color: #b5523b; }
+  .doors button:active { transform: translateY(4px); box-shadow: 0 2px 0 #a07c1c; }
+  @media (max-height: 560px), (max-width: 600px) { .doors { gap: 8px; } .doors button { font-size: 16px; padding: 8px 4px; } .doors button b { font-size: 30px; } .enBar { height: 26px; } }
+  @media (max-height: 560px) { .doors { grid-template-columns: 1fr 1fr 1fr 1fr; } }
   .big.red { background: #e0453a; color: #fff; box-shadow: 0 6px 0 #9a2a20; }
   /* mobil: kortene passer på skjermen og kan rulles, knappene brekker til ny linje */
   @media (max-height: 560px), (max-width: 600px) {
@@ -313,8 +327,8 @@
   body.small #hammer b { font-size: 28px; }
   body.small #urgent { top: 132px; font-size: 16px; padding: 6px 14px; border-radius: 16px; }
   body.small #toast { font-size: 22px; padding: 10px 20px; }
-  body.small #mini { grid-template-columns: 74px 74px; }
-  body.small #mini div { height: 50px; }
+  body.small #mini { grid-template-columns: 60px 60px 60px; }
+  body.small #mini div { height: 41px; }
   body.small #mpBar { bottom: 14px; font-size: 15px; padding: 6px 14px; }
   body.small #gjemBtn { bottom: 60px; font-size: 18px; padding: 10px 20px; }
   /* mobil på høykant: tittelen under knappene, så den ikke krasjer */
@@ -331,7 +345,7 @@
 <body>
 <div id="view">
   <div id="world">
-    <img id="map" alt="" src="kart1.svg">
+    <img id="map" alt="" src="kart8.svg">
     <div id="built"></div>
     <div id="walkMark"></div>
     <div id="labels"></div>
@@ -397,6 +411,7 @@
   <button id="bmClose" type="button" aria-label="Lukk kartet">✕</button></div>
 <div id="topModal" class="modal"><div class="box" id="topBox"><h2>🏆 TOPPLISTE</h2><div id="topGrid"></div><div class="row"><button class="big" id="topClose" type="button">LUKK</button></div></div></div>
 
+<div id="enModal" class="modal"><div class="box" id="enBox"></div></div>
 <div id="card" class="modal">
   <div class="box">
     <div class="num" id="cNum">1</div>
@@ -445,6 +460,9 @@
 <script src="games/regn.js"></script>
 <script src="games/pinnsvin.js"></script>
 <script src="games/bil.js"></script>
+<script src="games/monster.js"></script>
+<script src="games/vekt.js"></script>
+<script src="nyekart.js"></script>
 <script src="musikk.js"></script>
 <script src="jul.js"></script>
 <script src="stier.js"></script>
@@ -452,19 +470,36 @@
 <script>
 (() => {
   const D = window.MAIHAUGEN;
-  // byggeområdet: to nye kart øverst
-  D.kart5 = { title: 'Nybygda', col: { rects: Bygg.FOREST.kart5.slice(), polys: [], docks: [] }, stations: [], names: [], signs: [[700, 1050, '↓ Til Byen'], [1400, 560, 'Ludvigs bygd →']], areas: [[560, 470, 'NYBYGDA']] };
-  D.kart6 = { title: 'Ludvigs bygd', col: { rects: Bygg.FOREST.kart6.slice(), polys: [], docks: [] }, stations: [], names: [], signs: [[700, 1050, '↓ Til Setrene'], [40, 560, '← Nybygda']], areas: [[520, 470, 'LUDVIGS BYGD']] };
-  D.kart1.signs.push([1150, 30, '↑ Til Nybygda']); D.kart2.signs.push([700, 30, '↑ Til Ludvigs bygd']);
+  // Kartet i 3 x 3: Nybygda, Barnas gård og Julemarkedet øverst, Byen, Nissens verksted og Setrene i midten,
+  // Bygda sør, OL-parken og Bygda nord nederst. Kart som ikke er bygget ennå, er snødekte og har et skilt «Åpner snart».
+  const NK = window.NYE_KART || {};
+  const newMap = (k, title, signs, extra) => Object.assign({ title, col: { rects: (NK[k] || []).slice(), polys: [], docks: [] }, stations: [], names: [], signs, areas: [] }, extra || {});
+  D.kart5 = { title: 'Nybygda', col: { rects: Bygg.FOREST.kart5.slice(), polys: [], docks: [] }, stations: [], names: [], signs: [[700, 1050, '↓ Til Byen'], [1360, 500, 'Barnas gård →']], areas: [[560, 470, 'NYBYGDA']] };
+  D.kart6 = newMap('kart6', 'Barnas gård', [[40, 490, '← Nybygda'], [1330, 490, 'Julemarkedet →'], [830, 1040, '↓ Nissens verksted']], { soon: true });
+  D.kart7 = newMap('kart7', 'Julemarkedet', [[40, 490, '← Barnas gård'], [930, 1040, '↓ Setrene']], { soon: true });
+  D.kart9 = newMap('kart9', 'OL-parken', [[40, 480, '← Bygda sør'], [1350, 490, 'Bygda nord →'], [830, 30, '↑ Nissens verksted']], { soon: true });
+  D.kart8 = newMap('kart8', 'Nissens verksted', [[30, 290, '← Byen'], [1390, 290, 'Setrene →'], [830, 30, '↑ Barnas gård'], [830, 1040, '↓ OL-parken']], {
+    areas: [[60, 1010, 'NISSENS VERKSTED']],
+    names: [[140, 750, 'Nissebua'], [1330, 765, 'Pakkeloftet'], [180, 980, 'Stabburet'], [1350, 980, 'Reinsdyrfjøset']],
+    stations: [
+      { n: 'slede', icon: '🛷', place: 'Sledeverkstedet', game: 'Sleden og julenissen', say: 'se sleden, kjøpe deler og få hint av julenissen', lx: 300, ly: 140, r: [330, 170, 360, 220] },
+      { n: 'energi', icon: '⚡', place: 'Energisenteret', game: 'Få mer energi', say: 'regne og løse oppgaver for å få energi', lx: 930, ly: 140, r: [960, 170, 280, 200] }
+    ] });
+  D.kart1.signs.forEach(sg => { if (/Setrene/.test(sg[2])) sg[2] = 'Nissens verksted →'; });
+  D.kart1.signs.push([1110, 30, '↑ Til Nybygda']);
+  D.kart2.signs.forEach(sg => { if (/Byen/.test(sg[2])) sg[2] = '← Nissens verksted'; });
+  D.kart2.signs.push([930, 30, '↑ Julemarkedet']);
+  D.kart3.signs.forEach(sg => { if (/Øygarden/.test(sg[2])) sg[2] = 'OL-parken →'; });
+  D.kart4.signs.forEach(sg => { if (/Bygda sør/.test(sg[2])) sg[2] = '← OL-parken'; });
   // billettluka ved Besøkssenteret
   const BOOTH = [1295, 880, 60, 60];
   D.kart1.stations.push({ n: 21, place: 'Billettluka', game: 'Selg billetter', say: 'selge billetter til de som skal inn i parken', lx: 1240, ly: 832, r: BOOTH });
   D.kart1.col.rects.push(BOOTH);
   const NSTATIONS = 21;
-  const MINI = { kart5: 'NYBYGDA', kart6: 'LUDVIGS BYGD', kart1: 'BYEN', kart2: 'SETRENE', kart3: 'BYGDA SØR', kart4: 'BYGDA NORD' };
-  const ORDER = ['kart5', 'kart6', 'kart1', 'kart2', 'kart3', 'kart4'];
+  const MINI = { kart5: 'NYBYGDA', kart6: 'BARNAS GÅRD', kart7: 'JULEMARKEDET', kart1: 'BYEN', kart8: 'VERKSTEDET', kart2: 'SETRENE', kart3: 'BYGDA SØR', kart9: 'OL-PARKEN', kart4: 'BYGDA NORD' };
+  const ORDER = ['kart5', 'kart6', 'kart7', 'kart1', 'kart8', 'kart2', 'kart3', 'kart9', 'kart4'];
   const W = 1600, H = 1100, R = 15, SPEED = 160;
-  const GRID = { kart5: [0, -1], kart6: [1, -1], kart1: [0, 0], kart2: [1, 0], kart3: [0, 1], kart4: [1, 1] };
+  const GRID = { kart5: [0, -1], kart6: [1, -1], kart7: [2, -1], kart1: [0, 0], kart8: [1, 0], kart2: [2, 0], kart3: [0, 1], kart9: [1, 1], kart4: [2, 1] };
   const AT = {}; for (const k in GRID) AT[GRID[k].join(',')] = k;
   const $ = id => document.getElementById(id);
   const view = $('view'), world = $('world'), mapImg = $('map'), boy = $('boy'), boyTag = $('boyTag');
@@ -484,7 +519,7 @@
   // Last alle kartbildene på forhånd så byttet går fort
   const pre = {};
   function preload() { for (const k in D) { const im = new Image(); im.src = LETT ? 'bilder/' + k + '.jpg' : k + '.svg'; pre[k] = im; } }
-  preload(); mapImg.src = pre.kart1.src;
+  preload(); mapImg.src = pre.kart8.src;
   if (LETT) document.body.classList.add('lett');
   function goLett() {
     if (LETT) return;
@@ -495,7 +530,9 @@
   const SHIRT = { L: '#2f6fd6', K: '#e0453a', 'Ø': '#3e9a41', M: '#8e4fd6', V: '#ff8a1e' };
   // kofta til Nils er alltid rød. Spillerne skilles på bokstaven over hodet.
   const KOFTE = '#b3242a';
-  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 13: 'regn', 9: 'pinnsvin', 5: 'bil' };
+  // Regnekampen er flyttet fra Skolestua til energisenteret. slede og energi er stedene i Nissens verksted.
+  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 9: 'pinnsvin', 5: 'bil', slede: 'slede', energi: 'energi' };
+  const SPECIAL = { slede: 1, energi: 1 };
   const RENAME = { 14: 'Eplejakten', 19: 'Hest og kjerre', 17: 'Ro og fisk' };
   const SAYNAME = { 14: 'plukke epler og passe deg for biene', 19: 'kjøre hest og kjerre', 17: 'ro rundt og fiske' };
   for (const k in D) for (const st of D[k].stations) if (RENAME[st.n]) { st.game = RENAME[st.n]; st.say = SAYNAME[st.n]; }
@@ -503,12 +540,12 @@
 
   let P = null;           // valgt spiller
   let visited = new Set();
-  const S = { map: 'kart1', x: 1335, y: 990, ang: 0, phase: 0 };
+  const S = { map: 'kart8', x: 800, y: 760, ang: 0, phase: 0 };
   // tilstand som lagres for hver spiller
   let G = null;
   // Ny lagring for Julenissen på Maihaugen. Lagringer med eldre versjon blir automatisk til nye (ny start 1. desember).
   const SAVE_V = 2;
-  function fresh() { return { v: SAVE_V, map: 'kart1', x: 1335, y: 990, coins: 20, stars: {}, visited: [], energi: 100, math: 1, mathRun: 0, data: {}, ts: 0,
+  function fresh() { return { v: SAVE_V, map: 'kart8', x: 800, y: 760, coins: 20, stars: {}, visited: [], energi: 100, math: 1, mathRun: 0, data: {}, ts: 0,
     deler: [], venter: [], medal: {}, top5: {}, tried: {}, luker: [], lockDay: 0, introSeen: false, hint: { d: 0, n: 0 }, funnet: [] }; }
   let dirty = false, online = null, others = {};
   function markDirty() { dirty = true; if (G) { G.ts = Date.now(); store.set('mh-p-' + P, snapshot()); } }
@@ -558,7 +595,7 @@
   }
 
   // --- finne vei over alle kartene (turer fra det store kartet) ---
-  const CELL = 20, CW = W / CELL, CH = H / CELL, GW = CW * 2, GH = CH * 3;
+  const CELL = 20, CW = W / CELL, CH = H / CELL, GW = CW * 3, GH = CH * 3;
   const offOf = k => [GRID[k][0] * W, (GRID[k][1] + 1) * H];
   const gridCache = {};
   // Stiene på kartet (fra stier.js): én bit per rute. Bygget vei i Nybygda og Ludvigs bygd teller også som sti.
@@ -690,7 +727,7 @@
     for (const a of m.areas) h += `<div class="ar" style="left:${a[0]}px;top:${a[1]}px">${a[2]}</div>`;
     for (const n of m.names) h += `<div class="nm" style="left:${n[0]}px;top:${n[1]}px">${n[2].toUpperCase()}</div>`;
     for (const s of m.signs) h += `<div class="sg" style="left:${s[0]}px;top:${s[1]}px">${s[2].toUpperCase()}</div>`;
-    for (const s of m.stations) h += GAMES[s.n] ? `<div class="st${visited.has(s.n) ? ' done' : ''} game" style="left:${s.lx}px;top:${s.ly}px"><b>${visited.has(s.n) ? '✓' : s.n}</b>${s.place.toUpperCase()}${starStr(s.n) ? `<i>${starStr(s.n)}</i>` : ''}</div>` : `<div class="nm" style="left:${s.lx + 10}px;top:${s.ly + 8}px">${s.place.toUpperCase()}</div>`;
+    for (const s of m.stations) h += GAMES[s.n] ? `<div class="st${visited.has(s.n) ? ' done' : ''} game${s.icon ? ' big' : ''}" style="left:${s.lx}px;top:${s.ly}px"><b>${s.icon || (visited.has(s.n) ? '✓' : s.n)}</b>${s.place.toUpperCase()}${starStr(s.n) ? `<i>${starStr(s.n)}</i>` : ''}</div>` : `<div class="nm" style="left:${s.lx + 10}px;top:${s.ly + 8}px">${s.place.toUpperCase()}</div>`;
     if (S.map === 'kart1') h += `<div class="ud" style="left:${BOOTH[0]}px;top:${BOOTH[1]}px;width:60px;height:60px"><svg viewBox="0 0 60 60" width="60" height="60"><rect x="5" y="7" width="58" height="56" rx="4" fill="#000" opacity=".2"/><rect x="0" y="0" width="60" height="36" fill="#6d5136" stroke="#3e2c1c" stroke-width="3"/><rect x="2" y="34" width="56" height="25" fill="#b5523b" stroke="#6b2f22" stroke-width="2.5"/><rect x="10" y="38" width="40" height="14" fill="#fff6d6" stroke="#6b2f22" stroke-width="2"/><text x="30" y="49" text-anchor="middle" font-size="11">🎟️</text></svg></div>`;
     $('labels').innerHTML = h;
     $('title').textContent = m.title.toUpperCase();
@@ -709,7 +746,7 @@
 
   // --- telleren oppe til høyre viser bare slededelene ---
   const NPARTS = 24;
-  function countHud() { $('count').textContent = `🛷 DELER ${G && G.deler ? G.deler.length : 0}/${NPARTS}`; }
+  function countHud() { $('count').innerHTML = `🛷 DELER ${G && G.deler ? G.deler.length : 0}/${NPARTS}${G && G.venter && G.venter.length ? ' <span class="pk">🎁</span>' : ''}`; }
   // --- lommebok og målere ---
   function hud() {
     if (!G) return;
@@ -731,19 +768,56 @@
     u.innerHTML = '⚡ ENERGIEN ER SNART TOM!<br>DRA TIL NISSENS VERKSTED.'; u.style.display = 'block';
     clearTimeout(lowT); lowT = setTimeout(() => { u.style.display = 'none'; }, 7000);
   }
-  function goEnergy() { $('urgent').style.display = 'none'; energyGame(); }
+
   let toastT = null;
   function toast(t, ms) { const e = $('toast'); e.innerHTML = t; e.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => e.style.display = 'none', ms || 2200); }
   let urgentT = 0;
   // energi: hvert minispill koster energi. Tom bar? Regn noen stykker for å få mer.
   function needs(dt) { hudT += dt; if (hudT > 1) { hudT = 0; hud(); } }
   function addEnergy(n) { G.energi = Math.max(0, Math.min(100, (G.energi == null ? 100 : G.energi) + n)); markDirty(); hud(); }
-  async function energyGame() {
-    closeCard(); setSong('park');
-    const res = await MG.open('energi', { title: 'Regn for energi', shirt: KOFTE, say, sfx, opts: { energy: () => G.energi, addEnergy },
+  // --- energisenteret: Regnestua, Mønsterrommet, Vekta og Regnekampen. Alt er gratis, og hvert riktige svar gir 20 energi. ---
+  const EN_GAMES = { energi: 'Regnestua', monster: 'Mønsterrommet', vekt: 'Vekta' };
+  function lvGet(k) { G.lv = G.lv || {}; return (G.lv[k] || { l: 1 }).l; }
+  function lvResult(k, ok) {
+    G.lv = G.lv || {}; const v = G.lv[k] = G.lv[k] || { l: 1, run: 0 };
+    v.run = ok ? Math.max(0, v.run) + 1 : Math.min(0, v.run) - 1;
+    if (v.run >= 3) { v.l = Math.min(6, v.l + 1); v.run = 0; }
+    if (v.run <= -2) { v.l = Math.max(1, v.l - 1); v.run = 0; }
+    markDirty();
+  }
+  async function energyGame(kind) {
+    kind = typeof kind === 'string' ? kind : 'energi';
+    closeCard(); $('enModal').style.display = 'none';
+    if (kind === 'regn') { await startGame(REGN_ST); openEnergi(); return; }
+    setSong(kind === 'energi' ? 'park' : 'jul');
+    const res = await MG.open(kind, { title: EN_GAMES[kind], shirt: KOFTE, say, sfx, noMath: kind !== 'energi',
+      opts: { energy: () => G.energi, addEnergy, level: () => lvGet(kind), levelResult: ok => lvResult(kind, ok) },
       getCoins: () => G.coins, addCoins: n => { G.coins = Math.max(0, G.coins + n); markDirty(); hud(); }, getMath: () => G.math, mathResult, apply: () => {} });
-    if (res && res.again) setTimeout(energyGame, 60);
-    markDirty(); hud(); netTick(true);
+    setSong('park'); markDirty(); hud(); netTick(true);
+    if (res && res.again) setTimeout(() => energyGame(kind), 60); else openEnergi();
+  }
+  function openEnergi() {
+    const en = Math.round(G.energi == null ? 100 : G.energi);
+    const door = (k, em, name, sub) => `<button type="button" data-g="${k}"><b>${em}</b>${name}<i>${sub}</i></button>`;
+    $('enBox').innerHTML = `<div class="row" style="margin:0"><h2>⚡ ENERGISENTERET</h2><button class="say" id="enSay" type="button" aria-label="Les opp">${MG.SAY_SVG}</button></div>
+      <div class="enBar"><span style="width:${Math.max(3, en)}%;background:${en < 40 ? '#ffb03d' : '#ffcf2e'}"></span><b>⚡ ${en} / 100</b></div>
+      <p class="g">HVERT RIKTIGE SVAR GIR 20 ENERGI. HER ER ALT GRATIS!</p>
+      <div class="doors">${door('energi', '🧮', 'REGNESTUA', 'PLUSS OG MINUS')}${door('monster', '🔷', 'MØNSTERROMMET', 'HVA KOMMER ETTER?')}${door('vekt', '⚖️', 'VEKTA', 'LEGG PÅ LODD')}${door('regn', '🤼', 'REGNEKAMPEN', 'MOT SØSKEN')}</div>
+      <div class="row"><button class="big" id="enBack" type="button" style="background:#8fd3ff;color:#08324d;box-shadow:0 6px 0 #3b8ec2">TILBAKE</button></div>`;
+    $('enBox').querySelectorAll('.doors button').forEach(b => b.onclick = () => { sfx('tick'); energyGame(b.dataset.g); });
+    $('enBack').onclick = () => { $('enModal').style.display = 'none'; };
+    $('enSay').onclick = () => say(`Energisenteret. Du har ${en} energi. Hvert riktige svar gir tjue energi. Velg en dør: Regnestua, Mønsterrommet, Vekta eller Regnekampen.`);
+    $('enModal').style.display = 'flex';
+  }
+  // energiknappen: Nils går av seg selv til energisenteret i Nissens verksted
+  let arriveOpen = null;
+  function goEnergy() {
+    $('urgent').style.display = 'none';
+    if (!started || MG.isOpen()) return;
+    if (GJ) { toast('🙈 DU ER MIDT I GJEMSEL'); return; }
+    closeCard(); closeBigMap();
+    if (nearSt && nearSt.n === 'energi') return openEnergi();
+    startRoute('kart8', 1100, 410); if (auto) arriveOpen = 'energi';
   }
   $('enBtn').addEventListener('click', goEnergy);
   $('urgent').addEventListener('click', goEnergy);
@@ -941,7 +1015,7 @@
   }
   addEventListener('resize', place);
 
-  const paused = () => $('card').style.display === 'flex' || started === false || MG.isOpen() || $('bigmap').style.display === 'flex' || (window.BY && BY.active());
+  const paused = () => $('card').style.display === 'flex' || $('enModal').style.display === 'flex' || $('setModal').style.display === 'flex' || started === false || MG.isOpen() || $('bigmap').style.display === 'flex' || (window.BY && BY.active());
   let last = performance.now(), saveT = 0;
   const footL = $('footL'), footR = $('footR'), armL = $('armL'), armR = $('armR');
   function frame(t) {
@@ -985,6 +1059,7 @@
     if (!pz) needs(dt, mag > 0);
     moveOthers(dt); netTick(); if (window.BY) BY.updateNpcs(dt);
     place(); updateNear(false);
+    if (arriveOpen && !auto) { const k = arriveOpen; arriveOpen = null; if (nearSt && nearSt.n === k && !paused()) openCard(); }
     saveT += dt; if (saveT > 2 && G && !netFrame) { saveT = 0; store.set('mh-p-' + P, snapshot()); if (mag > 0 || G.x !== Math.round(S.x)) { G.ts = Date.now(); dirty = true; } }
     netFrame = false;
     measure(t, pz);
@@ -1126,7 +1201,9 @@
     $('mpNo').onclick = () => { clearTimeout(t); mpModal(''); mpSend('decline', { id: d.id }); };
   }
   function stationN(n) { for (const k in D) for (const st of D[k].stations) if (st.n === n) return st; return { n }; }
-  const REGN_ST = (() => { for (const k in D) for (const st of D[k].stations) if (st.n === 13) return st; return { n: 13, place: 'Skolestua', game: 'Regnekamp', say: 'regne' }; })();
+  // Regnekampen står i energisenteret
+  const REGN_ST = { n: 'regn', place: 'Energisenteret', game: 'Regnekampen', say: 'ha regnekamp med søsken' };
+  GAMES.regn = 'regn';
   // --- gjemsel: én leter, én eller flere gjemmer seg ---
   function pickGroup(cb) {
     const l = Object.keys(others);
@@ -1284,6 +1361,7 @@
     if (GJ) { toast('🙈 DU ER MIDT I GJEMSEL'); return; }
     if (!nearSt) { say('Gå bort til et sted med et tall først.'); return; }
     const s = nearSt;
+    if (SPECIAL[s.n]) { if (!visited.has(s.n)) { visited.add(s.n); markDirty(); } return s.n === 'slede' ? openSlede() : openEnergi(); }
     cardSt = s;
     $('cNum').textContent = s.n; $('cPlace').textContent = s.place.toUpperCase(); $('cGame').textContent = s.game.toUpperCase();
     const has = !!GAMES[s.n];
@@ -1292,7 +1370,7 @@
     const tg = GAMES[s.n]; $('cTop').innerHTML = TOP_NAMES[tg] ? '<h4>🏆 TOPP 10</h4>' + topTable(tg) : '';
     if (TOP_NAMES[tg]) loadTop(() => { if (cardSt === s && $('card').style.display === 'flex') $('cTop').innerHTML = '<h4>🏆 TOPP 10</h4>' + topTable(tg); });
     const gname = GAMES[s.n], cost = gname && !FREE_GAMES[gname] ? COST : 0, low = cost && (G.energi == null ? 100 : G.energi) < cost;
-    $('cGo').textContent = low ? '⚡ REGN FOR ENERGI' : cost ? `SPILL! ⚡${cost}` : 'SPILL!';
+    $('cGo').textContent = low ? '⚡ HENT ENERGI' : cost ? `SPILL! ⚡${cost}` : 'SPILL!';
     $('cGo').style.background = low ? '#ffcf2e' : ''; $('cGo').style.boxShadow = low ? '0 6px 0 #a07c1c' : '';
     $('card').style.display = 'flex';
     if (!s.built && !visited.has(s.n)) { visited.add(s.n); markDirty(); buildLabels(); place(); }
@@ -1301,14 +1379,14 @@
   async function startGame(st, joinId) {
     const s = st && st.n ? st : cardSt, name = GAMES[s.n]; if (!name) return;
     if (!FREE_GAMES[name] && typeof joinId !== 'string') {
-      if ((G.energi == null ? 100 : G.energi) < COST) { toast('⚡ FOR LITE ENERGI<br>REGN FOR Å FÅ MER', 2200); say('Du har for lite energi. Regn noen stykker for å få mer.'); energyGame(); return; }
+      if ((G.energi == null ? 100 : G.energi) < COST) { closeCard(); toast('⚡ FOR LITE ENERGI<br>DRA TIL ENERGISENTERET', 2600); say('Du har for lite energi. Nå går vi til energisenteret i Nissens verksted.'); goEnergy(); return; }
       addEnergy(-COST);
     }
     closeCard(); keys.length = 0; for (const k in keys) keys[k] = false;
     setSong(name);
     const res = await MG.open(name, {
       title: s.game, shirt: KOFTE, say, sfx,
-      opts: { station: s.n, data: (G.data[name] = G.data[name] || {}), extra: Math.min(8, Math.floor(BY.houseCount() / 3)),
+      opts: { station: s.n, data: (G.data[name] = G.data[name] || {}), extra: Math.min(8, Math.floor(BY.houseCount() / 3)), energy: () => G.energi, addEnergy,
         duel: name === 'bil' ? { me: P, joinId: typeof joinId === 'string' ? joinId : null, list: () => Object.keys(others), shirt: p => SHIRT[p] || '#999', cur: () => mpCur, now: sNow,
           invite: pl => mpSend('invite', { kind: 'bil', players: [P].concat(pl) }), set: (id, v) => mpSend('set', { id, v }), start: id => mpSend('set', { id, v: {}, st: 'play' }), leave: id => mpSend('leave', { id }) }
         : name === 'regn' ? { me: P, joinId: typeof joinId === 'string' ? joinId : null, list: () => Object.keys(others), shirt: p => SHIRT[p] || '#999', cur: () => mpCur,
@@ -1487,11 +1565,12 @@
     else if (kind === 'crash') { nz(0, .7, 'lowpass', 1800, .5, 200); nz(0, .25, 'highpass', 3000, .25); tone(120, 35, .5, 'sine', .4); }
     else if (kind === 'whoosh') nz(0, .6, 'bandpass', 400, .25, 3500);
   }
-  window.MH = { S, get G() { return G; }, get others() { return others; }, buildLabels: () => { buildLabels(); place(); } };
+  window.MH = { S, get G() { return G; }, get others() { return others; }, buildLabels: () => { buildLabels(); place(); }, get nearSt() { return nearSt; },
+    routeTo: (k, x, y) => routeTo(k, x, y), startRoute: (k, x, y) => startRoute(k, x, y), get auto() { return auto; }, openCard: () => openCard(), openBigMap: () => openBigMap() };
   // --- stort kart ---
-  const ICON = { fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', kiosk: '🏪', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮', pinnsvin: '🦔', bil: '🏎️' };
+  const ICON = { slede: '🛷', energi: '⚡', fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', kiosk: '🏪', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮', pinnsvin: '🦔', bil: '🏎️' };
   function openBigMap() {
-    const vw = innerWidth - 24, vh = innerHeight - 150, cw = Math.min(vw / 2 - 6, (vh / 3 - 6) * W / H), ch = cw * H / W;
+    const vw = innerWidth - 24, vh = innerHeight - 150, cw = Math.min(vw / 3 - 6, (vh / 3 - 6) * W / H), ch = cw * H / W;
     let h = '';
     for (const k of ORDER) {
       let m = '';
@@ -1633,6 +1712,52 @@
     const n = JUL.lukes(JUL.trusted());
     if (lastLukes >= 0 && n > lastLukes && !G.luker.includes(n)) { storyBusy = true; runCalendar('auto').then(() => { storyBusy = false; deliverPending(); buildLabels(); place(); }); }
   }, 4000);
+
+  // --- sledeverkstedet: sleden, kjøp av deler og hint ---
+  const cap = t => t[0].toUpperCase() + t.slice(1);
+  // en ny del: leveres med en gang, eller venter hos julenissen hvis man har like mange deler som åpne luker
+  function gotPart(id) {
+    if (JUL.has(G, id)) return 'har';
+    if (G.deler.length < partLimit()) { G.deler.push(id); markDirty(); partHud(true); return 'ny'; }
+    G.venter.push(id); markDirty(); partHud(false); return 'venter';
+  }
+  function hintPrice() { const d = JUL.day(JUL.now()); return G.hint && G.hint.d === d && G.hint.n >= 1 ? 10 : 0; }
+  function buyHint() {
+    const d = JUL.day(JUL.now()), price = hintPrice();
+    if (price && G.coins < price) return { ok: false, text: `Et hint til koster ${price} kroner, og du har ${G.coins}. Spill litt for å tjene mer!` };
+    G.coins -= price; G.hint = { d, n: (G.hint && G.hint.d === d ? G.hint.n : 0) + 1 }; markDirty(); hud();
+    return { ok: true, text: JUL.hintFor(G, Math.max(1, d), READY_MAPS, G.hint.n - 1).text + (price ? '' : ' Det var dagens gratis hint.') };
+  }
+  function buyPart() {
+    const p = JUL.BUY_ORDER.find(q => !JUL.has(G, q.id));
+    if (!p) return { ok: false, text: 'Du har kjøpt alle delene jeg har. Resten må du finne!' };
+    const lim = partLimit();
+    if (G.deler.length >= lim) return { ok: false, text: lim === 0 ? 'Vi kan ikke begynne før den første luka er åpnet. Kom tilbake kl. 18!' : 'Du har like mange deler som åpne luker. Kom tilbake når neste luke åpnes kl. 18!' };
+    if (G.coins < p.price) return { ok: false, text: `${cap(p.name)} koster ${p.price} kroner. Du har ${G.coins}. Spill for å tjene mer!` };
+    G.coins -= p.price; hud(); gotPart(p.id);
+    return { ok: true, text: `Takk! Nå har sleden ${p.name}!` };
+  }
+  function sledeWelcome() {
+    const n = G.deler.length, w = G.venter.length;
+    if (w) return `Hei! Jeg passer på ${w === 1 ? 'en del' : w + ' deler'} for deg. Den setter vi på når neste luke åpnes.`;
+    if (!n) return 'Hei, Nissen Nils! Her står sleden min. Delene du finner, setter vi på her.';
+    if (n >= 24) return 'Sleden er hel! Tusen takk, Nissen Nils!';
+    return `Hei! Nå har sleden ${n} av 24 deler. Trykk på en del for å høre hvor den er.`;
+  }
+  async function openSlede() {
+    closeCard(); setSong('jul');
+    const res = await MG.open('slede', hostFor({ title: 'Sledeverkstedet', bare: false, opts: { G, welcome: sledeWelcome, nextBuy: () => JUL.BUY_ORDER.find(q => !JUL.has(G, q.id)), buy: buyPart, hint: buyHint, hintPrice } }));
+    setSong('park'); markDirty(); buildLabels(); place(); netTick(true);
+    if (res && res.next === 'kalender') { await runCalendar('view'); return openSlede(); }
+    if (res && res.next === 'intro') { await runIntro(); return openSlede(); }
+    if (res && res.next === 'innst') openSettings();
+  }
+  // telleren spretter og blinker når man får en ny del
+  function partHud(bump) {
+    countHud();
+    const c = $('count'); if (!bump) return;
+    c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); sfx('fanfare'); fireworks();
+  }
 
   // --- innstillinger: Nytt spill ---
   // Sletter bare den spillerens fremgang (ikke byggene), og viser introduksjonen på nytt. Krever to trykk.

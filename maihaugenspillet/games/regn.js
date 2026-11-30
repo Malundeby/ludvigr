@@ -1,4 +1,4 @@
-// Skolestua: Regnekamp mot en annen spiller på sin egen enhet. Ti stykker hver, på hvert sitt nivå.
+// Energisenteret: Regnekamp mot en annen spiller på sin egen enhet. Ti stykker hver, på hvert sitt nivå.
 // For hvert stykke får den som svarte riktig raskest, poenget. Tiden måles på hver enhet.
 (() => {
   const N = 10, WAIT = 120;
@@ -54,6 +54,8 @@
         const ok = await a.ask(`STYKKE ${i + 1} AV ${N}<br>${t.a} ${t.op} ${t.b} = ?`, t.ans, `Hva er ${t.a} ${t.op === '+' ? 'pluss' : 'minus'} ${t.b}?`);
         if (ok === null) return;
         a.mathResult(ok);
+        // Regnekampen står i energisenteret: hvert riktige svar gir 20 energi
+        if (ok && a.opts.addEnergy) { a.opts.addEnergy(20); this.flash = { txt: '+20 ⚡', t: 1 }; }
         this.mine.push(ok ? Math.round(performance.now() - t0) : -1);
         this.duel.set(this.id, { a: this.mine });
       }
