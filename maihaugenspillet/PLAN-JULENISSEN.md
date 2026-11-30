@@ -24,6 +24,31 @@ Byggingen gjøres i trinn. Hvert trinn testes i nettleseren og legges ut før de
 - Når alle 24 delene er på plass: avslutning der sleden letter og flyr over Maihaugen, julenissen takker, og man får et diplom. Etterpå kan man spille videre som før.
 - Musikk: rolig julemusikk med bjeller, laget i nettleseren slik musikken er i dag. Kan slås av som før.
 
+## Oppstart og tider
+
+- **Før 1. desember kl. 07.00:** startskjermen viser «Julenissen på Maihaugen» med en nedtelling til kl. 07.00 1. desember. Man kan ikke starte før det.
+- **1. desember fra kl. 07.00:** man velger bokstav, ser introduksjonen og blir kjent med spillet. Til slutt sier julenissen: «Kom tilbake i kveld kl. 18, så leter vi etter den første slededelen!» Man kan gå rundt og spille før kl. 18, men ingen del kan finnes eller leveres før da.
+- **Hver dag kl. 18.00** åpnes dagens rute i julekalenderen, og en ny del kan finnes. Kalendergrensen regnes derfor slik: før kl. 18 er grensen gårsdagens dato, og fra kl. 18 er den dagens dato. Den som ikke logger på en dag, kan ta igjen dagen etter, slik det står under julekalenderen.
+- Når man logger på etter kl. 18 og det er en ny rute, vises en liten åpning av ruta med julenissen som sier hva dagens oppdrag er, gjerne med dagens hint.
+- Tida hentes fra serveren og ikke bare fra enheten, slik at det ikke går an å jukse ved å stille klokka. Lag en testbryter (for eksempel ?dato=2026-12-05T18:30 i adressen, bare for utviklere) slik at tidene kan testes før 1. desember.
+
+## Introduksjonen
+
+Introduksjonen skal fange oppmerksomheten og vare i omtrent 20 sekunder. Det er ikke en kort video, men en animert fortelling på canvas med spennende tekst som kommer fram litt etter litt. Teksten er stor og kort, så Ludvig kan lese den selv, og en høyttalerknapp leser den opp. Den kan hoppes over etter første gang, og den kan ses igjen i sledeverkstedet.
+
+Forslag til scener (omtrent 3 sekunder hver):
+
+1. Mørk natt over Maihaugen med snø som faller og lys i vinduene. Tekst: «Det er natt til 1. desember …»
+2. Et lys kommer fram på himmelen, og bjeller høres. «Julenissen er ute på prøvetur med sleden sin.»
+3. Sleden suser over hustakene med reinsdyrene foran. Den slingrer og hikster. «Men plutselig … KNAKK!»
+4. Sleden stuper mot bakken. Skjermen rister. «KRASJ!» med snø som spruter og deler som fyker til alle kanter.
+5. Delene flyr ut over kartet og lander på ulike steder med små glimt. «24 deler er spredt over hele Maihaugen!»
+6. Julenissen kryper ut av snøfonnen, rister snøen av seg og ser lei seg ut. «Uten sleden blir det ingen jul …»
+7. Nissen Nils kommer løpende inn. Julenissen ser på ham. «Nissen Nils, kan du hjelpe meg å finne alle delene før julaften?»
+8. Tittelen kommer fram med gnister: «JULENISSEN PÅ MAIHAUGEN». Knapp: «JA, JEG HJELPER!»
+
+Lyd: rolig musikk og bjeller i starten, en dramatisk tone når sleden slingrer, et smell ved krasjet og glad musikk når Nils kommer.
+
 ## Felles verden, egen fremgang
 
 - Alle spillerne er i den samme verdenen. De ser hverandre på kartet og kan spille sammen (regnekamp, bilrace og gjemsel).
@@ -80,7 +105,7 @@ Byggingen gjøres i trinn. Hvert trinn testes i nettleseren og legges ut før de
 ## De 24 slededelene og julekalenderen
 
 - **24 deler totalt**, én for hver dag fram mot julaften. Sleden i verkstedet viser hvilke som er på plass, og fylles ut del for del.
-- **Kalendergrensen:** man kan aldri ha flere deler enn datoen i desember. 1. desember maks 1 del, 2. desember maks 2, og så videre. Finner man ingen del en dag, kan man ta igjen dagen etter (to deler den dagen). Sleden blir derfor ferdig tidligst på julaften.
+- **Kalendergrensen:** man kan aldri ha flere deler enn antall ruter som er åpnet. En ny rute åpnes hver dag kl. 18 (se Oppstart og tider). 1. desember kl. 18 maks 1 del, 2. desember kl. 18 maks 2, og så videre. Finner man ingen del en dag, kan man ta igjen dagen etter (to deler den dagen). Sleden blir derfor ferdig tidligst på julaften.
 - Når grensen er nådd: medaljer og funn registreres som vanlig, men delen «venter» hos julenissen og leveres så snart datoen tillater det. Julenissen sier for eksempel «Den tar vi i morgen!».
 - Etter 24. desember gjelder ingen grense, slik at den som starter senere, kan spille i sitt eget tempo.
 - **Fordeling:**
@@ -142,10 +167,10 @@ Målet er at alle spill krever ferdighet og gir et poeng som kan gi medaljer.
 
 ## Rekkefølge
 
-Mål: trinn 1 til 4 ferdig og spillbart til 1. desember. Resten kommer utover i desember, slik at det skjer noe nytt underveis.
+Mål: trinn 1 til 4 ferdig og spillbart til 1. desember kl. 07.00. Den første delen skal kunne finnes fra kl. 18.00 samme dag. Resten kommer utover i desember, slik at det skjer noe nytt underveis.
 
 1. Fingerstyring uten styrespak. Egne penger uten parkkasse. Advarsel om energi og tur til verkstedet. Hus uten spill gir ikke kort.
-2. Navnet «Julenissen på Maihaugen», ny startskjerm, krasjanimasjonen, julemusikk og ny lagring med historien. Nytt spill i innstillinger. Ny start for alle fem spillerne.
+2. Navnet «Julenissen på Maihaugen», nedtelling til 1. desember kl. 07, introduksjonen på 20 sekunder, beskjeden om å komme tilbake kl. 18, julemusikk og ny lagring med historien. Nytt spill i innstillinger. Ny start for alle fem spillerne.
 3. Kartet i 3 x 3 med Nissens verksted: sledeverkstedet (sleden, kjøp av deler, hint) og energisenteret med Regnestua, Mønsterrommet, Vekta og Regnekampen. Felles bygg med egne penger.
 4. Medaljer i stedet for stjerner, topp 5 med datamaskinens rekorder, poeng i alle spill, slededeler for gull, gjemte deler på kartet og julekalendergrensen. De små endringene fra tilbakemeldingen tas her: finn lekene på tid, full trillebår og eplejakten med start og mål.
 5. De store endringene fra tilbakemeldingen: ny stol, ny hytte og nye høner.
