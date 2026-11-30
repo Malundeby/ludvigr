@@ -1,21 +1,21 @@
-// Byggeområdet (Nybygda og Ludvigs bygd), parkkassa og besøkende som går rundt.
+// Byggeområdet (Nybygda). Felles bygg som alle ser, betalt med spillerens egne penger. Besøkende går rundt i parken.
 (() => {
   const CELL = 50, CW = 32, CH = 22;
   const CAT = {
-    vei: { name: 'VEI', em: '🟫', w: 1, h: 1, cost: 2, block: false },
-    blomst: { name: 'BLOMST', em: '🌷', w: 1, h: 1, cost: 2, block: false },
-    gjerde: { name: 'GJERDE', em: '🪵', w: 1, h: 1, cost: 3, block: true },
-    tre: { name: 'TRE', em: '🌳', w: 1, h: 1, cost: 5, block: true },
-    utedo: { name: 'UTEDO', em: '🚽', w: 1, h: 1, cost: 20, block: true },
-    stabbur: { name: 'STABBUR', em: '🛖', w: 2, h: 2, cost: 30, block: true },
-    kiosk: { name: 'KIOSK', em: '🏪', w: 2, h: 2, cost: 40, block: true },
-    tommer: { name: 'TØMMERHUS', em: '🏠', w: 3, h: 2, cost: 40, block: true },
-    byhus: { name: 'BYHUS', em: '🏡', w: 3, h: 2, cost: 50, block: true },
+    // priser er forslag fra planen: vei og blomster 10, gjerde 15, hus 60
+    vei: { name: 'VEI', em: '🟫', w: 1, h: 1, cost: 10, block: false },
+    blomst: { name: 'BLOMST', em: '🌷', w: 1, h: 1, cost: 10, block: false },
+    gjerde: { name: 'GJERDE', em: '🪵', w: 1, h: 1, cost: 15, block: true },
+    tre: { name: 'TRE', em: '🌳', w: 1, h: 1, cost: 15, block: true },
+    utedo: { name: 'UTEDO', em: '🚽', w: 1, h: 1, cost: 20, block: true, hidden: true },
+    stabbur: { name: 'STABBUR', em: '🛖', w: 2, h: 2, cost: 60, block: true },
+    kiosk: { name: 'KIOSK', em: '🏪', w: 2, h: 2, cost: 40, block: true, hidden: true },
+    tommer: { name: 'TØMMERHUS', em: '🏠', w: 3, h: 2, cost: 60, block: true },
+    byhus: { name: 'BYHUS', em: '🏡', w: 3, h: 2, cost: 60, block: true },
     laave: { name: 'LÅVE', em: '🏚️', w: 4, h: 3, cost: 60, block: true },
-    // låses opp av felles parkmål (goal = hvilket mål som må være nådd)
-    karusell: { name: 'KARUSELL', em: '🎠', w: 3, h: 3, cost: 80, block: true, goal: 1 },
-    huske: { name: 'LEKEPLASS', em: '🎈', w: 3, h: 2, cost: 60, block: true, goal: 2 },
-    fontene: { name: 'FONTENE', em: '⛲', w: 2, h: 2, cost: 50, block: true, goal: 3 }
+    karusell: { name: 'KARUSELL', em: '🎠', w: 3, h: 3, cost: 60, block: true },
+    huske: { name: 'LEKEPLASS', em: '🎈', w: 3, h: 2, cost: 60, block: true },
+    fontene: { name: 'FONTENE', em: '⛲', w: 2, h: 2, cost: 60, block: true }
   };
   const HOUSES = ['stabbur', 'kiosk', 'tommer', 'byhus', 'laave', 'karusell', 'huske', 'fontene'];
   const GOALS = [500, 1000, 2000, 4000, 8000, 16000];
@@ -148,18 +148,22 @@
       return true;
     }
     const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    // man betaler med egne penger
     function pay(cost) {
-      if (cash < cost) { h.sfx('bad'); h.toast(`🏛️ PARKKASSA HAR BARE ${cash} KR<br>${'🪙'.repeat(Math.min(5, Math.max(1, Math.ceil(cost / 20))))} TRENGER ${cost} KR`, 2600); h.say(`Parkkassa har ikke nok penger. Det koster ${cost} kroner, og parkkassa har ${cash}. Selg billetter for å tjene penger til parken.`); return false; }
-      cash -= cost; return true;
+      const have = h.coins();
+      if (have < cost) { h.sfx('bad'); h.toast(`DU HAR BARE ${have} KR<br>DET KOSTER ${cost} KR`, 2600); h.say(`Du har ikke nok penger. Det koster ${cost} kroner, og du har ${have}. Spill for å tjene penger.`); return false; }
+      h.spend(cost); return true;
     }
     function put(it, cost, id) {
-      id = id || newId(); items[id] = it; pendingOps.push({ op: 'put', id, item: it, cost }); afterChange(); h.net(); return id;
+      id = id || newId(); items[id] = it; pendingOps.push({ op: 'put', id, item: it, cost: 0 }); afterChange(); h.net(); return id;
     }
     function del(id) {
       const it = items[id]; if (!it) return;
-      const refund = Math.floor(CAT[it.t].cost / 2); delete items[id]; cash += refund;
-      pendingOps.push({ op: 'del', id, refund }); afterChange(); h.net();
-      h.sfx('chop'); h.toast(`💥 REVET<br>🏛️ +${refund} KR TILBAKE`, 1600);
+      // man kan bare rive det man har bygget selv
+      if (it.by && it.by !== h.P()) { h.sfx('bad'); h.toast(`DET ER ${it.by} SOM HAR BYGGET DET<br>DU KAN BARE RIVE DITT EGET`, 2400); h.say(`Det er ${it.by} som har bygget det. Du kan bare rive det du har bygget selv.`); return; }
+      const refund = Math.floor(CAT[it.t].cost / 2); delete items[id]; h.spend(-refund);
+      pendingOps.push({ op: 'del', id, refund: 0 }); afterChange(); h.net();
+      h.sfx('chop'); h.toast(`💥 REVET<br>+${refund} KR TILBAKE`, 1600);
     }
     function cellAt(ev) {
       const cam = camera(); const x = (ev.clientX / cam.scale + cam.cx), y = (ev.clientY / cam.scale + cam.cy);
@@ -168,7 +172,6 @@
     function itemAt(m, cx, cy) { return occupied(m).get(cx + ',' + cy) || null; }
     function tryPlace(cx, cy) {
       const m = h.map(), c = CAT[tool];
-      if (!unlocked(tool)) { h.sfx('bad'); h.toast(`🔒 ${c.name} LÅSES OPP<br>NÅR PARKMÅLET ${GOALS[c.goal - 1]} KR ER NÅDD`, 2600); h.say(`${c.name.toLowerCase()} låses opp når parkmålet på ${GOALS[c.goal - 1]} kroner er nådd.`); return false; }
       const it = { t: tool, x: cx - Math.floor((c.w - 1) / 2), y: cy - Math.floor((c.h - 1) / 2), r: 0, m, by: h.P() };
       if (!canPlace(m, it)) { if (tool !== 'vei') { h.sfx('bad'); flashCell(it, false); } return false; }
       if (!pay(c.cost)) return false;
@@ -185,6 +188,7 @@
       ev.stopPropagation(); ev.preventDefault();
       const m = h.map(), [cx, cy] = cellAt(ev), hit = itemAt(m, cx, cy);
       if (tool === 'riv') { if (hit) del(hit); hud(); return; }
+      if ((tool === 'snu' || tool === 'flytt') && hit && items[hit].by && items[hit].by !== h.P()) { h.sfx('bad'); h.toast(`DET ER ${items[hit].by} SOM HAR BYGGET DET`, 1800); return; }
       if (tool === 'snu') {
         if (!hit) return; const it = items[hit], nx = Object.assign({}, it, { r: (it.r + 1) % 4 });
         if (canPlace(m, nx, hit)) { put(nx, 0, hit); h.sfx('pop'); } else { h.sfx('bad'); flashCell(nx, false); }
@@ -216,18 +220,16 @@
 
     // --- meny ---
     function hud() {
-      $('parkSum').textContent = cash;
       const can = BUILD_MAPS.includes(h.map());
       $('hammer').style.display = can && !active ? 'flex' : 'none';
       $('palette').style.display = active ? 'flex' : 'none';
       if (active) $('palette').querySelectorAll('button[data-t]').forEach(b => {
-        b.classList.toggle('on', b.dataset.t === tool); const c = CAT[b.dataset.t]; b.classList.toggle('poor', !!c && cash < c.cost);
-        if (c && c.goal) { const lock = !unlocked(b.dataset.t); b.classList.toggle('locked', lock); b.querySelector('i').textContent = lock ? `🔒 MÅL ${GOALS[c.goal - 1]}` : `${c.cost} KR`; }
+        b.classList.toggle('on', b.dataset.t === tool); const c = CAT[b.dataset.t]; b.classList.toggle('poor', !!c && h.coins() < c.cost);
       });
     }
     function buildPalette() {
       let s = '';
-      for (const k in CAT) s += `<button type="button" data-t="${k}"><b>${CAT[k].em}</b>${CAT[k].name}<i>${CAT[k].cost} KR</i></button>`;
+      for (const k in CAT) if (!CAT[k].hidden) s += `<button type="button" data-t="${k}"><b>${CAT[k].em}</b>${CAT[k].name}<i>${CAT[k].cost} KR</i></button>`;
       s += `<span class="sep"></span><button type="button" data-t="flytt"><b>✋</b>FLYTT</button><button type="button" data-t="snu"><b>🔄</b>SNU</button><button type="button" data-t="riv"><b>💥</b>RIV<i>½ TILBAKE</i></button><button type="button" id="buildDone" class="done"><b>✅</b>FERDIG</button>`;
       $('palette').innerHTML = s;
       $('palette').querySelectorAll('button[data-t]').forEach(b => b.addEventListener('click', () => {
@@ -240,7 +242,7 @@
     function setActive(on) {
       active = on; sel = null; $('ghost').style.display = 'none';
       document.body.classList.toggle('building', on); hud(); render(); h.changed();
-      if (on) h.say('Byggemodus. Velg noe nederst, og trykk på kartet. Pengene tas fra parkkassa.');
+      if (on) h.say('Byggemodus. Velg noe nederst, og trykk på kartet. Du betaler med dine egne penger.');
     }
     function camera() {
       const vw = innerWidth, vh = innerHeight - (active ? 120 : 0), sc = Math.min(vw / W, vh / H);
@@ -248,7 +250,7 @@
     }
 
     // --- besøkende som går rundt i parken (Byen, Nybygda og Ludvigs bygd) ---
-    // De blir i 20 minutter. Mens det er besøkende, får parkkassa 10 kr hvert 5. minutt totalt.
+    // De blir i 20 minutter.
     const LIFE = 20 * 60, TRICKLE_S = 300, TRICKLE_KR = 10;
     const npcs = [];
     const NCOL = ['#e0453a', '#2f6fd6', '#3e9a41', '#8e4fd6', '#ff8a1e', '#e0457b', '#2b9aa0'];
@@ -298,7 +300,6 @@
         e.className = 'npcCoin'; e.textContent = `🪙 +${TRICKLE_KR}`; e.style.left = n.x + 'px'; e.style.top = (n.y - 30) + 'px';
         $('npcs').appendChild(e); setTimeout(() => e.remove(), 1800);
       }
-      const ps = $('park'); ps.classList.remove('bump'); void ps.offsetWidth; ps.classList.add('bump');
     }
     function updateNpcs(dt) {
       const box = $('npcs'), cur = h.map(), now = Date.now();
@@ -326,7 +327,6 @@
         } else if (n.el) { n.el.remove(); n.el = null; }
       }
       // uten nett: regn ut de passive pengene her på enheten
-      if (!h.online() && npcs.length) { trickT += dt; if (trickT >= TRICKLE_S) { trickT = 0; cash += TRICKLE_KR; setEarned(earned + TRICKLE_KR); saveLocal(); hud(); coinPop(); } }
       saveT += dt; if (saveT > 5) { saveT = 0; saveNpcs(); }
     }
 
@@ -345,17 +345,14 @@
       const b = {};
       if (pendingPark) { b.parkAdd = pendingPark; }
       if (pendingOps.length) b.ops = pendingOps;
-      if (npcs.length) b.trickle = 1;
       return b;
     }
     function sent(b, j) {
       if (b.parkAdd) pendingPark -= b.parkAdd;
       if (b.ops) pendingOps = pendingOps.slice(b.ops.length);
       if (!j) { if (b.parkAdd) pendingPark += b.parkAdd; if (b.ops) pendingOps = b.ops.concat(pendingOps); return; }
-      if (j.trickle) { cash += j.trickle; coinPop(); }
       if (j.earned != null) setEarned(j.earned);
       const failed = b.ops && (j.results || []).some(r => r === 0);
-      if (failed) { h.toast('🏛️ IKKE NOK PENGER I PARKKASSA', 2000); }
       const expect = ver + (b.ops ? 1 : 0);
       if (failed || j.ver !== expect) { ver = j.ver; if (!pendingOps.length && !pendingPark) load(); return; }
       ver = j.ver; if (!pendingOps.length && !pendingPark) cash = j.cash; hud();

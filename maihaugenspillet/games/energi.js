@@ -1,6 +1,6 @@
 // Energi: regn stykker for å fylle energibaren. Hvert minispill koster energi.
 (() => {
-  const MAX_TASKS = 6;
+  const MAX_TASKS = 5, GAIN = 20;
 
   MG.games.energi = {
     title: 'Regn for energi',
@@ -17,7 +17,8 @@
           `<span>${t.a}</span><span class="op">${t.op}</span><span>${t.b}</span><span class="op">=</span><span class="q">?</span>`);
         if (this.dead || ok === null) return;
         a.mathResult(ok); this.asked++;
-        const gain = ok ? (a.firstTry() ? 15 : 8) : 0;
+        // hvert riktige svar gir 20 energi (feil to ganger gir et nytt stykke)
+        const gain = ok ? GAIN : 0;
         if (gain) {
           this.right++; this.gained += gain; a.opts.addEnergy(gain);
           this.flash = { txt: `+${gain} ⚡`, t: 1.2 };

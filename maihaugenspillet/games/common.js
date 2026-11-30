@@ -222,10 +222,10 @@
   }
   function starsHtml(n) { let s = ''; for (let i = 0; i < 3; i++) s += i < n ? '★' : '<span class="off">★</span>'; return `<div class="stars">${s}</div>`; }
   async function finish(r) {
-    const stars = r.stars || 0, coins = r.coins || 0;
+    // alle penger er spillerens egne, også fra billettluka
+    const stars = r.stars || 0, coins = (r.coins || 0) + (r.park || 0);
     host.sfx(stars > 0 ? 'win' : 'bad');
     if (coins) { host.addCoins(coins); refreshCoins(); }
-    if (r.park && host.addPark) host.addPark(r.park);
     const txt = r.text || '';
     // topplista for denne leken vises når spillet er over
     let topHtml = '', topSay = '';
@@ -242,7 +242,7 @@
       if (!running) return;
     }
     await dialog(`<h3>${stars > 0 ? 'BRA JOBBA!' : 'GODT FORSØK!'}</h3>${starsHtml(stars)}<p>${txt}</p>` +
-      (coins ? `<div class="money" style="font-size:30px"><span class="mkr">M</span>+${coins} KR</div>` : '') + (r.park ? `<div class="money" style="font-size:30px;background:#8fd3ff">🏛️ +${r.park} KR TIL PARKKASSA</div>` : '') + topHtml,
+      (coins ? `<div class="money" style="font-size:30px"><span class="mkr">M</span>+${coins} KR</div>` : '') + topHtml,
       [['SPILL IGJEN 🔁', 2], ['FERDIG', 1]], { sayText: (r.sayText || txt.replace(/<[^>]+>/g, ' ')) + topSay }).then(v => {
       close(Object.assign({}, r, { stars, coins, again: v === 2 }));
     });
@@ -261,7 +261,7 @@
     // Nissen Nils sett ovenfra (samme som på kartet), retning a i radianer (0 = opp). Kofta får spillerens farge.
     boy(x, y, a, s, shirt, phase) {
       g.save(); g.translate(x, y); g.rotate(a || 0); g.scale(s || 1, s || 1);
-      const sw = Math.sin(phase || 0) * 7, sh = shirt || '#2f6fd6';
+      const sw = Math.sin(phase || 0) * 7, sh = shirt || '#b3242a';
       g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(3, 9, 25, 24, 0, 0, 7); g.fill();
       // støvler
       for (const [fx, fy] of [[-8, -sw], [8, sw]]) { g.fillStyle = '#3a2416'; g.beginPath(); g.ellipse(fx, fy - 2, 6.5, 10, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.ellipse(fx - 1.5, fy - 7, 3, 3, 0, 0, 7); g.fill(); }

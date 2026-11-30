@@ -1,4 +1,4 @@
-// Billettluka ved Besøkssenteret: selg billetter til køen. Pengene går til parkkassa.
+// Billettluka ved Besøkssenteret: selg billetter til køen. Pengene er dine.
 (() => {
   const T = {
     v: { name: 'VOKSEN', many: 'VOKSNE', em: '🧑', price: 20 },
@@ -19,8 +19,8 @@
       this.total = 8 + Math.min(8, Math.max(0, api.opts.extra || 0)); this.spawned = 0; this.nextIn = 0.5; this.state = 'intro';
       api.dialog(`<div class="row2 sayrow"><h3>BILLETTLUKA 🎟️</h3></div>
         <div class="vis" style="font-size:26px"><span>🧑 20</span><span>🧒 10</span><span>👴 15</span><span>👶 0</span></div>
-        <p>GI HVER PERSON RIKTIG BILLETT.<br>PENGENE GÅR TIL PARKKASSA 🏛️</p>`, [['ÅPNE LUKA', 1]],
-        { sayText: 'Billettluka. Voksen koster 20 kroner, barn 10, honnør 15, og barn under tre år går gratis. Gi hver person riktig billett. Pengene går til parkkassa.' })
+        <p>GI HVER PERSON RIKTIG BILLETT.<br>PENGENE ER DINE 🪙</p>`, [['ÅPNE LUKA', 1]],
+        { sayText: 'Billettluka. Voksen koster 20 kroner, barn 10, honnør 15, og barn under tre år går gratis. Gi hver person riktig billett. Pengene er dine.' })
         .then(() => { this.state = 'open'; this.loop(); });
     },
     // trykk på en rad i prislista for å gi den billetten
@@ -68,7 +68,7 @@
       const a = this.api, stars = this.misses === 0 ? 3 : this.misses <= 2 ? 2 : 1;
       a.finish({ stars, park: this.earned, visitors: this.people,
         text: `DU SOLGTE BILLETTER TIL ${this.people} ${this.people === 1 ? 'PERSON' : 'PERSONER'}.` + (this.misses ? '' : '<br>ALT RIKTIG MED EN GANG! 🎉'),
-        sayText: `Du solgte billetter til ${this.people} personer, og tjente ${this.earned} kroner til parkkassa.` });
+        sayText: `Du solgte billetter til ${this.people} personer, og tjente ${this.earned} kroner.` });
     },
     update(dt) {
       this.t += dt;
