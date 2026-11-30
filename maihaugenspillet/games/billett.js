@@ -51,7 +51,7 @@
             const v = MG.test ? g.m[i] : await new Promise(ok => { this.pick = ok; });
             this.pick = null;
             if (this.dead) return;
-            if (v === g.m[i]) { a.sfx('pop'); sum += T[v].price; a.fx.burst(g.x + i * 52, QY - 40, { kind: 'star', n: 6, speed: 140 }); break; }
+            if (v === g.m[i]) { if (!tries) this.firstOk = (this.firstOk || 0) + 1; a.sfx('pop'); sum += T[v].price; a.fx.burst(g.x + i * 52, QY - 40, { kind: 'star', n: 6, speed: 140 }); break; }
             tries++; this.misses++; a.sfx('bad'); this.flash = { txt: 'PRØV IGJEN 🙂', t: 1 };
             if (tries >= 2) { sum += T[g.m[i]].price; this.flash = { txt: `DET VAR ${T[g.m[i]].name}`, t: 1.4 }; break; }
           }
@@ -66,7 +66,7 @@
     end() {
       if (this.ended) return; this.ended = true;
       const a = this.api, stars = this.misses === 0 ? 3 : this.misses <= 2 ? 2 : 1;
-      a.finish({ stars, park: this.earned, visitors: this.people,
+      a.finish({ stars, park: this.earned, visitors: this.people, score: this.firstOk || 0,
         text: `DU SOLGTE BILLETTER TIL ${this.people} ${this.people === 1 ? 'PERSON' : 'PERSONER'}.` + (this.misses ? '' : '<br>ALT RIKTIG MED EN GANG! 🎉'),
         sayText: `Du solgte billetter til ${this.people} personer, og tjente ${this.earned} kroner.` });
     },

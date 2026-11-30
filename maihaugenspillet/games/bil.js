@@ -176,7 +176,9 @@
       this.ended = true; this.state = 'done';
       const st = this.standings(), place = st.findIndex(s => s.me) + 1, coins = [15, 10, 7, 5, 5, 5][place - 1] || 5;
       if (this.id) this.duel.leave(this.id);
-      this.api.finish({ stars: place === 1 ? 3 : place === 2 ? 2 : 1, coins,
+      // poeng: tida på tre runder i tideler (lavest er best). Ble man ikke ferdig, teller det ikke.
+      const tid = this.me.fin ? Math.round((this.me.fin - this.goAt) / 100) : null;
+      this.api.finish({ stars: place === 1 ? 3 : place === 2 ? 2 : 1, coins, score: tid, raceAi: this.cars.filter(c => c.ai && c.fin).map(c => Math.round((c.fin - this.goAt) / 100)),
         text: `${place === 1 ? 'DU VANT! 🏆' : `DU KOM PÅ ${place}. PLASS!`}<br>${st.map((s, i) => `${i + 1}. ${s.me ? 'DU' : s.who}`).join('  ')}<br>DU FÅR ${coins} KR.`,
         sayText: (place === 1 ? 'Du vant bilracet!' : `Du kom på ${place}. plass!`) + ` Du får ${coins} kroner.` });
     },

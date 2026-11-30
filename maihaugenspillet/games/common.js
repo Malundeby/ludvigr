@@ -238,14 +238,14 @@
       try {
         const t = await Promise.race([host.top(r), new Promise(ok => setTimeout(() => ok(null), 3000))]);
         if (t) {
-          const head = t.rank === 1 ? '🏆 NY REKORD!' : t.rank ? `DU KOM PÅ TOPPLISTA SOM NR. ${t.rank}!` : '';
-          topSay = t.rank === 1 ? ' Ny rekord! Du er på førsteplass!' : t.rank ? ` Du kom på topplista som nummer ${t.rank}!` : '';
-          topHtml = (head ? `<div class="money" style="font-size:24px;background:#e0457b;color:#fff;margin-top:6px">${head}</div>` : '') + `<div class="mgTop"><h4>🏆 TOPP 10 · ${t.title}</h4>${t.html}</div>`;
+          const head = t.head != null ? t.head : t.rank === 1 ? '🏆 NY REKORD!' : t.rank ? `DU KOM PÅ TOPPLISTA SOM NR. ${t.rank}!` : '';
+          topSay = t.say != null ? t.say : t.rank === 1 ? ' Ny rekord! Du er på førsteplass!' : t.rank ? ` Du kom på topplista som nummer ${t.rank}!` : '';
+          topHtml = (head ? `<div class="money" style="font-size:24px;background:${t.rank && t.rank <= 3 ? '#ffcf2e;color:#121736' : '#e0457b;color:#fff'};margin-top:6px;line-height:1.25">${head}</div>` : '') + `<div class="mgTop"><h4>🏆 ${t.title}</h4>${t.html}</div>`;
         }
       } catch (e) {}
       if (!running) return;
     }
-    await dialog(`<h3>${stars > 0 ? 'BRA JOBBA!' : 'GODT FORSØK!'}</h3>${starsHtml(stars)}<p>${txt}</p>` +
+    await dialog(`<h3>${stars > 0 ? 'BRA JOBBA!' : 'GODT FORSØK!'}</h3>${host.top ? '' : starsHtml(stars)}<p>${txt}</p>` +
       (coins ? `<div class="money" style="font-size:30px"><span class="mkr">M</span>+${coins} KR</div>` : '') + topHtml,
       [['SPILL IGJEN 🔁', 2], ['FERDIG', 1]], { sayText: (r.sayText || txt.replace(/<[^>]+>/g, ' ')) + topSay }).then(v => {
       close(Object.assign({}, r, { stars, coins, again: v === 2 }));

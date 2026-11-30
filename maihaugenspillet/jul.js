@@ -45,7 +45,7 @@
     { id: 'fot', name: 'fotbrettet', em: '🟫', kind: 'buy', price: 60 },
     { id: 'skjaera', name: 'skjæra', em: '🪝', kind: 'gold', game: 'ender' },
     { id: 'styre', name: 'styrestanga', em: '🦯', kind: 'gold', game: 'ro' },
-    { id: 'tommer', name: 'tømmene', em: '🪢', kind: 'hidden', map: 'kart6', where: 'i strutsegården på Barnas gård' },
+    { id: 'tommer', name: 'tømmene', em: '🪢', kind: 'hidden', map: 'kart6', x: 1200, y: 690, where: 'i strutsegården på Barnas gård' },
     { id: 'sele', name: 'seletøyet', em: '🐴', kind: 'gold', game: 'kjerre' },
     { id: 'bjelleklang', name: 'bjelleklangen', em: '🔔', kind: 'hidden', map: 'kart1', x: 330, y: 655, where: 'ved fontenen på Torget' },
     { id: 'lykt', name: 'lykta', em: '🏮', kind: 'hidden', map: 'kart2', x: 225, y: 385, where: 'ved Valbjørsetra' },
@@ -59,8 +59,8 @@
     { id: 'reinbjelle', name: 'reinsdyrbjella', em: '🛎️', kind: 'hidden', map: 'kart4', x: 360, y: 330, where: 'under brygga på Fiskevollen' },
     { id: 'kart', name: 'kartet', em: '🗺️', kind: 'gold', game: 'post' },
     { id: 'horn', name: 'hornet', em: '📯', kind: 'gold', game: 'bil' },
-    { id: 'flagg', name: 'flagget', em: '🚩', kind: 'hidden', map: 'kart9', where: 'ved toppen av hoppbakken i OL-parken' },
-    { id: 'stjerne', name: 'julestjerna', em: '⭐', kind: 'hidden', map: 'kart7', where: 'under det store juletreet på Julemarkedet' },
+    { id: 'flagg', name: 'flagget', em: '🚩', kind: 'hidden', map: 'kart9', x: 1250, y: 510, where: 'ved toppen av hoppbakken i OL-parken' },
+    { id: 'stjerne', name: 'julestjerna', em: '⭐', kind: 'hidden', map: 'kart7', x: 990, y: 470, where: 'under det store juletreet på Julemarkedet' },
     { id: 'nokkel', name: 'nøkkelen til sleden', em: '🔑', kind: 'buy', price: 150 }
   ];
   const PART = {}; PARTS.forEach((p, i) => { p.i = i; PART[p.id] = p; });

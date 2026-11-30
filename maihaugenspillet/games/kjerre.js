@@ -71,7 +71,7 @@
       for (const o of this.obs) {
         if (o.hit || Math.abs(o.s - this.s) > 22) continue;
         if (Math.abs(this.cx(o.s) + o.off - this.x) < (o.type === 'pytt' ? 52 : 40)) {
-          o.hit = true; this.shake = 0.35;
+          o.hit = true; this.shake = 0.35; this.hits = (this.hits || 0) + 1;
           const k = this.speed / 300;
           this.sicken(o.type === 'stein' ? 24 * k : o.type === 'pytt' ? 12 * k : 8 * k); a.sfx(o.type === 'pytt' ? 'splash' : 'chop');
           if (!this.flash) this.flash = { txt: o.type === 'stein' ? 'DUNK!' : o.type === 'pytt' ? 'PLASK!' : 'HUMP!', t: 0.7 };
@@ -92,7 +92,8 @@
       }
       if (ok1 && ok2) bonus = 2;
       const net = (n - sick) * F, stars = sick === 0 ? 3 : sick === 1 ? 2 : 1;
-      a.finish({ stars, coins: net + bonus, text: (sick ? `${sick} AV ${n} GJESTER BLE KVALME.` : 'INGEN BLE KVALME. FLOTT KJØRT!') + `<br>DU TJENTE ${net} KR.` + (bonus ? '<br>+2 KR FOR RIKTIG REGNING!' : '') });
+      // poeng: tid fram til mål pluss 3 sekunder for hvert treff på en hindring (lavest er best), i tideler
+      a.finish({ stars, coins: net + bonus, score: Math.round((this.time + 3 * (this.hits || 0)) * 10), text: (sick ? `${sick} AV ${n} GJESTER BLE KVALME.` : 'INGEN BLE KVALME. FLOTT KJØRT!') + `<br>DU TJENTE ${net} KR.` + (bonus ? '<br>+2 KR FOR RIKTIG REGNING!' : '') });
     },
     face(g, x, y, r, gst) {
       const D = this.api.D, n = gst.n, sick = gst.sick;

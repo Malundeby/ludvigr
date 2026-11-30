@@ -77,7 +77,7 @@
     end() {
       this.state = 'done';
       const coins = ROUNDS * 3 + this.correct * 2 + this.gold * 3;
-      this.api.finish({ stars: MG.starsFor(this.misses), coins, text: `DU MATET ${this.fed} ENDER!<br>DU TJENTE ${coins} KR.` });
+      this.api.finish({ stars: MG.starsFor(this.misses), coins, score: Math.max(0, this.fed - this.misses), text: `DU MATET ${this.fed} ENDER!<br>DU TJENTE ${coins} KR.` });
     },
     duck(g, d) {
       const D = this.api.D, y = d.y + Math.sin(d.ph) * 4 - (d.hop > 0 ? Math.sin(d.hop / 0.4 * Math.PI) * 20 : 0), x = d.x, dir = d.leave || (d.vx >= 0 ? 1 : -1);

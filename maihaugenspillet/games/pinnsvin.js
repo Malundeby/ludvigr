@@ -124,8 +124,9 @@
     hedgehog(g) {
       const D = this.api.D, x = this.x, y = 650, f = this.face, bob = Math.abs(Math.sin(this.walk)) * 4;
       g.save(); g.translate(x, y - bob);
-      // trillebåra foran pinnsvinet
-      g.save(); g.scale(f, 1);
+      // trillebåra foran pinnsvinet (rister litt når den er full)
+      const full = this.load >= CAP, sh = full && this.fullT > 0 ? Math.sin(this.t * 40) * 3 * Math.min(1, this.fullT) : 0;
+      g.save(); g.translate(sh, 0); g.scale(f, 1);
       g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(0, 62 + bob, 130, 14, 0, 0, 7); g.fill();
       D.circ(70, 46, 18, '#3a3a44', '#121736', 3); g.strokeStyle = '#9aa3ad'; g.lineWidth = 2; for (let k = 0; k < 4; k++) { const an = this.x / 18 + k * .785; g.beginPath(); g.moveTo(70 - Math.cos(an) * 13, 46 - Math.sin(an) * 13); g.lineTo(70 + Math.cos(an) * 13, 46 + Math.sin(an) * 13); g.stroke(); } D.circ(70, 46, 5, '#c0c6cc', '#121736', 1.5);
       g.strokeStyle = '#7a5a34'; g.lineWidth = 7; g.beginPath(); g.moveTo(-60, 4); g.lineTo(-95, 30); g.stroke();
@@ -134,6 +135,11 @@
       // eplene i båra
       const n = Math.min(CAP, this.load);
       for (let i = 0; i < n; i++) { const col = [1, 3, 0, 2, 4][i]; this.apple(g, -48 + col * 24, -44 - (i % 2) * 12, 'red', 0.55); }
+      // full: en haug med epler renner over, og et rødt FULL-skilt
+      if (full) {
+        for (const [ax, ay, w] of [[-36, -66, .2], [-8, -74, -.3], [20, -66, .4], [44, -58, .1], [6, -92, 0], [-58, -48, .5], [70, -34, -.4]]) this.apple(g, ax, ay, 'red', 0.5, w + Math.sin(this.t * 3) * .2);
+        g.save(); g.scale(f, 1); D.rr(-38, -6, 76, 30, 8, '#e0453a', '#fff', 3); D.text('FULL', 0, 10, 20, '#fff'); g.restore();
+      }
       // pinnsvinet bak båra
       const hx = -120;
       for (let layer = 0; layer < 2; layer++) {
@@ -230,6 +236,8 @@
       }
       if (bk && bk.phase === 'bake') { D.label(`🥧 BAKEREN LAGER EPLEPAI ... ${Math.ceil(bk.t)}`, 600, 790 - 60, 22, '#8a5a30'); }
       if (this.boost > 0) { D.rr(this.x - 60, 520, 120, 14, 7, 'rgba(18,23,54,.7)'); D.rr(this.x - 58, 522, 116 * this.boost / BOOST, 10, 5, '#ffcf2e'); D.text('⚡', this.x - 74, 527, 22); }
+      // telleren over trillebåra viser alltid hvor mange epler som er i den
+      if (this.state === 'play' || this.state === 'intro') { const full = this.load >= CAP; D.label(`🍎 ${Math.min(CAP, this.load)}/${CAP}`, this.x, 470, 26, full ? '#e0453a' : 'rgba(18,23,54,.85)', '#fff'); }
       // full trillebår: pil til bøtta
       if (this.state === 'play' && this.load >= CAP) {
         const pulse = 1 + Math.sin(this.t * 8) * 0.08, ax = bx + 30 + Math.sin(this.t * 6) * 10;

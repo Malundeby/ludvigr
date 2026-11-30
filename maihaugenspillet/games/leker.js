@@ -1,4 +1,4 @@
-// Dronning Sonjas barndomshjem: finn lekene som er gjemt i rommet. Etter hver tredje leke: hvor mange er igjen?
+// Dronning Sonjas barndomshjem: finn så mange leker du kan på 60 sekunder. En ny leke gjemmes så fort du finner en.
 (() => {
   const TOYS = ['🧸', '🚂', '⚽', '🎈', '🚗', '🥁', '🎲', '🧩', '🐴', '🎺', '🏀', '🛴'];
   const NAME = { '🧸': 'BAMSE', '🚂': 'TOG', '⚽': 'FOTBALL', '🎈': 'BALLONG', '🚗': 'BIL', '🥁': 'TROMME', '🎲': 'TERNING', '🧩': 'PUSLESPILL', '🐴': 'HEST', '🎺': 'TROMPET', '🏀': 'BALL', '🛴': 'SPARKESYKKEL' };
@@ -7,43 +7,41 @@
   const SPOTS = [[190, 468, 58], [360, 474, 58], [630, 592, 54], [730, 600, 54], [955, 372, 50], [1080, 430, 54],
     [148, 618, 50], [300, 222, 40], [560, 735, 44], [1000, 668, 50], [800, 318, 40], [480, 604, 54], [150, 222, 40]];
 
+  const TIME = 60;
   MG.games.leker = {
     title: 'Finn lekene',
+    // 60 sekunder. En ny leke dukker opp på et nytt gjemmested så fort man finner en.
     init(api) {
-      this.t = 0; this.state = 'intro'; this.misses = 0; this.correct = 0; this.idle = 0; this.pops = [];
-      const lvl = api.math(), n = lvl <= 1 ? 8 : lvl <= 2 ? 9 : lvl <= 3 ? 10 : 12;
-      const spots = SPOTS.slice().sort(() => Math.random() - 0.5).slice(0, n), toys = TOYS.slice().sort(() => Math.random() - 0.5);
-      this.toys = spots.map((s, i) => ({ x: s[0] + MG.rnd(-6, 6), y: s[1], s: s[2], e: toys[i % toys.length], found: false }));
-      this.n = n; this.found = 0;
-      api.dialog(`<div class="row2 sayrow"><h3>FINN LEKENE 🧸</h3></div><p>DRONNING SONJA HAR GJEMT ${n} LEKER I ROMMET.<br>TRYKK PÅ LEKENE NÅR DU SER DEM!</p>`,
-        [['START', 1]], { sayText: `Finn lekene. Dronning Sonja har gjemt ${n} leker i rommet. Trykk på lekene når du ser dem!` })
+      this.t = 0; this.state = 'intro'; this.idle = 0; this.pops = []; this.left = TIME; this.found = 0; this.toys = []; this.got = []; this.lastSpot = -1; this.bag = [];
+      this.spawn();
+      api.dialog(`<div class="row2 sayrow"><h3>FINN LEKENE 🧸</h3></div><p>DRONNING SONJA GJEMMER LEKER I ROMMET.<br>FINN SÅ MANGE DU KAN PÅ ${TIME} SEKUNDER!</p>`,
+        [['START', 1]], { sayText: `Finn lekene. Dronning Sonja gjemmer leker i rommet. Så fort du finner en, gjemmer hun en ny. Finn så mange du kan på ${TIME} sekunder!` })
         .then(() => { this.state = 'play'; });
+    },
+    spawn() {
+      let i; do { i = Math.floor(Math.random() * SPOTS.length); } while (i === this.lastSpot);
+      this.lastSpot = i;
+      if (!this.bag.length) this.bag = TOYS.slice().sort(() => Math.random() - 0.5);
+      const sp = SPOTS[i]; this.toys = [{ x: sp[0] + MG.rnd(-6, 6), y: sp[1], s: sp[2], e: this.bag.pop(), found: false }];
     },
     down(x, y) {
       if (this.state !== 'play') return;
-      let best = null, bd = 1e9;
-      for (const t of this.toys) if (!t.found) { const d = Math.hypot(x - t.x, y - t.y); if (d < t.s * 0.85 && d < bd) { bd = d; best = t; } }
-      if (!best) return;
-      best.found = true; this.found++; this.idle = 0; this.api.sfx('coin');
-      this.pops.push({ x: best.x, y: best.y, e: best.e, t: 0, n: NAME[best.e] });
-      if (this.found >= this.n) { this.state = 'busy'; setTimeout(() => { if (!this.dead) this.end(); }, 900); }
-      else if (this.found % 3 === 0) { this.state = 'busy'; setTimeout(() => { if (!this.dead) this.askLeft(); }, 700); }
-      else this.api.say(`Du fant ${ART[best.e]} ${NAME[best.e].toLowerCase()}!`);
-    },
-    async askLeft() {
-      const a = this.api, left = this.n - this.found;
-      const ok = await a.ask(`DU HAR FUNNET ${this.found} AV ${this.n} LEKER.<br>HVOR MANGE ER IGJEN?`, left,
-        `Du har funnet ${this.found} av ${this.n} leker. Hvor mange er igjen?`, `<span>${this.n}</span><span class="op">−</span><span>${this.found}</span><span class="op">=</span><span class="q">?</span>`);
-      a.mathResult(ok); if (!ok || !a.firstTry()) this.misses++; if (ok) this.correct++;
-      this.state = 'play'; this.idle = 0;
+      const t = this.toys[0];
+      if (!t || Math.hypot(x - t.x, y - t.y) > t.s * 0.85) return;
+      this.found++; this.idle = 0; this.api.sfx('coin');
+      this.pops.push({ x: t.x, y: t.y, e: t.e, t: 0, n: NAME[t.e] }); this.got.push(t.e);
+      this.api.say(`Du fant ${ART[t.e]} ${NAME[t.e].toLowerCase()}!`);
+      this.spawn();
     },
     end() {
       this.state = 'done';
-      const coins = this.found + this.correct * 2;
-      this.api.finish({ stars: MG.starsFor(this.misses), coins, text: `DU FANT ALLE ${this.n} LEKENE!<br>DU FÅR ${coins} KR.` });
+      const n = this.found, coins = n;
+      this.api.finish({ stars: n >= 15 ? 3 : n >= 8 ? 2 : 1, coins, score: n,
+        text: `DU FANT ${n} ${n === 1 ? 'LEKE' : 'LEKER'} PÅ ${TIME} SEKUNDER!<br>DU FÅR ${coins} KR.`, sayText: `Du fant ${n} leker på ${TIME} sekunder! Du får ${coins} kroner.` });
     },
     update(dt) {
-      this.t += dt; if (this.state === 'play') this.idle += dt;
+      this.t += dt;
+      if (this.state === 'play') { this.idle += dt; this.left -= dt; if (this.left <= 0) { this.left = 0; this.end(); } }
       this.pops = this.pops.filter(p => (p.t += dt) < 1);
     },
     draw(g) {
@@ -82,7 +80,7 @@
       g.fillStyle = '#fff'; g.fillRect(915, 70, 10, 260); g.fillRect(760, 195, 320, 10);
       g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(744, 341, 360, 8); D.rr(740, 325, 360, 18, 4, '#fff', '#d9d4c8', 2);
       // leker (før møblene som skjuler dem)
-      const hint = this.state === 'play' && this.idle > 15 ? this.toys.find(t => !t.found) : null;
+      const hint = this.state === 'play' && this.idle > 10 ? this.toys.find(t => !t.found) : null;
       if (hint) { g.strokeStyle = '#ffcf2e'; g.lineWidth = 6; g.globalAlpha = 0.5 + 0.5 * Math.sin(this.t * 6); g.beginPath(); g.arc(hint.x, hint.y, hint.s * 0.9, 0, 7); g.stroke(); g.globalAlpha = 1; }
       for (const t of this.toys) if (!t.found) MG.emo(g, t.e, t.x, t.y, t.s);
       // gardin
@@ -122,9 +120,9 @@
       // poppende leker
       for (const p of this.pops) { if (!p.fx) { p.fx = 1; this.api.fx.burst(p.x, p.y, { kind: 'confetti', n: 16, speed: 260, up: 150 }); this.api.fx.ring(p.x, p.y, '#ffcf2e', 70); } g.globalAlpha = 1 - p.t; MG.emo(g, p.e, p.x, p.y - p.t * 90, 60 + p.t * 40); D.label(p.n, p.x, p.y - 60 - p.t * 90, 22, '#e0457b'); g.globalAlpha = 1; }
       // lekene som er funnet, vises øverst
-      let fx = 330; for (const t of this.toys) if (t.found) { MG.emo(g, t.e, fx, 30, 40); fx += 46; }
+      let fx = 330; for (const e of this.got.slice(-16)) { MG.emo(g, e, fx, 30, 40); fx += 46; }
       // telling
-      D.rr(20, 20, 280, 56, 28, 'rgba(18,23,54,.85)'); D.text(`🧸 ${this.found} / ${this.n}`, 160, 49, 28, '#fff');
+      D.rr(20, 20, 280, 56, 28, 'rgba(18,23,54,.85)'); D.text(`🧸 ${this.found}   ⏱ ${Math.ceil(this.left)}`, 160, 49, 28, this.left < 10 ? '#ffcf2e' : '#fff');
       D.vignette(.2);
       if (this.state === 'play') D.label(hint ? 'SE ETTER DEN SOM BLINKER!' : 'TRYKK PÅ LEKENE DU SER!', 600, 30 + 750, 24);
     }

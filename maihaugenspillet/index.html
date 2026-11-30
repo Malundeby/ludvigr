@@ -289,9 +289,27 @@
   .players button { position: relative; margin: 0 4px; width: 120px; height: 140px; border: none; border-radius: 26px; cursor: pointer; font-family: inherit; color: #fff; font-weight: 900; font-size: 64px;
                     display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 8px 0 rgba(0,0,0,.35); }
   .players button small { font-size: 18px; margin-top: 4px; }
+  .players button small.adm { font-size: 12px; margin: 0; background: rgba(0,0,0,.25); border-radius: 6px; padding: 0 6px; }
   .players button:active { transform: translateY(5px); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
   .box .stars { font-size: 46px; color: #ffcf2e; text-shadow: 0 3px 0 #a07c1c; letter-spacing: 4px; }
   .st i { font-style: normal; color: #ffcf2e; font-size: 12px; text-shadow: 0 1px 0 #a07c1c; margin-left: 4px; }
+  .st i.md { font-size: 18px; text-shadow: none; margin-left: 3px; line-height: 1; }
+  .st u.nyx { position: absolute; left: 50%; top: -34px; margin-left: -14px; width: 28px; height: 28px; border-radius: 50%; background: #e0453a; color: #fff; text-decoration: none; font-size: 20px; display: flex; align-items: center; justify-content: center; border: 3px solid #fff; box-shadow: 0 3px 0 rgba(0,0,0,.3); animation: hopp .8s ease-in-out infinite; }
+  @keyframes hopp { 50% { transform: translateY(-9px); } }
+  body.lett .st u.nyx { animation: none; }
+  .top .bot { color: #6b6f80; font-size: .82em; }
+  .box .medal { font-size: 54px; line-height: 1; }
+  .cPart { font-size: 18px; font-weight: 900; background: #fff6d6; border-radius: 12px; padding: 4px 12px; margin-top: 4px; }
+  .glint { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, rgba(255,246,180,.85) 0, rgba(255,230,120,.35) 35%, rgba(255,230,120,0) 70%); animation: glint 1.6s ease-in-out infinite; }
+  .glint::after { content: '✨'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 26px; }
+  @keyframes glint { 50% { transform: scale(1.25); opacity: .55; } }
+  body.lett .glint { animation: none; }
+  #spark { position: absolute; display: none; pointer-events: none; border-radius: 24px; box-shadow: 0 0 0 4px rgba(255,230,120,.65), 0 0 30px 10px rgba(255,220,100,.55); animation: sparkle 1.1s ease-in-out infinite; }
+  #spark::before, #spark::after { content: '✨'; position: absolute; font-size: 26px; animation: twinkle 1.1s ease-in-out infinite; }
+  #spark::before { left: -16px; top: -18px; } #spark::after { right: -14px; bottom: -16px; animation-delay: .55s; }
+  @keyframes sparkle { 50% { box-shadow: 0 0 0 6px rgba(255,240,160,.9), 0 0 44px 16px rgba(255,220,100,.7); } }
+  @keyframes twinkle { 0%, 100% { transform: scale(.6) rotate(0); opacity: .4; } 50% { transform: scale(1.2) rotate(30deg); opacity: 1; } }
+  body.lett #spark, body.lett #spark::before, body.lett #spark::after { animation: none; }
 
   /* felles parkmål, flerspill og fyrverkeri */
   #palette button.locked { opacity: .5; }
@@ -348,6 +366,7 @@
     <img id="map" alt="" src="kart8.svg">
     <div id="built"></div>
     <div id="walkMark"></div>
+    <div id="spark"></div>
     <div id="labels"></div>
     <div id="npcs"></div>
     <div id="ghost"></div>
@@ -720,15 +739,17 @@
   }
 
   // --- tegne etiketter ---
-  const starStr = n => { const k = (G && G.stars[n]) || 0; return k ? '★'.repeat(k) + '☆'.repeat(3 - k) : ''; };
+  const starStr = n => { const g = GAMES[n], m = G && g && G.medal[g]; return m ? MEDAL[m] : ''; };
+  const isNew = n => { const g = GAMES[n]; return !!(G && g && REC[g] && !G.tried[g]); };
   function totalStars() { let t = 0; for (const k in G.stars) t += G.stars[k]; return t; }
   function buildLabels() {
     const m = D[S.map]; let h = '';
     for (const a of m.areas) h += `<div class="ar" style="left:${a[0]}px;top:${a[1]}px">${a[2]}</div>`;
     for (const n of m.names) h += `<div class="nm" style="left:${n[0]}px;top:${n[1]}px">${n[2].toUpperCase()}</div>`;
     for (const s of m.signs) h += `<div class="sg" style="left:${s[0]}px;top:${s[1]}px">${s[2].toUpperCase()}</div>`;
-    for (const s of m.stations) h += GAMES[s.n] ? `<div class="st${visited.has(s.n) ? ' done' : ''} game${s.icon ? ' big' : ''}" style="left:${s.lx}px;top:${s.ly}px"><b>${s.icon || (visited.has(s.n) ? '✓' : s.n)}</b>${s.place.toUpperCase()}${starStr(s.n) ? `<i>${starStr(s.n)}</i>` : ''}</div>` : `<div class="nm" style="left:${s.lx + 10}px;top:${s.ly + 8}px">${s.place.toUpperCase()}</div>`;
+    for (const s of m.stations) h += GAMES[s.n] ? `<div class="st${visited.has(s.n) ? ' done' : ''} game${s.icon ? ' big' : ''}" style="left:${s.lx}px;top:${s.ly}px"><b>${s.icon || (visited.has(s.n) ? '✓' : s.n)}</b>${s.place.toUpperCase()}${starStr(s.n) ? `<i class="md">${starStr(s.n)}</i>` : ''}${isNew(s.n) ? '<u class="nyx">!</u>' : ''}</div>` : `<div class="nm" style="left:${s.lx + 10}px;top:${s.ly + 8}px">${s.place.toUpperCase()}</div>`;
     if (S.map === 'kart1') h += `<div class="ud" style="left:${BOOTH[0]}px;top:${BOOTH[1]}px;width:60px;height:60px"><svg viewBox="0 0 60 60" width="60" height="60"><rect x="5" y="7" width="58" height="56" rx="4" fill="#000" opacity=".2"/><rect x="0" y="0" width="60" height="36" fill="#6d5136" stroke="#3e2c1c" stroke-width="3"/><rect x="2" y="34" width="56" height="25" fill="#b5523b" stroke="#6b2f22" stroke-width="2.5"/><rect x="10" y="38" width="40" height="14" fill="#fff6d6" stroke="#6b2f22" stroke-width="2"/><text x="30" y="49" text-anchor="middle" font-size="11">🎟️</text></svg></div>`;
+    for (const pt of hiddenHere()) h += `<div class="glint" style="left:${pt.x}px;top:${pt.y}px"></div>`;
     $('labels').innerHTML = h;
     $('title').textContent = m.title.toUpperCase();
     mapImg.src = pre[S.map].src;
@@ -981,6 +1002,8 @@
     for (const s of D[S.map].stations) { if (!GAMES[s.n]) continue; const d = distRect(s.r, S.x, S.y); if (d < bd) { bd = d; best = s; } }
     if (best === nearSt && !force) return;
     nearSt = best;
+    const sp = $('spark');
+    if (best && best.r) { const [x, y, w, h] = best.r; Object.assign(sp.style, { display: 'block', left: (x - 8) + 'px', top: (y - 8) + 'px', width: (w + 16) + 'px', height: (h + 16) + 'px' }); } else sp.style.display = 'none';
     $('near').style.display = best ? 'flex' : 'none';
     $('play').classList.toggle('ready', !!best);
     if (best) { $('nearPlace').textContent = best.place.toUpperCase(); $('nearGame').textContent = best.game.toUpperCase(); chime(); }
@@ -1059,6 +1082,7 @@
     if (!pz) needs(dt, mag > 0);
     moveOthers(dt); netTick(); if (window.BY) BY.updateNpcs(dt);
     place(); updateNear(false);
+    if (G && !pz) pickHidden();
     if (arriveOpen && !auto) { const k = arriveOpen; arriveOpen = null; if (nearSt && nearSt.n === k && !paused()) openCard(); }
     saveT += dt; if (saveT > 2 && G && !netFrame) { saveT = 0; store.set('mh-p-' + P, snapshot()); if (mag > 0 || G.x !== Math.round(S.x)) { G.ts = Date.now(); dirty = true; } }
     netFrame = false;
@@ -1103,14 +1127,59 @@
 
   // --- toppliste: topp 10 per lek, skår er kronene man tjente i runden ---
   const TOP_NAMES = { fiske: 'FISKE', ved: 'HOGG VED', labyrint: 'EPLEJAKTEN', kjerre: 'HEST OG KJERRE', billett: 'BILLETTLUKA', post: 'SORTER BREVENE', stol: 'LAG EN STOL', leker: 'FINN LEKENE', hytte: 'BYGG EN HYTTE', ender: 'MAT ENDENE', ro: 'RO OG FISK', honer: 'FANG HØNENE', pinnsvin: 'PINNSVINET OG EPLENE' };
-  const TOP_UNIT = { pinnsvin: 'EPLER' };
+  TOP_NAMES.bil = 'BILRACE';
+  // --- medaljer: hver spiller har en egen topp 5 per spill, fylt med datamaskinens rekorder fra start ---
+  // Plass 1 gir gull, 2 sølv og 3 bronse. Rekordene er forslag og justeres etter at Ludvig har prøvd.
+  // low: lavest er best (tid). tenth: tallet er tideler av sekunder.
+  const REC = {
+    fiske: { u: 'KR', r: [60, 40, 20, 12, 6] }, ved: { u: 'KUBBER', r: [28, 19, 10, 6, 3] }, labyrint: { u: 'POENG', r: [380, 280, 150, 90, 40] },
+    kjerre: { u: 'S', low: true, tenth: true, r: [110, 135, 165, 210, 260] }, billett: { u: 'BILLETTER', r: [18, 14, 9, 6, 3] }, post: { u: 'BREV', r: [24, 16, 9, 6, 3] },
+    stol: { u: 'KR', r: [60, 40, 20, 12, 6] }, leker: { u: 'LEKER', r: [22, 15, 9, 5, 2] }, hytte: { u: 'KR', r: [40, 28, 16, 10, 5] },
+    ender: { u: 'POENG', r: [12, 9, 6, 4, 2] }, ro: { u: 'KR', r: [50, 32, 16, 10, 5] }, honer: { u: 'KR', r: [30, 20, 12, 8, 4] },
+    pinnsvin: { u: 'EPLER', r: [60, 40, 22, 12, 6] }, bil: { u: 'S', low: true, tenth: true, r: [270, 300, 340, 400, 480] }
+  };
+  const BOTS = ['Rudolf Rødnese', 'Pepperkake-Per', 'Trollet Tobias', 'Snømannen Sven', 'Bestemor Rakett', 'Grøtnissen Gunnar', 'Isbjørnen Isak'];
+  const MEDAL = ['', '🥇', '🥈', '🥉'], MEDAL_NAME = ['', 'GULL', 'SØLV', 'BRONSE'], MEDAL_KR = [0, 30, 20, 10];
+  const TOP_UNIT = {}; for (const g in REC) TOP_UNIT[g] = REC[g].u;
+  const fmt = (g, v) => { const r = REC[g] || { u: 'KR' }; return r.tenth ? (v / 10).toFixed(1).replace('.', ',') + ' S' : v + ' ' + r.u; };
+  function top5(g) {
+    G.top5 = G.top5 || {};
+    if (!G.top5[g]) { const k = Object.keys(REC).indexOf(g); G.top5[g] = REC[g].r.map((v, i) => ({ n: BOTS[(i + k) % BOTS.length], s: v, t: i })); }
+    return G.top5[g];
+  }
+  function top5Table(g, rank) {
+    return '<table class="top">' + top5(g).map((e, i) => `<tr class="${e.me ? 'me' : ''}${rank === i + 1 ? ' new' : ''}"><td class="n">${i < 3 ? MEDAL[i + 1] : i + 1 + '.'}</td><td>${e.me ? `<b style="background:${SHIRT[P]}">${P}</b>` : `<span class="bot">${e.n.toUpperCase()}</span>`}</td><td class="s">${fmt(g, e.s)}</td></tr>`).join('') + '</table>';
+  }
+  // et nytt resultat: inn i topp 5, medalje, penger første gang og slededel for gull
+  function scoreGame(g, sc) {
+    G.tried[g] = 1;
+    const low = REC[g].low, l = top5(g), e = { n: P, s: sc, t: Date.now(), me: 1 };
+    l.push(e); l.sort((a, b) => a.s !== b.s ? (low ? a.s - b.s : b.s - a.s) : a.t - b.t);
+    G.top5[g] = l.slice(0, 5);
+    const place = G.top5[g].indexOf(e) + 1, out = { place, head: '', say: '' };
+    if (place >= 1 && place <= 3) {
+      const had = G.medal[g] || 9; if (place < had) G.medal[g] = place;
+      G.medalPaid = G.medalPaid || {}; const key = g + place;
+      out.head = `${MEDAL[place]} ${MEDAL_NAME[place]}!`; out.say = ` Du fikk ${MEDAL_NAME[place].toLowerCase()}!`;
+      if (!G.medalPaid[key]) { G.medalPaid[key] = 1; G.coins += MEDAL_KR[place]; hud(); out.head += ` +${MEDAL_KR[place]} KR`; out.say += ` Du får ${MEDAL_KR[place]} kroner.`; }
+      const pid = place === 1 && JUL.GAME_PART[g];
+      if (pid && !JUL.has(G, pid)) {
+        const st = gotPart(pid), nm = JUL.PART[pid].name;
+        out.head += `<br>🛷 ${st === 'ny' ? 'DU FANT SLEDEDELEN' : 'JULENISSEN TAR VARE PÅ'} ${nm.toUpperCase()}!`;
+        out.say += st === 'ny' ? ` Og du fant sledededelen ${nm}!` : ` Julenissen tar vare på ${nm}. Den tar vi i morgen!`;
+        if (st !== 'ny') out.head += '<br>🎁 DEN TAR VI I MORGEN!';
+      }
+    } else if (place) { out.head = `DU KOM PÅ ${place}. PLASS!`; out.say = ` Du kom på ${place}. plass.`; }
+    markDirty();
+    return out;
+  }
   let TOP = store.get('mh-top2', {}), topAt = 0;
   const MONTHS = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
   const topDate = t => { const d = new Date(t); return d.getDate() + '. ' + MONTHS[d.getMonth()]; };
   function topTable(g, rank) {
     const l = TOP[g] || [];
     if (!l.length) return '<table class="top"><tr><td class="empty">INGEN RESULTATER ENNÅ. BLI DEN FØRSTE!</td></tr></table>';
-    return '<table class="top">' + l.map((e, i) => `<tr class="${e.p === P ? 'me' : ''}${rank === i + 1 ? ' new' : ''}"><td class="n">${i + 1}.</td><td><b style="background:${SHIRT[e.p] || '#999'}">${e.p}</b></td><td class="s">${e.s} ${TOP_UNIT[g] || 'KR'}</td><td class="d">${topDate(e.t)}</td></tr>`).join('') + '</table>';
+    return '<table class="top">' + l.map((e, i) => `<tr class="${e.p === P ? 'me' : ''}${rank === i + 1 ? ' new' : ''}"><td class="n">${i + 1}.</td><td><b style="background:${SHIRT[e.p] || '#999'}">${e.p}</b></td><td class="s">${fmt(g, e.s)}</td><td class="d">${topDate(e.t)}</td></tr>`).join('') + '</table>';
   }
   async function loadTop(cb) {
     if (online === true && performance.now() - topAt > 5000) {
@@ -1123,7 +1192,7 @@
   }
   function localTop(g, sc) {
     const e = { p: P, s: sc, t: Date.now() }, l = (TOP[g] || []).concat([e]);
-    l.sort((a, b) => a.s !== b.s ? b.s - a.s : a.t - b.t);
+    l.sort((a, b) => a.s !== b.s ? (REC[g] && REC[g].low ? a.s - b.s : b.s - a.s) : a.t - b.t);
     TOP[g] = l.slice(0, 10); store.set('mh-top2', TOP);
     return TOP[g].indexOf(e) + 1;
   }
@@ -1366,9 +1435,9 @@
     $('cNum').textContent = s.n; $('cPlace').textContent = s.place.toUpperCase(); $('cGame').textContent = s.game.toUpperCase();
     const has = !!GAMES[s.n];
     $('cSoon').style.display = has ? 'none' : ''; $('cWhere').style.display = has ? 'none' : ''; $('cGo').style.display = has ? '' : 'none';
-    $('cStars').innerHTML = has && GAMES[s.n] !== 'kiosk' ? '★'.repeat(G.stars[s.n] || 0) + '<span style="color:#d7d9e2;text-shadow:none">' + '★'.repeat(3 - (G.stars[s.n] || 0)) + '</span>' : '';
-    const tg = GAMES[s.n]; $('cTop').innerHTML = TOP_NAMES[tg] ? '<h4>🏆 TOPP 10</h4>' + topTable(tg) : '';
-    if (TOP_NAMES[tg]) loadTop(() => { if (cardSt === s && $('card').style.display === 'flex') $('cTop').innerHTML = '<h4>🏆 TOPP 10</h4>' + topTable(tg); });
+    const tg = GAMES[s.n], md = G.medal[tg], part = JUL.GAME_PART[tg] && JUL.PART[JUL.GAME_PART[tg]];
+    $('cStars').innerHTML = REC[tg] ? (md ? `<span class="medal">${MEDAL[md]}</span>` : '') + (part ? `<div class="cPart">${JUL.has(G, part.id) ? '✅' : '🥇'} ${JUL.has(G, part.id) ? 'DU HAR' : 'GULL GIR'} ${part.em} ${part.name.toUpperCase()}</div>` : '') : '';
+    $('cTop').innerHTML = REC[tg] ? `<h4>🏆 DIN TOPP 5</h4>` + top5Table(tg) : '';
     const gname = GAMES[s.n], cost = gname && !FREE_GAMES[gname] ? COST : 0, low = cost && (G.energi == null ? 100 : G.energi) < cost;
     $('cGo').textContent = low ? '⚡ HENT ENERGI' : cost ? `SPILL! ⚡${cost}` : 'SPILL!';
     $('cGo').style.background = low ? '#ffcf2e' : ''; $('cGo').style.boxShadow = low ? '0 6px 0 #a07c1c' : '';
@@ -1394,10 +1463,12 @@
       getCoins: () => G.coins, addCoins: n => { G.coins = Math.max(0, G.coins + n); markDirty(); hud(); },
       getMath: () => G.math, mathResult, apply: applyEffect, noMath: name !== 'regn',
       top: async r => {
-        if (name === 'kiosk' || !TOP_NAMES[name]) return null;
-        const sc = Math.round((r.score != null ? r.score : name === 'billett' ? r.park : r.coins) || 0);
-        const rank = sc > 0 ? await submitTop(name, sc, true) : (await new Promise(ok => loadTop(ok)), 0);
-        return { title: TOP_NAMES[name], html: topTable(name, rank), rank };
+        if (!REC[name]) return null;
+        if (r.score === null) return null;
+        const sc = Math.round((r.score != null ? r.score : r.coins) || 0);
+        const res = scoreGame(name, sc);
+        if (sc > 0) submitTop(name, sc, true);
+        return { title: 'DIN TOPP 5 · ' + TOP_NAMES[name], html: top5Table(name, res.place), rank: res.place, head: res.head, say: res.say };
       }
     });
     setSong('park');
@@ -1405,7 +1476,7 @@
     if (res && res.again) setTimeout(() => startGame(s), 60);
     if (res && !s.built && res.stars > (G.stars[s.n] || 0)) G.stars[s.n] = res.stars;
     if (res && res.visitors) BY.spawn(Math.min(10, res.visitors));
-    if (res && name !== 'kiosk' && !res.topDone) submitTop(name, res.score != null ? res.score : name === 'billett' ? res.park : res.coins);
+    if (res && !res.quit && REC[name] && !res.topDone && res.score !== null) { const sc = Math.round((res.score != null ? res.score : res.coins) || 0); scoreGame(name, sc); if (sc > 0) submitTop(name, sc, true); }
     markDirty(); buildLabels(); place(); netTick(true);
   }
   $('play').addEventListener('click', openCard);
@@ -1566,7 +1637,7 @@
     else if (kind === 'whoosh') nz(0, .6, 'bandpass', 400, .25, 3500);
   }
   window.MH = { S, get G() { return G; }, get others() { return others; }, buildLabels: () => { buildLabels(); place(); }, get nearSt() { return nearSt; },
-    routeTo: (k, x, y) => routeTo(k, x, y), startRoute: (k, x, y) => startRoute(k, x, y), get auto() { return auto; }, openCard: () => openCard(), openBigMap: () => openBigMap() };
+    routeTo: (k, x, y) => routeTo(k, x, y), startRoute: (k, x, y) => startRoute(k, x, y), get auto() { return auto; }, openCard: () => openCard(), openBigMap: () => openBigMap(), blocked: (k, x, y) => blocked(k, x, y), scoreGame: (g, v) => scoreGame(g, v), play: n => { for (const k in D) for (const st of D[k].stations) if (st.n === n) { G.energi = 100; startGame(st); return true; } } };
   // --- stort kart ---
   const ICON = { slede: '🛷', energi: '⚡', fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', kiosk: '🏪', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮', pinnsvin: '🦔', bil: '🏎️' };
   function openBigMap() {
@@ -1577,7 +1648,7 @@
       const pos = (x, y) => `left:${x / W * 100}%;top:${y / H * 100}%`;
       for (const s of D[k].stations) {
         const cx = s.r[0] + s.r[2] / 2, cy = s.r[1] + s.r[3] / 2, gm = GAMES[s.n];
-        if (gm) m += `<div class="bm c-${gm === 'kiosk' ? 'kiosk' : 'spill'}" style="${pos(cx, cy)}"><b>${gm === 'kiosk' ? '🏪' : ICON[gm] || '🎮'}</b>${gm !== 'kiosk' && G.stars[s.n] ? `<span class="stj">${'★'.repeat(G.stars[s.n])}</span>` : ''}</div>`;
+        if (gm) m += `<div class="bm c-${gm === 'kiosk' ? 'kiosk' : 'spill'}" style="${pos(cx, cy)}"><b>${gm === 'kiosk' ? '🏪' : ICON[gm] || '🎮'}</b>${G.medal[gm] ? `<span class="stj">${MEDAL[G.medal[gm]]}</span>` : ''}</div>`;
 
       }
       for (const b of BY.mapBlocks(k)) m += `<i class="c-bygget" style="position:absolute;left:${b.x / W * 100}%;top:${b.y / H * 100}%;width:${b.w / W * 100}%;height:${b.h / H * 100}%;background:${b.t === 'vei' ? '#d9b77a' : b.t === 'blomst' ? '#e0457b' : b.t === 'tre' ? '#3f8a3a' : '#8b4a32'};border-radius:2px"></i>`;
@@ -1631,9 +1702,10 @@
   $('players').innerHTML = ['V', ...PLAYERS.filter(p => p !== 'V')].map(p => `<button type="button" data-p="${p}" style="background:${SHIRT[p]}">${p === 'V' ? '<span class="crown">👑</span>' : ''}${p}<small id="pc-${p}"></small></button>`).join('');
   function playerCoins() { for (const p of PLAYERS) { const l = store.get('mh-p-' + p, null); $('pc-' + p).textContent = l && l.v === SAVE_V ? `${l.coins} KR` : ''; } }
   playerCoins();
+  $('pc-M').insertAdjacentHTML('afterend', '<small class="adm">ADMIN</small>');
   document.querySelectorAll('#players button').forEach(b => b.addEventListener('click', () => choose(b.dataset.p)));
   async function choose(p) {
-    if (busyStart || started || !JUL.canStart(JUL.now())) return;
+    if (busyStart || started || (!JUL.canStart(JUL.now()) && p !== 'M')) return;
     busyStart = true; startAudioOnce();
     $('startMsg').textContent = 'HENTER...';
     await loadPlayer(p); P = p;
@@ -1654,7 +1726,8 @@
   function startTick() {
     if (started) return;
     const t = JUL.now(), ok = JUL.canStart(t);
-    $('players').style.display = ok ? '' : 'none';
+    // før start kan bare M (admin) velges
+    $('players').style.display = ''; document.querySelectorAll('#players button').forEach(b => { b.style.display = ok || b.dataset.p === 'M' ? '' : 'none'; });
     $('startMsg').style.display = ok ? '' : 'none';
     $('countdown').style.display = ok ? 'none' : 'flex';
     if (!ok) {
@@ -1676,24 +1749,25 @@
     await MG.open('intro', hostFor({ title: 'Julenissen på Maihaugen', opts: { canSkip: !!G.introSeen } }));
     G.introSeen = true; markDirty(); setSong('park');
   }
-  const partLimit = () => { const t = JUL.trusted(); return t >= JUL.END ? 24 : JUL.lukes(t); };
+  const partLimit = () => { if (isAdmin()) return 24; const t = JUL.trusted(); return t >= JUL.END ? 24 : JUL.lukes(t); };
   function openLuke(k) {
-    if (k > JUL.lukes(JUL.trusted())) return;
+    if (k > lukesNow()) return;
     if (!G.luker.includes(k)) G.luker.push(k);
     markDirty(); deliverPending();
   }
   // ventende deler leveres så snart en ny luke åpnes
   function deliverPending() {
     let got = 0;
-    while (G.venter.length && G.deler.length < partLimit()) { G.deler.push(G.venter.shift()); got++; }
-    if (got) { markDirty(); countHud(); }
+    const names = [];
+    while (G.venter.length && G.deler.length < partLimit()) { const id = G.venter.shift(); G.deler.push(id); names.push(JUL.PART[id].name); got++; }
+    if (got) { markDirty(); partHud(true); toast(`🎁 JULENISSEN SATTE PÅ<br>${names.join(' OG ').toUpperCase()}!`, 3500); say(`Julenissen satte på ${names.join(' og ')}!`); }
     return got;
   }
   async function runCalendar(mode) {
     closeCard(); setSong('jul');
-    const n = JUL.lukes(JUL.trusted()), d = JUL.day(JUL.now());
+    const n = lukesNow(), d = isAdmin() ? 24 : JUL.day(JUL.now());
     await MG.open('kalender', hostFor({ title: 'Julekalenderen', opts: { mode, G, lukes: n, today: d, firstDay: d === 1,
-      hint: k => JUL.hintFor(G, k, READY_MAPS).text, partOf: k => G.deler[k - 1] ? JUL.PART[G.deler[k - 1]] : null, onOpen: openLuke } }));
+      hint: k => JUL.hintFor(G, k, readyMaps()).text, partOf: k => G.deler[k - 1] ? JUL.PART[G.deler[k - 1]] : null, onOpen: openLuke } }));
     if (d >= 1 && d <= 24 && n < d) G.lockDay = d;
     lastLukes = n; markDirty(); setSong('park');
   }
@@ -1701,7 +1775,7 @@
   async function story() {
     storyBusy = true;
     if (!G.introSeen) await runIntro();
-    const n = JUL.lukes(JUL.trusted()), d = JUL.day(JUL.now());
+    const n = lukesNow(), d = isAdmin() ? 24 : JUL.day(JUL.now());
     const unseen = n > 0 && !G.luker.includes(n), lockedToday = d >= 1 && d <= 24 && n < d && G.lockDay !== d;
     if (unseen || lockedToday) await runCalendar('auto'); else lastLukes = n;
     deliverPending(); storyBusy = false;
@@ -1709,10 +1783,27 @@
   // åpnes en ny luke mens man spiller (kl. 18), kommer kalenderen fram av seg selv
   setInterval(() => {
     if (!started || storyBusy || paused() || GJ) return;
-    const n = JUL.lukes(JUL.trusted());
+    const n = lukesNow();
     if (lastLukes >= 0 && n > lastLukes && !G.luker.includes(n)) { storyBusy = true; runCalendar('auto').then(() => { storyBusy = false; deliverPending(); buildLabels(); place(); }); }
   }, 4000);
 
+  // --- Martin (M) er admin: ikke begrenset av datoer og luker, så alt kan testes underveis ---
+  const isAdmin = () => P === 'M';
+  const lukesNow = () => isAdmin() ? 24 : JUL.lukes(JUL.trusted());
+  const readyMaps = () => isAdmin() ? ORDER : READY_MAPS;
+  // --- gjemte deler: glitrer svakt og plukkes opp når Nils går bort til dem (fra luke 1 er åpnet) ---
+  function hiddenHere() {
+    if (!G || (lukesNow() < 1)) return [];
+    return JUL.PARTS.filter(p => p.kind === 'hidden' && p.map === S.map && p.x != null && readyMaps().includes(p.map) && !JUL.has(G, p.id));
+  }
+  function pickHidden() {
+    for (const p of hiddenHere()) if (Math.hypot(S.x - p.x, S.y - p.y) < 48) {
+      const st = gotPart(p.id); G.funnet.push(p.id); markDirty(); sfx('fanfare');
+      toast(st === 'ny' ? `✨ DU FANT ${p.em} ${p.name.toUpperCase()}!<br>EN DEL TIL SLEDEN!` : `✨ DU FANT ${p.em} ${p.name.toUpperCase()}!<br>JULENISSEN TAR VARE PÅ DEN. DEN TAR VI I MORGEN!`, 4000);
+      say(st === 'ny' ? `Du fant ${p.name}! En del til sleden!` : `Du fant ${p.name}! Julenissen tar vare på den. Den tar vi i morgen!`);
+      buildLabels(); place(); return;
+    }
+  }
   // --- sledeverkstedet: sleden, kjøp av deler og hint ---
   const cap = t => t[0].toUpperCase() + t.slice(1);
   // en ny del: leveres med en gang, eller venter hos julenissen hvis man har like mange deler som åpne luker
@@ -1726,7 +1817,7 @@
     const d = JUL.day(JUL.now()), price = hintPrice();
     if (price && G.coins < price) return { ok: false, text: `Et hint til koster ${price} kroner, og du har ${G.coins}. Spill litt for å tjene mer!` };
     G.coins -= price; G.hint = { d, n: (G.hint && G.hint.d === d ? G.hint.n : 0) + 1 }; markDirty(); hud();
-    return { ok: true, text: JUL.hintFor(G, Math.max(1, d), READY_MAPS, G.hint.n - 1).text + (price ? '' : ' Det var dagens gratis hint.') };
+    return { ok: true, text: JUL.hintFor(G, Math.max(1, d), readyMaps(), G.hint.n - 1).text + (price ? '' : ' Det var dagens gratis hint.') };
   }
   function buyPart() {
     const p = JUL.BUY_ORDER.find(q => !JUL.has(G, q.id));

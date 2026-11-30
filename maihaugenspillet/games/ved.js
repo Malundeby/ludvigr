@@ -56,7 +56,7 @@
       const sacks = Math.floor(this.data.biter / PER_SACK);
       this.data.biter -= sacks * PER_SACK;
       const stars = sacks >= 4 ? 3 : sacks >= 2 ? 2 : sacks >= 1 ? 1 : 0;
-      if (!sacks) return a.finish({ stars: 0, text: `DU HOGG ${this.pieces} BITER. DU TRENGER 10 FOR EN SEKK. BITENE TAS VARE PÅ TIL NESTE GANG!` });
+      if (!sacks) return a.finish({ stars: 0, score: this.logs, text: `DU HOGG ${this.pieces} BITER. DU TRENGER 10 FOR EN SEKK. BITENE TAS VARE PÅ TIL NESTE GANG!` });
       await a.dialog(`<div class="row2 sayrow"><h3>DU FYLTE ${sacks} ${sacks === 1 ? 'SEKK' : 'SEKKER'}!</h3></div><p style="font-size:44px">${'🪵'.repeat(Math.min(sacks, 8))}</p><p>NÅ KOMMER KUNDENE.</p>`,
         [['SELG', 1]], { sayText: `Du fylte ${sacks} ${sacks === 1 ? 'sekk' : 'sekker'}. Nå kommer kundene.` });
       let left = sacks, earned = 0, unsold = 0;
@@ -72,7 +72,7 @@
       this.data.biter += unsold * PER_SACK;
       let text = `DU SOLGTE VED FOR ${earned} KR.`;
       if (unsold) text += `<br>${unsold} ${unsold === 1 ? 'SEKK' : 'SEKKER'} BLE IKKE SOLGT. DE TAS VARE PÅ TIL NESTE GANG.`;
-      a.finish({ stars, coins: earned, text });
+      a.finish({ stars, coins: earned, score: this.logs, text });
     },
     draw(g) {
       const D = this.api.D;

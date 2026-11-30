@@ -1,4 +1,5 @@
-// Labyrint i eplehagen på Prestegarden: plukk alle eplene, pass deg for biene. Tre liv, tre baner.
+// Eplejakten i frukthagen på Prestegarden: start oppe til venstre og gå i mål nede til høyre. Målet er alltid åpent.
+// Hvert eple gir 10 poeng, målet gir 50, og hvert sekund trekker fra ett poeng. Pass deg for biene (tre liv). Honning får biene til å sovne.
 (() => {
   const MAZES = [["#####################", "#H.......#.........H#", "#.##.###.#.###.###..#", "#.##.###.#.###.###.##", "#...................#", "#.##.#.#######.#.##.#", "#....#....B....#....#", "####.###.###.###.####", "#...................#", "#.##.###.#.#.###.##.#", "#H.#.....#P#.....#.H#", "##.................##", "#####################"], ["#####################", "#H....#.......#....H#", "#.###.#.#####.#.###.#", "#...#.....#.....#...#", "###.#.###.#.###.#.###", "#.....#...B...#.....#", "#.###.#.#####.#.###.#", "#...#.....P.....#...#", "#.#.###.#####.###.#.#", "#.#.....#...#.....#.#", "#.#####.#.#.#.#####.#", "#H........#........H#", "#####################"], ["#####################", "#H..#.....#.....#..H#", "#.#.#.###.#.###.#.#.#", "#.#...#.......#...#.#", "#.###.#.##.##.#.###.#", "#.....#...B...#.....#", "###.#.###.#.###.#.###", "#...#.....P.....#...#", "#.#.#.###.#.###.#.#.#", "#.#...#...#...#...#.#", "#.###.#.#.#.#.#.###.#", "#H......#...#......H#", "#####################"]];
   const THEMES = [
@@ -12,10 +13,10 @@
   MG.games.labyrint = {
     title: 'Labyrint',
     init(api) {
-      this.t = 0; this.lives = 3; this.level = 0; this.apples = 0; this.cleared = 0; this.state = 'intro'; this.flash = null;
-      this.loadLevel(0);
-      api.dialog('<div class="row2 sayrow"><h3>EPLEJAKTEN</h3></div><p>PLUKK ALLE EPLENE 🍎<br>PASS DEG FOR BIENE 🐝<br>HONNING 🍯 FÅR BIENE TIL Å SOVNE.<br>DU HAR 3 LIV.</p>',
-        [['START', 1]], { sayText: 'Eplejakten. Plukk alle eplene og pass deg for biene. Honning får biene til å sovne. Du har tre liv. Sveip eller bruk pilene for å gå.' })
+      this.t = 0; this.lives = 3; this.level = 0; this.apples = 0; this.cleared = 0; this.state = 'intro'; this.flash = null; this.time = 0;
+      this.loadLevel(Math.floor(Math.random() * MAZES.length));
+      api.dialog('<div class="row2 sayrow"><h3>EPLEJAKTEN</h3></div><p>GÅ FRA START 🚩 TIL MÅL 🏁<br>HVERT EPLE 🍎 GIR 10 POENG, MEN TIDA TREKKER FRA.<br>PASS DEG FOR BIENE 🐝. HONNING 🍯 FÅR DEM TIL Å SOVNE.</p>',
+        [['START', 1]], { sayText: 'Eplejakten. Gå fra start oppe til venstre til mål nede til høyre. Hvert eple gir ti poeng, men tida trekker fra. Pass deg for biene. Honning får biene til å sovne. Du har tre liv.' })
         .then(() => this.ready());
     },
     loadLevel(n) {
@@ -28,6 +29,11 @@
         if (c === 'H') this.honey.add(x + ',' + y);
         if (c === '.' && (x * 7 + y * 3) % 4 === 0) this.apple.add(x + ',' + y);
       }));
+      // start oppe til venstre og mål nede til høyre
+      let best = null, worst = null;
+      rows.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '#') { if (!best || x + y < best[0] + best[1]) best = [x, y]; if (!worst || x + y > worst[0] + worst[1]) worst = [x, y]; } }));
+      this.start = best; this.goal = worst;
+      for (const k of [best.join(','), worst.join(',')]) { this.apple.delete(k); this.honey.delete(k); }
       this.total = this.apple.size; this.resetActors();
     },
     resetActors() {
@@ -79,6 +85,7 @@
       if (this.flash) { this.flash.t -= dt; if (this.flash.t <= 0) this.flash = null; }
       if (this.state === 'count') { this.count -= dt; if (this.count <= 0) this.state = 'play'; return; }
       if (this.state !== 'play') return;
+      this.time += dt;
       const p = this.p;
       // gutten: snu med en gang hvis man vil tilbake
       if (p.want && p.dir && p.want === OPP[p.dir]) p.dir = p.want;
@@ -109,24 +116,22 @@
         });
         if (this.inv <= 0 && Math.hypot(b.x - p.x, b.y - p.y) < 0.65) return this.stung();
       }
-      if (this.apple.size === 0) this.clear();
+      if (Math.round(p.x) === this.goal[0] && Math.round(p.y) === this.goal[1]) this.end(true);
     },
     stung() {
       const a = this.api; this.lives--; a.sfx('bad');
-      if (this.lives <= 0) { this.state = 'over'; a.say('Au! Du ble stukket.'); setTimeout(() => this.end(false), 1200); return; }
+      if (this.lives <= 0) { this.state = 'over'; a.say('Au! Du ble stukket.'); setTimeout(() => { this.state = 'play'; this.end(false); }, 1200); return; }
       this.flash = { txt: 'AU! DU BLE STUKKET!', t: 1.6 }; a.say(`Au! Du har ${this.lives} ${this.lives === 1 ? 'liv' : 'liv'} igjen.`);
       this.resetActors(); this.state = 'count'; this.count = 1.8;
     },
-    async clear() {
-      const a = this.api; this.state = 'between'; this.cleared++; a.sfx('win');
-      if (this.level === 2) return this.end(true);
-      await a.dialog(`<div class="row2 sayrow"><h3>BANE ${this.level + 1} FERDIG!</h3></div><p>NESTE BANE: ${THEMES[this.level + 1].name}</p>`, [['VIDERE', 1]],
-        { sayText: `Bane ${this.level + 1} ferdig! Neste bane er ${THEMES[this.level + 1].name.toLowerCase()}.` });
-      this.loadLevel(this.level + 1); this.ready();
-    },
-    end(all) {
-      const n = this.apples, stars = this.cleared;
-      this.api.finish({ stars, coins: n, text: (all ? 'DU KLARTE ALLE TRE BANENE!<br>' : `DU KLARTE ${this.cleared} AV 3 BANER.<br>`) + `DU PLUKKET ${n} EPLER OG SOLGTE DEM FOR ${n} KR.` });
+    score(goal) { return Math.max(0, this.apples * 10 + (goal ? 50 : 0) - Math.floor(this.time)); },
+    end(goal) {
+      if (this.state === 'done') return; this.state = 'done';
+      const n = this.apples, sc = this.score(goal), sek = Math.floor(this.time);
+      if (goal) { this.api.sfx('win'); this.api.fx.burst(OX + this.goal[0] * C + C / 2, OY + this.goal[1] * C + C / 2, { kind: 'confetti', n: 30, speed: 320 }); }
+      this.api.finish({ stars: !goal ? 1 : sc >= 250 ? 3 : sc >= 120 ? 2 : 1, coins: n, score: sc,
+        text: (goal ? 'DU KOM I MÅL! 🏁<br>' : 'BIENE STAKK DEG TRE GANGER.<br>') + `${n} EPLER × 10${goal ? ' + 50 FOR MÅL' : ''} − ${sek} SEKUNDER = ${sc} POENG.<br>DU SOLGTE EPLENE FOR ${n} KR.`,
+        sayText: (goal ? 'Du kom i mål! ' : '') + `Du fikk ${sc} poeng, og solgte eplene for ${n} kroner.` });
     },
     draw(g) {
       const D = this.api.D, th = this.th;
@@ -172,6 +177,13 @@
       D.vignette(.15);
       for (const k of this.apple) { const [x, y] = k.split(',').map(Number); const px = OX + x * C + C / 2, py = OY + y * C + C / 2; D.shadow(px + 2, py + 12, 9, 3, .25); const ag = g.createRadialGradient(px - 4, py - 2, 1, px, py + 2, 12); ag.addColorStop(0, '#ff8a70'); ag.addColorStop(1, '#c0281e'); D.circ(px, py + 2, 10, ag, '#8a1a14', 2); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(px - 4, py - 2, 3, 2, -0.6, 0, 7); g.fill(); g.strokeStyle = '#5a3414'; g.lineWidth = 2; g.beginPath(); g.moveTo(px, py - 7); g.lineTo(px + 1, py - 12); g.stroke(); g.fillStyle = '#3e9a41'; g.beginPath(); g.ellipse(px + 6, py - 11, 6, 3, -0.5, 0, 7); g.fill(); }
       for (const k of this.honey) { const [x, y] = k.split(',').map(Number); const px = OX + x * C + C / 2, py = OY + y * C + C / 2 + Math.sin(this.t * 4) * 3; const glow = g.createRadialGradient(px, py, 2, px, py, 30); glow.addColorStop(0, 'rgba(255,210,80,.6)'); glow.addColorStop(1, 'rgba(255,210,80,0)'); g.fillStyle = glow; g.beginPath(); g.arc(px, py, 30, 0, 7); g.fill(); D.rr(px - 13, py - 12, 26, 26, 6, '#f0a81c', '#a07c1c', 3); D.gloss(px - 12, py - 11, 24, 24, 5, .6); D.rr(px - 15, py - 17, 30, 8, 3, '#a77a4a'); }
+      // start og mål
+      const sx = OX + this.start[0] * C + C / 2, sy = OY + this.start[1] * C + C / 2, gx = OX + this.goal[0] * C + C / 2, gy = OY + this.goal[1] * C + C / 2;
+      D.rr(sx - 22, sy - 22, 44, 44, 10, 'rgba(126,224,129,.45)'); MG.emo(g, '🚩', sx + 8, sy - 10, 26);
+      const pul = 1 + Math.sin(this.t * 5) * .08; g.save(); g.translate(gx, gy); g.scale(pul, pul);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? '#121736' : '#fff'; g.fillRect(-22 + i * 11, -22 + j * 11, 11, 11); }
+      g.strokeStyle = '#ffcf2e'; g.lineWidth = 4; g.strokeRect(-23, -23, 46, 46); g.restore();
+      D.label('MÅL', gx - 56, gy, 18, '#ffcf2e', '#121736');
       const p = this.p;
       if (!(this.inv > 0 && Math.floor(this.t * 10) % 2)) D.boy(OX + p.x * C + C / 2, OY + p.y * C + C / 2, p.ang, 0.85, this.api.shirt, p.phase);
       for (const b of this.bees) {
@@ -186,7 +198,7 @@
       }
       // hud
       D.rr(OX, 30, 540, 56, 28, 'rgba(255,255,255,.12)');
-      D.text(`${th.name}   🍎 ${this.total - this.apple.size} / ${this.total}   ${'❤️'.repeat(Math.max(0, this.lives))}`, OX + 270, 59, 26, '#fff');
+      D.text(`🍎 ${this.apples}   ⏱ ${Math.floor(this.time)}   ${'❤️'.repeat(Math.max(0, this.lives))}   ${this.score(false)} P`, OX + 270, 59, 26, '#fff');
       g.globalAlpha = 0.55; for (const b of this.pad()) { D.circ(b.x, b.y, 32, '#fff'); D.text({ u: '▲', d: '▼', l: '◀', r: '▶' }[b.d], b.x, b.y + 2, 26, '#121736'); } g.globalAlpha = 1;
       if (this.state === 'count') D.label(this.count > 1 ? 'KLAR...' : 'GÅ!', 600, OY + 6.5 * C, 60, '#121736', '#ffcf2e');
       if (this.flash) D.label(this.flash.txt, 600, OY + 3 * C, 44, '#e0457b');

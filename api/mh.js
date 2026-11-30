@@ -15,15 +15,18 @@ const envFind = re => { for (const k of Object.keys(process.env)) if (re.test(k)
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || envFind(/REST_API_URL$|REDIS_REST_URL$/);
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || envFind(/REST_API_TOKEN$|REDIS_REST_TOKEN$/);
 const START_CASH = 100;
-const TOP_GAMES = ['fiske', 'ved', 'labyrint', 'kjerre', 'billett', 'post', 'stol', 'leker', 'hytte', 'ender', 'ro', 'honer', 'pinnsvin'];
+const TOP_GAMES = ['fiske', 'ved', 'labyrint', 'kjerre', 'billett', 'post', 'stol', 'leker', 'hytte', 'ender', 'ro', 'honer', 'pinnsvin', 'bil'];
+// spill der lavest er best (tid i tideler av sekunder)
+const TOP_LOW = ['kjerre', 'bil'];
 // Legg inn et resultat og behold de 10 beste. Lik skår: den eldste står først.
-const TOP_LUA = `--mhtop1
+const TOP_LUA = `--mhtop2
 local list = {}
 local raw = redis.call('GET', KEYS[1])
 if raw then list = cjson.decode(raw) end
 local e = { p = ARGV[1], s = tonumber(ARGV[2]), t = tonumber(ARGV[3]) }
 list[#list + 1] = e
-table.sort(list, function(a, b) if a.s ~= b.s then return a.s > b.s end return a.t < b.t end)
+local low = ARGV[4] == '1'
+table.sort(list, function(a, b) if a.s ~= b.s then if low then return a.s < b.s end return a.s > b.s end return a.t < b.t end)
 local rank = 0
 local out = {}
 for i, v in ipairs(list) do
@@ -229,7 +232,7 @@ module.exports = async (req, res) => {
       if (b.top && typeof b.top === 'object') {
         const g = String(b.top.g || ''), sc = Math.round(+b.top.s || 0);
         if (!TOP_GAMES.includes(g) || sc <= 0 || sc > 10000) { res.status(400).json({ error: 'top' }); return; }
-        const [lj, rank] = await redis(['EVAL', TOP_LUA, '1', 'mh:top2:' + g, p, String(sc), String(now)]);
+        const [lj, rank] = await redis(['EVAL', TOP_LUA, '1', 'mh:top2:' + g, p, String(sc), String(now), TOP_LOW.includes(g) ? '1' : '0']);
         let list = []; try { list = JSON.parse(lj); if (!Array.isArray(list)) list = []; } catch (e) {}
         res.status(200).json({ ok: true, list, rank: +rank || 0 });
         return;

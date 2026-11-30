@@ -139,7 +139,7 @@
         a.mathResult(ok); if (ok) bonus = 2;
       }
       const stars = sum >= 40 ? 3 : sum >= 18 ? 2 : 1;
-      a.finish({ stars, coins: sum + bonus, text: `DU FIKK ${vals.length} FISK OG SOLGTE DEM FOR ${sum} KR.` + (bonus ? `<br>+2 KR FOR RIKTIG REGNING!` : '') });
+      a.finish({ stars, coins: sum + bonus, score: sum, text: `DU FIKK ${vals.length} FISK OG SOLGTE DEM FOR ${sum} KR.` + (bonus ? `<br>+2 KR FOR RIKTIG REGNING!` : '') });
     },
     drawFish(g, f, a) {
       const K = KINDS[f.kind], dir = f.vx < 0 ? -1 : 1, D = this.api.D;

@@ -88,7 +88,7 @@
       a.mathResult(ok); if (!ok || !a.firstTry()) this.misses++;
       const coins = this.money + (ok ? 2 : 0);
       const n = x + y + z;
-      a.finish({ stars: n >= 14 && this.misses <= 2 ? 3 : n >= 8 ? 2 : 1, coins: this.money, text: `DU SORTERTE ${n} BREV OG PAKKER PÅ 45 SEKUNDER.<br>POSTMESTEREN BETALER ${this.money} KR.`, sayText: `Du sorterte ${n} brev og pakker. Postmesteren betaler ${this.money} kroner.` });
+      a.finish({ stars: n >= 14 && this.misses <= 2 ? 3 : n >= 8 ? 2 : 1, coins: this.money, score: n, text: `DU SORTERTE ${n} BREV OG PAKKER PÅ 45 SEKUNDER.<br>POSTMESTEREN BETALER ${this.money} KR.`, sayText: `Du sorterte ${n} brev og pakker. Postmesteren betaler ${this.money} kroner.` });
     },
     draw(g) {
       const D = this.api.D;
