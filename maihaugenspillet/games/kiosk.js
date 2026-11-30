@@ -1,4 +1,4 @@
-// Kiosk: kjøp mat og drikke med Maihaugen kroner, eller jobb bak disken og regn ut for kundene.
+// Kiosk: kjøp mat og drikke med Maihaugen kroner.
 (() => {
   const SHOPS = {
     2: { name: 'TORGET', col: '#e0453a', items: [['🥐', 'BOLLE', 8, { mat: 25 }], ['🍞', 'SKOLEBRØD', 12, { mat: 35 }], ['🍎', 'EPLE', 4, { mat: 12, drikke: 5 }], ['🧃', 'SAFT', 7, { drikke: 30, blaere: 25 }], ['🥤', 'BRUS', 15, { drikke: 35, blaere: 30 }]] },
@@ -13,14 +13,13 @@
     title: 'Kiosk',
     init(api) {
       this.shop = SHOPS[api.opts.station] || SHOPS[2]; this.t = 0; this.busy = false; this.msg = null;
-      api.say(`Velkommen til kiosken. Trykk på noe du vil kjøpe, eller jobb i kiosken for å tjene penger.`);
+      api.say(`Velkommen til kiosken. Trykk på noe du vil kjøpe.`);
     },
     cards() { return this.shop.items.map((it, i) => ({ it, x: 80 + i * 214, y: 250, w: 190, h: 250 })); },
     workBtn() { return { x: 380, y: 610, w: 440, h: 100 }; },
     down(x, y) {
       if (this.busy) return;
       for (const c of this.cards()) if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) return this.buy(c.it);
-      const b = this.workBtn(); if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) return this.work();
     },
     async buy(it) {
       const a = this.api, [em, name, price, eff] = it;
@@ -31,8 +30,8 @@
           <div class="vis"><span style="position:relative;font-size:90px">${em}<span style="position:absolute;top:0;right:0;bottom:0;left:0;display:flex;align-items:center;justify-content:center;font-size:100px">❌</span></span></div>
           <div class="vis" style="font-size:24px">🏷️ ${a.coinsHtml(price)}</div>
           <div class="vis" style="font-size:24px">👛 ${a.coinsHtml(a.coins())}</div>
-          <p>${name} KOSTER ${price} KR. DU HAR ${a.coins()} KR.<br>TJEN PENGER I SPILLENE 🎮 ELLER JOBB I KIOSKEN 🧑‍🍳</p>`, [['OK 👍', 1]],
-          { sayText: `Du har ikke nok penger. ${name.toLowerCase()} koster ${price} kroner, og du har ${a.coins()}. Tjen penger i spillene, eller jobb i kiosken.` });
+          <p>${name} KOSTER ${price} KR. DU HAR ${a.coins()} KR.<br>TJEN PENGER I SPILLENE 🎮</p>`, [['OK 👍', 1]],
+          { sayText: `Du har ikke nok penger. ${name.toLowerCase()} koster ${price} kroner, og du har ${a.coins()}. Tjen penger i spillene.` });
         this.busy = false; return;
       }
       const paid = await this.payPanel(em, name, price);
@@ -150,8 +149,6 @@
         D.gloss(c.x + 4, c.y + 4, c.w - 8, 60, 16, .5);
         g.globalAlpha = 1;
       }
-      const b = this.workBtn();
-      D.rr(b.x, b.y + 6, b.w, b.h, 24, '#3b8ec2'); D.rr(b.x, b.y, b.w, b.h, 24, '#8fd3ff'); D.gloss(b.x + 3, b.y + 3, b.w - 6, b.h - 6, 22, .5); D.text('🧑‍🍳 JOBB I KIOSKEN', b.x + b.w / 2, b.y + b.h / 2, 34, '#08324d');
       if (this.customer) { D.rr(820, 590, 300, 150, 24, '#fff'); D.text('KUNDE', 970, 625, 24); D.text(this.customer.its.map(i => i[0]).join(' '), 970, 690, 56); }
       if (this.msg) D.label(this.msg.txt, 600, 450, 46, '#e0457b');
       D.text('TRYKK PÅ NOE FOR Å KJØPE', 600, 222, 24, '#6b4a2a');

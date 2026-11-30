@@ -19,9 +19,15 @@
       this.total = 8 + Math.min(8, Math.max(0, api.opts.extra || 0)); this.spawned = 0; this.nextIn = 0.5; this.state = 'intro';
       api.dialog(`<div class="row2 sayrow"><h3>BILLETTLUKA 🎟️</h3></div>
         <div class="vis" style="font-size:26px"><span>🧑 20</span><span>🧒 10</span><span>👴 15</span><span>👶 0</span></div>
-        <p>REGN UT HVA BILLETTENE KOSTER.<br>PENGENE GÅR TIL PARKKASSA 🏛️</p>`, [['ÅPNE LUKA', 1]],
-        { sayText: 'Billettluka. Voksen koster 20 kroner, barn 10, honnør 15, og barn under tre år går gratis. Regn ut hva billettene koster. Pengene går til parkkassa.' })
+        <p>GI HVER PERSON RIKTIG BILLETT.<br>PENGENE GÅR TIL PARKKASSA 🏛️</p>`, [['ÅPNE LUKA', 1]],
+        { sayText: 'Billettluka. Voksen koster 20 kroner, barn 10, honnør 15, og barn under tre år går gratis. Gi hver person riktig billett. Pengene går til parkkassa.' })
         .then(() => { this.state = 'open'; this.loop(); });
+    },
+    // trykk på en rad i prislista for å gi den billetten
+    down(x, y) {
+      if (!this.pick || x < 800 || x > 1140) return;
+      const i = Math.floor((y - 146) / 58); if (i < 0 || i > 3) return;
+      this.pick(['v', 'b', 'h', 's'][i]);
     },
     makeGroup() {
       const lvl = this.api.math(), m = [];
@@ -37,22 +43,20 @@
         const g = this.queue[0];
         if (!g || g.x > WIN_X + 40) { await new Promise(r => setTimeout(r, 120)); if (this.dead) return; continue; }
         this.cur = g;
-        const counts = {}; for (const k of g.m) counts[k] = (counts[k] || 0) + 1;
-        const say = Object.keys(counts).map(k => `${counts[k]} ${counts[k] === 1 ? T[k].name.toLowerCase() : T[k].many.toLowerCase()}`).join(' og ');
-        const sum = g.m.reduce((s, k) => s + T[k].price, 0);
-        const vis = g.m.map(k => `<span>${T[k].em}<div style="font-size:18px">${T[k].price} KR</div></span>`).join('<span class="op">+</span>') + '<span class="op">=</span><span class="q">?</span>';
-        const r1 = await a.ask(`${Object.keys(counts).map(k => `${counts[k]} ${counts[k] === 1 ? T[k].name : T[k].many}`).join(' + ')}<br>HVA KOSTER DET?`, sum, `Hei! Vi vil ha billett til ${say}. Hva koster det?`, vis);
-        if (this.dead) return;
-        if (r1 === null) continue;
-        a.mathResult(r1); if (!r1 || !a.firstTry()) this.misses++;
-        if (a.math() >= 2 && sum > 0) {
-          const pay = [20, 50, 100].find(v => v > sum) || Math.ceil((sum + 1) / 50) * 50;
-          const r2 = await a.ask('HVOR MYE SKAL DE FÅ TILBAKE?', pay - sum, `Det blir ${sum} kroner. Vi betaler med ${pay}. Hvor mye skal vi få tilbake?`,
-            `<span>🧑${a.coinsHtml(pay)}<div style="font-size:18px">${pay} KR</div></span><span class="op">−</span><span>🎟️<div style="font-size:18px">${sum} KR</div></span><span class="op">=</span><span class="q">?</span>`);
-          if (this.dead) return;
-          if (r2 === null) continue;
-          a.mathResult(r2); if (!r2 || !a.firstTry()) this.misses++;
+        // velg riktig billett for hver person i gruppa, én etter én
+        let sum = 0;
+        for (let i = 0; i < g.m.length; i++) {
+          g.sel = i; let tries = 0;
+          for (;;) {
+            const v = MG.test ? g.m[i] : await new Promise(ok => { this.pick = ok; });
+            this.pick = null;
+            if (this.dead) return;
+            if (v === g.m[i]) { a.sfx('pop'); sum += T[v].price; a.fx.burst(g.x + i * 52, QY - 40, { kind: 'star', n: 6, speed: 140 }); break; }
+            tries++; this.misses++; a.sfx('bad'); this.flash = { txt: 'PRØV IGJEN 🙂', t: 1 };
+            if (tries >= 2) { sum += T[g.m[i]].price; this.flash = { txt: `DET VAR ${T[g.m[i]].name}`, t: 1.4 }; break; }
+          }
         }
+        g.sel = null;
         // billetter delt ut
         this.served++; this.people += g.m.length; this.earned += sum; a.sfx('coin');
         this.queue.shift(); g.walk = -1; this.gone.push(g); this.flash = { txt: `🎟️ +${sum} KR`, t: 1.2 };
@@ -145,7 +149,8 @@
       D.rr(960, 380, 20, 160, 4, '#6b4a2a', '#3e2c1c', 3);
       g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.roundRect(810, 92, 340, 300, 20); g.fill();
       D.rr(800, 80, 340, 300, 20, '#fff', '#c4c8d6', 5); D.gloss(804, 84, 332, 80, 18, .6);
-      D.text('PRISER', 970, 120, 32);
+      D.text(this.pick ? 'TRYKK PÅ RIKTIG BILLETT' : 'PRISER', 970, 120, this.pick ? 22 : 32, this.pick ? '#e0457b' : '#121736');
+      if (this.pick) { g.strokeStyle = `rgba(224,69,123,${0.5 + 0.5 * Math.sin(this.t * 6)})`; g.lineWidth = 6; g.beginPath(); g.roundRect(796, 76, 348, 308, 22); g.stroke(); for (let i = 0; i < 4; i++) { g.fillStyle = 'rgba(255,207,46,.18)'; g.beginPath(); g.roundRect(812, 150 + i * 58, 316, 50, 12); g.fill(); } }
       [['🧑', 'VOKSEN', 20], ['🧒', 'BARN', 10], ['👴', 'HONNØR', 15], ['👶', 'UNDER 3', 0]].forEach(([e, n, p], i) => {
         if (i) { g.fillStyle = '#eef0f6'; g.fillRect(820, 146 + i * 58, 300, 2); }
         MG.emo(g, e, 845, 175 + i * 58, 40); D.text(n, 880, 175 + i * 58, 24, '#121736', 'left'); D.text(p ? `${p} KR` : 'GRATIS', 1110, 175 + i * 58, 26, '#b5523b', 'right');
@@ -153,7 +158,7 @@
       // kø
       for (const q of [...this.gone, ...this.queue]) {
         let x = q.x;
-        q.m.forEach((k, i) => { this.person(q, i, x + i * 52, QY + 60); });
+        q.m.forEach((k, i) => { this.person(q, i, x + i * 52, QY + 60); if (q.sel === i) { const ay = QY - 115 + Math.sin(this.t * 6) * 6; g.fillStyle = '#e0457b'; g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + i * 52 - 16, ay - 22); g.lineTo(x + i * 52 + 16, ay - 22); g.lineTo(x + i * 52, ay); g.closePath(); g.fill(); g.stroke(); } });
       }
       // hud
       D.rr(20, 20, 420, 56, 28, 'rgba(18,23,54,.85)');
