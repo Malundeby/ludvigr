@@ -1473,6 +1473,21 @@
     else if (kind === 'tick') tone(1200, 0, 0.04, 'square', 0.04);
     else if (kind === 'splash') tone(900, 120, 0.3, 'sawtooth', 0.04);
     else if (kind === 'chop') tone(160, 60, 0.18, 'square', 0.12);
+    else if (kind === 'schmukk') {
+      // «sch» (sus), «mu» (dempet brumming) og en kort «kk» til slutt, som når et eple dumper ned i trillebåra
+      if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+      const noise = (at, dur, type, freq, q, v) => { const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = noiseBuf; f.type = type; f.frequency.value = freq; f.Q.value = q;
+        n.connect(f); f.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.0001, t + at); g.gain.linearRampToValueAtTime(v, t + at + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + at + dur); n.start(t + at); n.stop(t + at + dur + 0.02); };
+      noise(0, 0.14, 'bandpass', 3200, 1.2, 0.22);
+      const os = ac.createOscillator(), lp = ac.createBiquadFilter(), g = ac.createGain(); os.type = 'sawtooth'; lp.type = 'lowpass'; lp.Q.value = 6;
+      os.frequency.setValueAtTime(190, t + 0.1); os.frequency.exponentialRampToValueAtTime(105, t + 0.27);
+      lp.frequency.setValueAtTime(900, t + 0.1); lp.frequency.exponentialRampToValueAtTime(320, t + 0.27);
+      os.connect(lp); lp.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(0.0001, t + 0.1); g.gain.linearRampToValueAtTime(0.16, t + 0.13); g.gain.setValueAtTime(0.16, t + 0.23); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+      os.start(t + 0.1); os.stop(t + 0.3);
+      tone(140, 60, 0.12, 'sine', 0.22, 0.1);
+      noise(0.28, 0.05, 'highpass', 1800, 0.7, 0.18);
+    }
   }
 
   window.MH = { S, get G() { return G; }, get others() { return others; }, buildLabels: () => { buildLabels(); place(); } };

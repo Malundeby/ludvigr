@@ -69,7 +69,7 @@
         this.lives--; api.sfx('bad'); this.pops.push({ x: a.x, y: CATCH_Y - 40, txt: '🤢 RÅTTENT!', c: '#8a6a2a', t: 0 });
         api.say(this.lives > 0 ? 'Æsj, et råttent eple!' : 'Æsj!');
       } else {
-        this.caught++; this.load++; api.sfx(a.kind === 'gold' ? 'win' : 'coin');
+        this.caught++; this.load++; api.sfx('schmukk'); if (a.kind === 'gold') api.sfx('win');
         if (this.load >= CAP) { this.fullT = 3; api.say('Trillebåra er full! Kjør til bøtta.'); } api.fx.burst(a.x, CATCH_Y, { kind: a.kind === 'gold' ? 'star' : 'spark', n: a.kind === 'gold' ? 14 : 5, speed: 160 });
         if (a.kind === 'gold') { this.gold++; this.pops.push({ x: a.x, y: CATCH_Y - 40, txt: '⭐ +5 KR', c: '#d29b00', t: 0 }); api.say('Gulleple!'); }
         else this.pops.push({ x: a.x, y: CATCH_Y - 40, txt: '+1', c: '#3e9a41', t: 0 });
