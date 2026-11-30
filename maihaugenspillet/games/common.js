@@ -258,33 +258,65 @@
       D.rr(x - w / 2, y - size * 0.75, w, size * 1.5, size * 0.75, bg || 'rgba(18,23,54,.85)'); D.text(s, x, y + 1, size, fg || '#fff');
     },
     // Gutten sett ovenfra (samme stil som på kartet), retning a i radianer (0 = opp)
+    // Nissen Nils sett ovenfra (samme som på kartet), retning a i radianer (0 = opp). Kofta får spillerens farge.
     boy(x, y, a, s, shirt, phase) {
       g.save(); g.translate(x, y); g.rotate(a || 0); g.scale(s || 1, s || 1);
       const sw = Math.sin(phase || 0) * 7, sh = shirt || '#2f6fd6';
-      g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(3, 7, 25, 22, 0, 0, 7); g.fill();
-      // sko
-      for (const [fx, fy] of [[-8, -sw], [8, sw]]) { g.fillStyle = '#3a2416'; g.beginPath(); g.ellipse(fx, fy - 2, 6.5, 10, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.ellipse(fx - 1.5, fy - 7, 3, 3, 0, 0, 7); g.fill(); }
-      // armer med ermer og hender
+      g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(3, 9, 25, 24, 0, 0, 7); g.fill();
+      // støvler
+      for (const [fx, fy] of [[-8, -sw], [8, sw]]) { g.fillStyle = '#3a2416'; g.beginPath(); g.ellipse(fx, fy - 2, 6.5, 10, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.ellipse(fx - 1.5, fy - 7, 3, 3, 0, 0, 7); g.fill(); }
+      // armer og røde votter
       for (const [hx, hy] of [[-20, 2 + sw * .6], [20, 2 - sw * .6]]) {
         g.fillStyle = D.shadeCol(sh, -0.15); g.beginPath(); g.ellipse(hx * .85, hy * .6 + 2, 6.5, 8, 0, 0, 7); g.fill();
-        D.circ(hx, hy, 6, '#f2c29b', '#121736', 2); g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.arc(hx - 1.5, hy - 1.5, 2, 0, 7); g.fill();
+        D.circ(hx, hy, 6, '#d8432f', '#121736', 2); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(hx - 1.5, hy - 1.5, 2, 0, 7); g.fill();
       }
-      // genser med lys og skygge
+      // kofte med lys og skygge
       const gr = g.createLinearGradient(-21, -10, 21, 16); gr.addColorStop(0, D.shadeCol(sh, 0.3)); gr.addColorStop(.5, sh); gr.addColorStop(1, D.shadeCol(sh, -0.25));
       g.beginPath(); g.ellipse(0, 3, 21, 13, 0, 0, 7); g.fillStyle = gr; g.fill(); g.lineWidth = 3; g.strokeStyle = '#121736'; g.stroke();
-      g.strokeStyle = D.shadeCol(sh, -0.3); g.lineWidth = 2; g.beginPath(); g.moveTo(-14, 11); g.quadraticCurveTo(0, 16, 14, 11); g.stroke();
-      // ører
-      D.circ(-13.5, 0, 3.5, '#f2c29b', '#121736', 1.5); D.circ(13.5, 0, 3.5, '#f2c29b', '#121736', 1.5);
-      // hår sett ovenfra med virvel og glans
-      const hg = g.createRadialGradient(-4, -5, 2, 0, -1, 15); hg.addColorStop(0, '#a8692e'); hg.addColorStop(1, '#6a3f17');
-      D.circ(0, -1, 14, null, '#121736', 3); g.fillStyle = hg; g.beginPath(); g.arc(0, -1, 14, 0, 7); g.fill(); g.lineWidth = 3; g.strokeStyle = '#121736'; g.stroke();
-      g.strokeStyle = 'rgba(60,30,10,.6)'; g.lineWidth = 1.5;
-      for (let k = 0; k < 7; k++) { const an = k * 0.9; g.beginPath(); g.moveTo(2, 1); g.quadraticCurveTo(2 + Math.cos(an + .6) * 8, 1 + Math.sin(an + .6) * 8, 2 + Math.cos(an) * 12, 1 + Math.sin(an) * 12); g.stroke(); }
-      g.fillStyle = 'rgba(255,230,180,.35)'; g.beginPath(); g.ellipse(-5, -7, 5, 3, -0.6, 0, 7); g.fill();
-      // lugg foran
-      g.fillStyle = '#7a4a1e'; g.beginPath(); g.moveTo(-9, -12); g.quadraticCurveTo(-3, -18, 0, -15); g.quadraticCurveTo(4, -19, 9, -12); g.quadraticCurveTo(0, -10, -9, -12); g.fill();
+      // skjegg og nese foran
+      g.fillStyle = '#f4f1ea'; g.strokeStyle = '#121736'; g.lineWidth = 2; g.beginPath(); g.moveTo(-10, -6); g.quadraticCurveTo(0, -26, 10, -6); g.quadraticCurveTo(0, 0, -10, -6); g.closePath(); g.fill(); g.stroke();
+      D.circ(0, -17, 3.2, '#f08a72', '#121736', 1.5);
+      // luetuppen henger bakover
+      g.fillStyle = '#a52a1c'; g.beginPath(); g.moveTo(-5, 8); g.quadraticCurveTo(0, 6, 5, 8); g.lineTo(3, 22 + sw * .2); g.quadraticCurveTo(0, 25, -2, 21 + sw * .2); g.closePath(); g.fill(); g.stroke();
+      // lua
+      const cg = g.createRadialGradient(-4, -5, 2, 0, 0, 14); cg.addColorStop(0, '#ef5a43'); cg.addColorStop(1, '#a52a1c');
+      g.fillStyle = cg; g.beginPath(); g.arc(0, 0, 12.5, 0, 7); g.fill(); g.lineWidth = 3; g.stroke();
+      g.strokeStyle = '#f4f1ea'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-11, -4); g.quadraticCurveTo(0, -14, 11, -4); g.stroke();
+      D.circ(0, 23 + sw * .2, 4, '#fff', '#121736', 1.5);
       g.restore();
-    }  };
+    },
+    // Nissen Nils forfra. Føttene står på (x, y). hands = [x, y] på skjermen får begge vottene til å holde noe der.
+    nils(x, y, s, o = {}) {
+      s = s || 1; const coat = o.coat || '#7a7f8c', P = d => new Path2D(d), K = '#1b1b2f';
+      const ox = x - 120 * s, oy = y - 300 * s;
+      g.save(); g.translate(ox, oy); g.scale(s, s); g.lineJoin = 'round'; g.lineCap = 'round';
+      const fs = (d, fill, lw) => { const p = P(d); g.fillStyle = fill; g.fill(p); if (lw !== 0) { g.lineWidth = lw || 4; g.strokeStyle = K; g.stroke(p); } };
+      g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(120, 300, 70, 10, 0, 0, 7); g.fill();
+      fs('M84 270h30v18a8 8 0 0 1-8 8H76c-6 0-8-6-4-12z', '#3a2416'); fs('M156 270h-30v18a8 8 0 0 0 8 8h30c6 0 8-6 4-12z', '#3a2416');
+      fs('M90 236h24v40H90z', '#4a4f5c'); fs('M126 236h24v40h-24z', '#4a4f5c');
+      const cgr = g.createLinearGradient(64, 140, 176, 244); cgr.addColorStop(0, D.shadeCol(coat, 0.25)); cgr.addColorStop(1, D.shadeCol(coat, -0.3));
+      fs('M72 160c0-14 20-22 48-22s48 8 48 22l8 84H64z', cgr);
+      fs('M66 214h108v14H66z', '#5a3a20', 3); fs('M110 210h20v22h-20z', '#e0b84a', 3);
+      // armer: vanlig, eller mot det han holder
+      const arm = (sx, sy, ex, ey) => { g.strokeStyle = K; g.lineWidth = 22; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke(); g.strokeStyle = D.shadeCol(coat, -0.05); g.lineWidth = 15; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke(); D.circ(ex, ey, 12, '#d8432f', K, 4); };
+      if (o.hands) { const hx = (o.hands[0] - ox) / s, hy = (o.hands[1] - oy) / s; arm(74, 166, hx - 6, hy + 4); arm(166, 166, hx + 6, hy - 4); }
+      else { arm(74, 166, 62, 222); arm(166, 166, 178, 222); }
+      const sg = g.createRadialGradient(108, 98, 6, 120, 112, 48); sg.addColorStop(0, '#ffdcbc'); sg.addColorStop(1, '#e9ac80');
+      g.fillStyle = sg; g.beginPath(); g.arc(120, 112, 44, 0, 7); g.fill(); g.lineWidth = 4; g.strokeStyle = K; g.stroke();
+      fs('M76 116c4 40 20 66 44 66s40-26 44-66c-10 10-22 14-44 14s-34-4-44-14z', '#f4f1ea');
+      g.strokeStyle = '#d6d0c4'; g.lineWidth = 3; g.stroke(P('M96 140c6 6 10 22 6 34M120 146v34M144 140c-6 6-10 22-6 34'));
+      fs('M100 132c8-6 14-6 20 0 6-6 12-6 20 0-6 8-34 8-40 0z', '#fff', 3);
+      D.circ(120, 118, 11, '#f08a72', K, 3); D.circ(116, 114, 3, 'rgba(255,255,255,.6)');
+      const blink = Math.sin(MG.t * 1.3) > 0.97;
+      g.strokeStyle = K; g.lineWidth = 4; g.stroke(P(blink ? 'M96 102h14M130 102h14' : 'M96 104c4-4 10-4 14 0M130 104c4-4 10-4 14 0'));
+      const capg = g.createLinearGradient(70, 14, 172, 92); capg.addColorStop(0, '#ef5a43'); capg.addColorStop(1, '#9a2418');
+      fs('M70 92C70 50 96 6 160 14c-6 10-6 22 4 34l8 44z', capg);
+      fs('M160 14c14 2 26 12 30 26-8 4-18 4-26 8', '#c0392b');
+      D.circ(194, 44, 10, '#fff', K, 4);
+      fs('M73 82h94a9 9 0 0 1 0 18H73a9 9 0 0 1 0-18z', '#f4f1ea');
+      g.restore();
+    }
+  };
 
   // --- grafikk: teksturer, vann, himmel, skygger og partikler (brukes av alle spillene) ---
   // Statiske flater tegnes én gang til et eget bilde og gjenbrukes, så det går raskt også på eldre iPad.

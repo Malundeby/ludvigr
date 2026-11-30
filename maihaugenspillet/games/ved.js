@@ -125,7 +125,9 @@
       const top = this.axeTop || 340, ax = this.axeX || 600;
       let ang = -1.1;
       if (this.swing > 0) ang = -1.1 + (1 - this.swing / 0.18) * 1.1; else if (this.stuck) ang = (this.wiggle > 0 ? Math.sin(this.t * 60) * 0.08 : 0);
-      g.save(); g.translate(ax + 150, top - 10 + (this.stuck || this.swing > 0 ? 0 : -60)); g.rotate(ang);
+      const gripX = ax + 150, gripY = top - 10 + (this.stuck || this.swing > 0 ? 0 : -60);
+      D.nils(gripX + 95, 690, 1.05, { coat: this.api.shirt, hands: [gripX + 4, gripY] });
+      g.save(); g.translate(gripX, gripY); g.rotate(ang);
       const sk = g.createLinearGradient(0, -7, 0, 7); sk.addColorStop(0, '#c08a50'); sk.addColorStop(1, '#6b4422'); g.fillStyle = sk; g.beginPath(); g.roundRect(-160, -7, 175, 14, 6); g.fill(); g.strokeStyle = '#4a2e18'; g.lineWidth = 2; g.stroke();
       g.strokeStyle = '#2b1a10'; g.lineWidth = 2; for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(-10 - k * 6, -7); g.lineTo(-14 - k * 6, 7); g.stroke(); }
       const bl = g.createLinearGradient(-182, 0, -140, 0); bl.addColorStop(0, '#f4f6fa'); bl.addColorStop(.3, '#b8bec8'); bl.addColorStop(1, '#5a626e'); g.fillStyle = bl; g.strokeStyle = '#3b4250'; g.lineWidth = 3;
