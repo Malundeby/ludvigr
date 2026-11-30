@@ -82,22 +82,38 @@
     },
     draw(g) {
       const D = this.api.D;
-      g.fillStyle = '#f3e3c3'; g.fillRect(0, 0, 1200, 800);
-      D.rr(140, 80, 920, 420, 16, '#2f4a3a', '#7a4a2a', 14);
-      g.fillStyle = '#7a4a2a'; g.fillRect(120, 500, 960, 20);
-      g.fillStyle = '#a77a4a'; g.fillRect(0, 620, 1200, 180);
-      const chalk = (s, x, y, size) => D.text(s, x, y, size, 'rgba(255,255,255,.9)');
+      D.img(D.tex('skolestue', 1200, 800, (c, W, H, R) => {
+        // tømmervegg i skolestua
+        for (let y = 0; y < 620; y += 40) { const lg = c.createLinearGradient(0, y, 0, y + 40); lg.addColorStop(0, '#d9b27a'); lg.addColorStop(.5, '#c49a62'); lg.addColorStop(1, '#8a6238'); c.fillStyle = lg; c.fillRect(0, y, W, 40); c.strokeStyle = 'rgba(90,58,26,.35)'; c.lineWidth = 1.5; for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(0, y + 10 + k * 9); for (let x = 0; x < W; x += 60) c.quadraticCurveTo(x + 30, y + 8 + k * 9 + (R() - .5) * 5, x + 60, y + 10 + k * 9); c.stroke(); } }
+        // tavle med ramme og krittstøv
+        c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(132, 82, 936, 436);
+        c.fillStyle = '#7a4a2a'; c.fillRect(126, 66, 948, 448);
+        const bg = c.createRadialGradient(600, 290, 50, 600, 290, 520); bg.addColorStop(0, '#3a5c48'); bg.addColorStop(1, '#22382b'); c.fillStyle = bg; c.fillRect(140, 80, 920, 420);
+        for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(255,255,255,${.02 + R() * .04})`; c.beginPath(); c.ellipse(150 + R() * 900, 90 + R() * 400, 20 + R() * 80, 6 + R() * 16, R() * 3, 0, 7); c.fill(); }
+        // krittlist med kritt og svamp
+        c.fillStyle = '#5a3418'; c.fillRect(120, 500, 960, 20); c.fillStyle = 'rgba(255,255,255,.15)'; c.fillRect(120, 500, 960, 3);
+        for (const [x, col] of [[300, '#fff'], [340, '#ffd7ea'], [370, '#fff6a8']]) { c.fillStyle = col; c.fillRect(x, 492, 26, 8); }
+        c.fillStyle = '#c9a36b'; c.fillRect(880, 486, 70, 16); c.fillStyle = '#4a4a4a'; c.fillRect(880, 496, 70, 6);
+        // gulv og pult
+        for (let x = 0; x < W; x += 70) { c.fillStyle = D.shadeCol('#a77a4a', ((x * 7) % 10) / 100 - .05); c.fillRect(x, 620, 68, 180); }
+        c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(0, 620, W, 14);
+        // abc-plakat og globus
+        c.fillStyle = '#fff6d6'; c.fillRect(20, 120, 90, 120); c.fillStyle = '#e0453a'; c.font = '900 28px Trebuchet MS'; c.textAlign = 'center'; c.fillText('A B', 65, 165); c.fillStyle = '#2f6fd6'; c.fillText('C D', 65, 210);
+        c.fillStyle = '#fff6d6'; c.fillRect(1090, 120, 90, 120); c.fillStyle = '#3e9a41'; c.fillText('1 2', 1135, 165); c.fillStyle = '#e0457b'; c.fillText('3 4', 1135, 210);
+        c.fillStyle = '#6b4422'; c.fillRect(1110, 560, 50, 60); c.fillStyle = '#3f9ad6'; c.beginPath(); c.arc(1135, 530, 34, 0, 7); c.fill(); c.fillStyle = '#7ec45a'; c.beginPath(); c.ellipse(1125, 520, 14, 10, .5, 0, 7); c.ellipse(1146, 542, 10, 7, -.3, 0, 7); c.fill(); c.strokeStyle = '#d4a017'; c.lineWidth = 3; c.beginPath(); c.arc(1135, 530, 40, -2, 1.3); c.stroke();
+      }), 0, 0, 1200, 800);
+      const chalk = (s, x, y, size) => { g.save(); g.shadowColor = 'rgba(255,255,255,.5)'; g.shadowBlur = 6; D.text(s, x, y, size, 'rgba(255,255,255,.92)'); g.restore(); };
       if (this.state === 'lobby') {
         chalk('REGNEKAMP', 600, 150, 54);
         const b = this.btns();
         if (!b.length) { chalk('INGEN ANDRE SPILLER AKKURAT NÅ.', 600, 300, 30); chalk('BE NOEN ÅPNE MAIHAUGENSPILLET PÅ SIN ENHET.', 600, 350, 24); }
         else {
           chalk('HVEM VIL DU UTFORDRE?', 600, 250, 32);
-          for (const x of b) { D.circ(x.x, x.y, 70, this.duel.shirt(x.p), '#fff', 6); D.text(x.p, x.x, x.y + 2, 60, '#fff'); }
+          for (const x of b) { const pulse = 1 + Math.sin(this.t * 3 + x.x) * .03; D.shadow(x.x + 6, x.y + 78, 60, 10, .3); D.circ(x.x, x.y, 70 * pulse, this.duel.shirt(x.p), '#fff', 6); D.gloss(x.x - 60, x.y - 62, 120, 120, 60, .35); D.text(x.p, x.x, x.y + 2, 60, '#fff'); }
         }
       } else if (this.state === 'wait' || this.state === 'join') {
         chalk(this.state === 'wait' ? `VENTER PÅ SVAR FRA ${this.opp}...` : 'KAMPEN STARTER...', 600, 260, 40);
-        chalk('⏳', 600, 350, 60);
+        for (let k = 0; k < 3; k++) D.circ(560 + k * 40, 350, 10 + Math.max(0, Math.sin(this.t * 5 - k)) * 6, 'rgba(255,255,255,.85)');
       } else {
         const d = this.cur(), [me, op, n] = this.score(d);
         chalk(`DU ${me}`, 380, 200, 60); chalk(`${this.opp || ''} ${op}`, 820, 200, 60);
@@ -106,6 +122,7 @@
         if (this.state === 'waitOpp') chalk(`VENTER PÅ ${this.opp}... ${Math.max(0, Math.ceil(WAIT - this.waitT))}`, 600, 450, 30);
       }
       if (this.flash) D.label(this.flash.txt, 600, 580, 34, '#e0457b');
+      D.vignette(.2);
     }
   };
 })();

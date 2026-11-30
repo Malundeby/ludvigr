@@ -53,7 +53,7 @@
         this.lives--; api.sfx('bad'); this.pops.push({ x: a.x, y: CATCH_Y - 40, txt: '🤢 RÅTTENT!', c: '#8a6a2a', t: 0 });
         api.say(this.lives > 0 ? 'Æsj, et råttent eple!' : 'Æsj!');
       } else {
-        this.caught++; api.sfx(a.kind === 'gold' ? 'win' : 'coin');
+        this.caught++; api.sfx(a.kind === 'gold' ? 'win' : 'coin'); api.fx.burst(a.x, CATCH_Y, { kind: a.kind === 'gold' ? 'star' : 'spark', n: a.kind === 'gold' ? 14 : 5, speed: 160 });
         if (a.kind === 'gold') { this.gold++; this.pops.push({ x: a.x, y: CATCH_Y - 40, txt: '⭐ +5 KR', c: '#d29b00', t: 0 }); api.say('Gulleple!'); }
         else this.pops.push({ x: a.x, y: CATCH_Y - 40, txt: '+1', c: '#3e9a41', t: 0 });
         if (this.caught % 10 === 0) api.say(`${this.caught} epler!`);
@@ -80,10 +80,12 @@
       const D = this.api.D;
       g.save(); g.translate(x, y); g.rotate(Math.sin(wob || 0) * 0.15); g.scale(s || 1, s || 1);
       const col = kind === 'gold' ? '#ffcf2e' : kind === 'rot' ? '#8a6a2a' : '#e0453a', st = kind === 'gold' ? '#a07c1c' : kind === 'rot' ? '#4d3a14' : '#8e1f17';
-      D.circ(0, 4, 24, col, st, 3);
-      g.fillStyle = 'rgba(255,255,255,.45)'; g.beginPath(); g.ellipse(-8, -4, 6, 9, -0.5, 0, 7); g.fill();
+      const ag = g.createRadialGradient(-8, -4, 2, 0, 4, 28); ag.addColorStop(0, D.shadeCol(col, 0.45)); ag.addColorStop(.6, col); ag.addColorStop(1, D.shadeCol(col, -0.3));
+      g.fillStyle = ag; g.strokeStyle = st; g.lineWidth = 3; g.beginPath(); g.moveTo(0, -16); g.bezierCurveTo(14, -24, 28, -12, 24, 8); g.bezierCurveTo(20, 26, 8, 30, 0, 26); g.bezierCurveTo(-8, 30, -20, 26, -24, 8); g.bezierCurveTo(-28, -12, -14, -24, 0, -16); g.fill(); g.stroke();
+      if (kind === 'red') { g.strokeStyle = 'rgba(255,220,120,.35)'; g.lineWidth = 2; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(k * 6, -12); g.quadraticCurveTo(k * 9, 6, k * 5, 22); g.stroke(); } }
+      g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.ellipse(-9, -5, 5, 9, -0.5, 0, 7); g.fill();
       g.strokeStyle = '#5a3a20'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, -18); g.lineTo(3, -30); g.stroke();
-      g.fillStyle = '#3e9a41'; g.beginPath(); g.ellipse(12, -26, 10, 5, -0.4, 0, 7); g.fill();
+      g.fillStyle = '#3e9a41'; g.beginPath(); g.ellipse(12, -26, 11, 5, -0.4, 0, 7); g.fill(); g.strokeStyle = '#2a6a2d'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(3, -23); g.lineTo(21, -29); g.stroke();
       if (kind === 'rot') { D.circ(-7, 8, 5, '#4d3a14'); D.circ(8, -2, 4, '#4d3a14'); D.circ(4, 14, 3, '#4d3a14'); }
       if (kind === 'gold') { g.fillStyle = '#fff'; g.font = '900 18px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('★', 0, 6); }
       g.restore();
@@ -94,7 +96,7 @@
       // trillebåra foran pinnsvinet
       g.save(); g.scale(f, 1);
       g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(0, 62 + bob, 130, 14, 0, 0, 7); g.fill();
-      D.circ(70, 46, 18, '#3a3a44', '#121736', 3); D.circ(70, 46, 6, '#9aa3ad');
+      D.circ(70, 46, 18, '#3a3a44', '#121736', 3); g.strokeStyle = '#9aa3ad'; g.lineWidth = 2; for (let k = 0; k < 4; k++) { const an = this.x / 18 + k * .785; g.beginPath(); g.moveTo(70 - Math.cos(an) * 13, 46 - Math.sin(an) * 13); g.lineTo(70 + Math.cos(an) * 13, 46 + Math.sin(an) * 13); g.stroke(); } D.circ(70, 46, 5, '#c0c6cc', '#121736', 1.5);
       g.strokeStyle = '#7a5a34'; g.lineWidth = 7; g.beginPath(); g.moveTo(-60, 4); g.lineTo(-95, 30); g.stroke();
       g.fillStyle = '#e0453a'; g.strokeStyle = '#121736'; g.lineWidth = 4;
       g.beginPath(); g.moveTo(-70, -40); g.lineTo(80, -40); g.lineTo(62, 22); g.lineTo(-52, 22); g.closePath(); g.fill(); g.stroke();
@@ -103,25 +105,44 @@
       for (let i = 0; i < n; i++) { const row = Math.floor(i / 5), col = i % 5; this.apple(g, -48 + col * 24 + row * 12, -44 - row * 14, 'red', 0.5); }
       // pinnsvinet bak båra
       const hx = -120;
-      g.fillStyle = '#6b4a2a';
-      for (let i = 0; i < 9; i++) { const a = Math.PI + i * Math.PI / 8; g.beginPath(); g.moveTo(hx + Math.cos(a) * 30, 12 + Math.sin(a) * 30); g.lineTo(hx + Math.cos(a) * 54, 12 + Math.sin(a) * 54); g.lineTo(hx + Math.cos(a + 0.2) * 30, 12 + Math.sin(a + 0.2) * 30); g.fill(); }
-      g.fillStyle = '#8a5a34'; g.beginPath(); g.ellipse(hx, 14, 42, 30, 0, Math.PI, 0); g.fill();
-      g.fillStyle = '#e8c9a0'; g.beginPath(); g.ellipse(hx + 34, 14, 22, 16, 0.2, 0, 7); g.fill();
-      D.circ(hx + 54, 10, 6, '#121736'); D.circ(hx + 36, 4, 4, '#121736'); D.circ(hx + 37, 3, 1.5, '#fff');
+      for (let layer = 0; layer < 2; layer++) {
+        g.fillStyle = layer ? '#8a6a48' : '#4a3018';
+        for (let i = 0; i < 15; i++) { const a = Math.PI + 0.05 + i * Math.PI / 14 + layer * .1, len = 52 - layer * 8 + (i % 2) * 6; g.beginPath(); g.moveTo(hx + Math.cos(a - .08) * 28, 12 + Math.sin(a - .08) * 26); g.lineTo(hx + Math.cos(a) * len, 12 + Math.sin(a) * len * .85); g.lineTo(hx + Math.cos(a + .14) * 28, 12 + Math.sin(a + .14) * 26); g.fill(); }
+      }
+      g.fillStyle = 'rgba(255,240,210,.6)'; for (let i = 0; i < 7; i++) { const a = Math.PI + .3 + i * .38; g.beginPath(); g.arc(hx + Math.cos(a) * 46, 12 + Math.sin(a) * 40, 2, 0, 7); g.fill(); }
+      const bg = g.createRadialGradient(hx - 8, -6, 4, hx, 14, 44); bg.addColorStop(0, '#a67448'); bg.addColorStop(1, '#6b4422');
+      g.fillStyle = bg; g.beginPath(); g.ellipse(hx, 14, 42, 30, 0, Math.PI, 0); g.fill();
+      const fg = g.createRadialGradient(hx + 30, 6, 3, hx + 34, 14, 24); fg.addColorStop(0, '#f6dfbe'); fg.addColorStop(1, '#cfa678');
+      g.fillStyle = fg; g.beginPath(); g.ellipse(hx + 34, 14, 22, 16, 0.2, 0, 7); g.fill(); g.strokeStyle = '#8a5a34'; g.lineWidth = 2; g.stroke();
+      D.circ(hx + 28, -2, 5, '#cfa678', '#8a5a34', 1.5);
+      D.circ(hx + 54, 10, 6, '#121736'); D.circ(hx + 52, 8, 1.8, '#fff');
+      D.circ(hx + 36, 4, 4.5, '#121736'); D.circ(hx + 37.5, 2.5, 1.6, '#fff');
+      g.fillStyle = 'rgba(240,120,120,.4)'; g.beginPath(); g.arc(hx + 38, 16, 4, 0, 7); g.fill();
+      g.strokeStyle = '#121736'; g.lineWidth = 2; g.beginPath(); g.arc(hx + 46, 16, 5, .3, 1.8); g.stroke();
       g.fillStyle = '#4a2e1d'; g.fillRect(hx - 20, 36, 12, 14); g.fillRect(hx + 10, 36, 12, 14);
       g.restore(); g.restore();
     },
     draw(g) {
       const D = this.api.D;
-      g.fillStyle = '#a8dcff'; g.fillRect(0, 0, 1200, 800);
-      g.fillStyle = '#d9eefc'; g.beginPath(); g.arc(1050, 90, 40, 0, 7); g.arc(1100, 80, 50, 0, 7); g.fill();
-      // treet
-      g.fillStyle = '#7a5a34'; g.fillRect(560, 230, 80, 480);
-      g.fillStyle = '#3e8a3a';
-      for (const [x, y, r] of [[600, 150, 190], [330, 200, 150], [870, 200, 150], [170, 250, 110], [1030, 250, 110], [470, 110, 120], [730, 110, 120]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
-      g.fillStyle = '#4fa44a'; for (const [x, y, r] of [[560, 110, 70], [800, 170, 60], [300, 170, 60]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+      D.sky(0, 0, 1200, GROUND, { n: 3 });
+      D.mountains(380, GROUND - 380 + 10, ['#a9c0d8', '#8fb880'], 5);
+      // gjerde langt bak
+      g.fillStyle = 'rgba(120,90,50,.6)'; for (let x = 0; x < 1200; x += 46) g.fillRect(x, GROUND - 70, 8, 70); g.fillRect(0, GROUND - 56, 1200, 6); g.fillRect(0, GROUND - 30, 1200, 6);
+      // treet med bark og løv i lag
+      const tg = g.createLinearGradient(560, 0, 640, 0); tg.addColorStop(0, '#5a3e22'); tg.addColorStop(.4, '#8a6238'); tg.addColorStop(1, '#4a321a');
+      g.fillStyle = tg; g.beginPath(); g.moveTo(548, GROUND + 4); g.quadraticCurveTo(570, 500, 566, 230); g.lineTo(634, 230); g.quadraticCurveTo(630, 500, 652, GROUND + 4); g.fill();
+      g.strokeStyle = 'rgba(50,30,15,.5)'; g.lineWidth = 2; for (let k = 0; k < 7; k++) { g.beginPath(); g.moveTo(575 + k * 9, 260 + (k % 3) * 40); g.bezierCurveTo(572 + k * 9, 380, 580 + k * 9, 500, 574 + k * 9, 690); g.stroke(); }
+      g.strokeStyle = '#6b4a2a'; g.lineWidth = 22; g.lineCap = 'round'; g.beginPath(); g.moveTo(590, 320); g.quadraticCurveTo(470, 260, 360, 230); g.moveTo(612, 300); g.quadraticCurveTo(730, 250, 860, 230); g.stroke();
+      const blobs = [[600, 150, 190], [330, 200, 150], [870, 200, 150], [170, 250, 110], [1030, 250, 110], [470, 110, 120], [730, 110, 120]];
+      g.fillStyle = '#2f6f30'; for (const [x, y, r] of blobs) { g.beginPath(); g.arc(x + 6, y + 14, r, 0, 7); g.fill(); }
+      g.fillStyle = '#3e8a3a'; for (const [x, y, r] of blobs) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+      g.fillStyle = '#4fa44a'; for (const [x, y, r] of blobs) { g.beginPath(); g.arc(x - r * .2, y - r * .25, r * .62, 0, 7); g.fill(); }
+      g.fillStyle = '#66b85a'; for (const [x, y, r] of blobs) { g.beginPath(); g.arc(x - r * .35, y - r * .4, r * .3, 0, 7); g.fill(); }
+      D.img(D.tex('lov', 1200, 450, (c, W, H, R) => { for (let i = 0; i < 500; i++) { const [bx, by, br] = blobs[i % blobs.length], an = R() * 6.28, d = R() * br * .95; c.fillStyle = R() < .5 ? 'rgba(20,60,20,.35)' : 'rgba(190,240,150,.35)'; c.beginPath(); c.ellipse(bx + Math.cos(an) * d, by + Math.sin(an) * d, 6, 3.5, an, 0, 7); c.fill(); } }), 0, 0, 1200, 450);
       // bakken
-      g.fillStyle = '#86c45e'; g.fillRect(0, GROUND, 1200, 100); g.fillStyle = '#6fb04a'; g.fillRect(0, GROUND, 1200, 8);
+      D.grass(0, GROUND, 1200, 100, '#86c45e');
+      g.fillStyle = '#6fb04a'; g.fillRect(0, GROUND, 1200, 6);
+      g.strokeStyle = '#5f9b3c'; g.lineWidth = 3; g.lineCap = 'round'; for (let x = 0; x < 1200; x += 9) { g.beginPath(); g.moveTo(x, GROUND + 4); g.lineTo(x + Math.sin(this.t * 2 + x) * 2, GROUND - 6 - (x * 7) % 8); g.stroke(); }
       for (const s of this.splats) {
         g.globalAlpha = 1 - s.t / 1.2;
         g.fillStyle = s.kind === 'gold' ? '#ffcf2e' : s.kind === 'rot' ? '#6b5020' : '#e0453a';
@@ -136,6 +157,7 @@
       D.rr(20, 20, 330, 60, 30, 'rgba(18,23,54,.85)');
       for (let i = 0; i < LIVES; i++) { g.globalAlpha = i < this.lives ? 1 : 0.25; this.apple(g, 60 + i * 60, 50, 'red', 0.8); g.globalAlpha = 1; }
       D.rr(900, 20, 280, 60, 30, '#ffcf2e'); D.text(`🍎 ${this.caught}`, 1040, 51, 32, '#121736');
+      D.vignette(.2);
       if (this.state === 'play' && this.t < 6) D.label('DRA MED FINGEREN!', 600, 780, 24);
     }
   };

@@ -89,16 +89,32 @@
     },
     draw(g) {
       const D = this.api.D;
-      g.fillStyle = '#f3e3c3'; g.fillRect(0, 0, 1200, 800);
-      g.fillStyle = '#c9a36b'; g.fillRect(0, 0, 1200, 60);
-      for (let x = 0; x < 1200; x += 80) { g.fillStyle = x % 160 ? '#e8d4ac' : '#efdcb8'; g.fillRect(x, 60, 80, 400); }
-      g.fillStyle = '#8a5a34'; g.fillRect(0, 440, 1200, 30); g.fillStyle = '#a77a4a'; g.fillRect(0, 470, 1200, 330);
+      D.img(D.tex('postrom', 1200, 800, (c, W, H, R) => {
+        // panelvegg med brystpanel, gulv og takbjelke
+        for (let x = 0; x < W; x += 80) { c.fillStyle = x % 160 ? '#e8d4ac' : '#efdcb8'; c.fillRect(x, 60, 80, 400); c.fillStyle = 'rgba(0,0,0,.06)'; c.fillRect(x + 76, 60, 4, 400); c.fillStyle = 'rgba(255,255,255,.3)'; c.fillRect(x, 60, 3, 400); }
+        const lg = c.createRadialGradient(600, 120, 40, 600, 220, 600); lg.addColorStop(0, 'rgba(255,240,190,.45)'); lg.addColorStop(1, 'rgba(255,240,190,0)'); c.fillStyle = lg; c.fillRect(0, 60, W, 400);
+        // postsorteringshyller på veggen
+        for (const hx of [40, 1000]) { c.fillStyle = '#7a4a2a'; c.fillRect(hx, 150, 160, 220); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { c.fillStyle = '#4d2d18'; c.fillRect(hx + 8 + i * 38, 158 + j * 52, 32, 44); if (R() < .6) { c.fillStyle = R() < .5 ? '#fff' : '#f4e6c8'; c.fillRect(hx + 12 + i * 38, 170 + j * 52, 24, 30); c.fillStyle = '#e0457b'; c.fillRect(hx + 28 + i * 38, 172 + j * 52, 6, 7); } } }
+        // gammel klokke
+        c.fillStyle = '#6b4422'; c.beginPath(); c.arc(600, 170, 46, 0, 7); c.fill(); c.fillStyle = '#fff6d6'; c.beginPath(); c.arc(600, 170, 38, 0, 7); c.fill(); c.strokeStyle = '#121736'; c.lineWidth = 2; for (let k = 0; k < 12; k++) { const an = k * .5236; c.beginPath(); c.moveTo(600 + Math.cos(an) * 30, 170 + Math.sin(an) * 30); c.lineTo(600 + Math.cos(an) * 35, 170 + Math.sin(an) * 35); c.stroke(); }
+        c.lineWidth = 4; c.beginPath(); c.moveTo(600, 170); c.lineTo(600, 146); c.moveTo(600, 170); c.lineTo(618, 178); c.stroke();
+        // takbjelke og list
+        c.fillStyle = '#c9a36b'; c.fillRect(0, 0, W, 60); c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(0, 56, W, 6);
+        c.fillStyle = '#8a5a34'; c.fillRect(0, 440, W, 30); c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(0, 440, W, 3);
+      }), 0, 0, 1200, 800);
+      D.wood(0, 470, 1200, 330, '#a77a4a', 'h', 40);
+      g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 470, 1200, 16);
       D.label('POSTMUSEET', 600, 30, 26, '#7a4a2a');
       // postkasser
       for (let i = 0; i < 3; i++) {
         const x = BOX_X[i], y = BOX_Y;
-        D.rr(x - 110, y - 120, 220, 260, 26, COLS[i], '#121736', 4);
-        D.rr(x - 75, y - 70, 150, 22, 11, '#121736');
+        D.shadow(x + 8, y + 150, 120, 14, .3);
+        const bg = g.createLinearGradient(x - 110, 0, x + 110, 0); bg.addColorStop(0, D.shadeCol(COLS[i], 0.25)); bg.addColorStop(.35, COLS[i]); bg.addColorStop(1, D.shadeCol(COLS[i], -0.3));
+        D.rr(x - 110, y - 120, 220, 260, 26, bg, '#121736', 4);
+        D.rr(x - 118, y - 132, 236, 40, 20, D.shadeCol(COLS[i], -0.15), '#121736', 4); D.gloss(x - 114, y - 128, 228, 32, 16, .45);
+        g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.roundRect(x - 98, y - 84, 14, 200, 7); g.fill();
+        D.rr(x - 75, y - 70, 150, 22, 11, '#121736'); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(x - 70, y - 50, 140, 2);
+        MG.emo(g, '📯', x + 70, y - 20, 26);
         g.fillStyle = '#ffcf2e'; g.beginPath(); g.moveTo(x - 40, y + 40); g.lineTo(x + 40, y + 40); g.lineTo(x, y + 70); g.closePath(); g.fill();
         D.rr(x - 90, y + 90, 180, 40, 14, '#fff', '#121736', 3);
         D.text(this.label(i), x, y + 111, this.ranges ? 26 : 32, '#121736');
@@ -112,25 +128,35 @@
         g.save(); g.translate(L.x + sx, L.y); g.scale(k, k);
         if (this.drag) g.scale(1.08, 1.08);
         if (L.pk) {
-          D.rr(-150, -95, 300, 190, 10, '#c79a5a', '#6b4a2a', 4);
+          g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.roundRect(-140, -82, 300, 190, 10); g.fill();
+          const pg = g.createLinearGradient(0, -95, 0, 95); pg.addColorStop(0, '#d9ae6e'); pg.addColorStop(1, '#a87a40'); D.rr(-150, -95, 300, 190, 10, pg, '#6b4a2a', 4);
+          g.strokeStyle = 'rgba(107,74,42,.3)'; g.lineWidth = 2; for (let k = 0; k < 6; k++) { g.beginPath(); g.moveTo(-140 + k * 50, -90); g.lineTo(-150 + k * 50, 90); g.stroke(); }
           g.fillStyle = '#e0453a'; g.fillRect(-12, -95, 24, 190); g.fillRect(-150, -12, 300, 24);
+          g.fillStyle = '#e0453a'; g.beginPath(); g.ellipse(-22, -18, 20, 10, -0.5, 0, 7); g.ellipse(22, -18, 20, 10, 0.5, 0, 7); g.fill(); g.strokeStyle = '#8a1f17'; g.lineWidth = 2; g.stroke();
           D.rr(-110, 20, 220, 70, 10, '#fff', '#6b4a2a', 3);
           D.text('PAKKE · 4 KR', 0, -60, 20, '#fff');
         } else {
-          D.rr(-150, -90, 300, 180, 12, '#fff', '#121736', 4);
+          g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.roundRect(-140, -78, 300, 180, 12); g.fill();
+          const eg = g.createLinearGradient(0, -90, 0, 90); eg.addColorStop(0, '#fffdf6'); eg.addColorStop(1, '#efe6d2'); D.rr(-150, -90, 300, 180, 12, eg, '#121736', 4);
+          g.fillStyle = 'rgba(0,0,0,.05)'; g.beginPath(); g.moveTo(-148, -88); g.lineTo(0, 10); g.lineTo(148, -88); g.fill();
           g.strokeStyle = '#c9ccd6'; g.lineWidth = 3; g.beginPath(); g.moveTo(-150, -90); g.lineTo(0, 10); g.lineTo(150, -90); g.stroke();
-          D.rr(80, -75, 50, 60, 6, '#e0457b');
+          D.circ(0, 4, 13, '#b5232a', '#7a1218', 2); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.arc(-4, 0, 4, 0, 7); g.fill();
+          // frimerke med takket kant
+          g.fillStyle = '#fff'; g.fillRect(76, -79, 58, 68); for (let k = 0; k < 6; k++) { D.circ(76 + k * 11.6, -79, 3, '#efe6d2'); D.circ(76 + k * 11.6, -11, 3, '#efe6d2'); }
+          D.rr(80, -75, 50, 60, 4, '#e0457b'); MG.emo(g, '🦌', 105, -45, 30);
+          g.strokeStyle = 'rgba(18,23,54,.5)'; g.lineWidth = 2; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(40, -66 + k * 10); g.quadraticCurveTo(60, -72 + k * 10, 82, -66 + k * 10); g.stroke(); }
         }
         D.text('HUSNUMMER', 0, 30, 20, '#6b6f80');
         D.text(String(L.n), 0, 68, 50, '#121736');
         g.restore();
       }
-      for (const s of this.stars) { g.globalAlpha = 1 - s.t / 0.9; MG.emo(g, '⭐', s.x, s.y, 28); g.globalAlpha = 1; }
+      for (const s of this.stars) { if (!s.fx) { s.fx = 1; this.api.fx.burst(s.x, s.y, { kind: 'star', n: 3, speed: 140 }); } g.globalAlpha = 1 - s.t / 0.9; MG.emo(g, '⭐', s.x, s.y, 28); g.globalAlpha = 1; }
       D.rr(20, 75, 250, 50, 25, 'rgba(18,23,54,.85)'); D.text(`✉ ${this.done} / ${N}`, 145, 101, 26, '#fff');
       D.rr(930, 75, 250, 50, 25, '#ffcf2e'); D.text(`${this.money} KR`, 1055, 101, 26, '#121736');
       if (this.streak >= 2 && !this.flash) D.text('🔥'.repeat(Math.min(5, this.streak)), 1055, 145, 24);
       if (this.flash) D.label(this.flash.txt, 600, 410, 34, this.flash.good ? '#3e9a41' : '#e0457b');
       else if (this.state === 'play') D.label('DRA BREVET TIL RIKTIG POSTKASSE!', 600, 410, 26);
+      D.vignette(.2);
     }
   };
 })();

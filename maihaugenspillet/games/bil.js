@@ -182,14 +182,25 @@
     },
     // --- tegning ---
     drawTrack(g) {
-      g.fillStyle = '#7fbf5a'; g.fillRect(0, 0, 1200, 800);
-      for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(40,90,30,.18)'; g.beginPath(); g.arc((i * 223) % 1200, 100 + (i * 131) % 700, 10, 0, 7); g.fill(); }
-      const path = () => { g.beginPath(); PTS.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); };
-      g.lineJoin = 'round';
-      path(); g.strokeStyle = '#e0453a'; g.lineWidth = HALFW * 2 + 16; g.stroke();
-      path(); g.strokeStyle = '#fff'; g.setLineDash([22, 22]); g.stroke(); g.setLineDash([]);
-      path(); g.strokeStyle = '#5b5f6b'; g.lineWidth = HALFW * 2; g.stroke();
-      path(); g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 4; g.setLineDash([26, 30]); g.stroke(); g.setLineDash([]);
+      const D = this.api.D;
+      D.grass(0, 0, 1200, 800, '#7fbf5a');
+      D.img(D.tex('bilbane', 1200, 800, (c, W, H, R) => {
+        const path = () => { c.beginPath(); PTS.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); };
+        c.lineJoin = 'round';
+        // skygge og gruskant
+        c.save(); c.translate(6, 8); path(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = HALFW * 2 + 22; c.stroke(); c.restore();
+        path(); c.strokeStyle = '#c9b27a'; c.lineWidth = HALFW * 2 + 40; c.globalAlpha = .55; c.stroke(); c.globalAlpha = 1;
+        path(); c.strokeStyle = '#e0453a'; c.lineWidth = HALFW * 2 + 16; c.stroke();
+        path(); c.strokeStyle = '#fff'; c.setLineDash([22, 22]); c.stroke(); c.setLineDash([]);
+        path(); c.strokeStyle = '#555a66'; c.lineWidth = HALFW * 2; c.stroke();
+        // asfaltkorn og bremsespor
+        path(); c.strokeStyle = 'rgba(255,255,255,.05)'; c.lineWidth = HALFW * 1.2; c.stroke();
+        c.save(); path(); c.lineWidth = HALFW * 2; c.strokeStyle = '#000'; c.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 2500; i++) { const p = PTS[Math.floor(R() * PTS.length)], ox = (R() - .5) * HALFW * 2, oy = (R() - .5) * HALFW * 2; c.fillStyle = R() < .5 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.18)'; c.fillRect(p[0] + ox, p[1] + oy, 2, 2); }
+        c.restore();
+        path(); c.strokeStyle = 'rgba(30,30,30,.18)'; c.lineWidth = 6; c.setLineDash([60, 140]); c.lineDashOffset = 20; c.stroke(); c.setLineDash([]);
+        path(); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 4; c.setLineDash([26, 30]); c.stroke(); c.setLineDash([]);
+      }), 0, 0, 1200, 800);
       // mållinje
       const a = ang(PTS[0], PTS[1]) + Math.PI / 2;
       g.save(); g.translate(PTS[0][0], PTS[0][1]); g.rotate(a);
@@ -197,7 +208,9 @@
       g.restore();
       MG.emo(g, '🏁', PTS[0][0] - 95, PTS[0][1], 44);
       // tilskuere og trær
-      MG.emo(g, '🌲', 620, 470, 60); MG.emo(g, '🌲', 380, 420, 50); MG.emo(g, '🌳', 820, 330, 60); MG.emo(g, '🏟️', 610, 560, 70);
+      D.bush(620, 470, 34, '#2f6f3a'); D.bush(380, 420, 30, '#2f6f3a'); D.bush(820, 330, 38); D.bush(860, 360, 24); MG.emo(g, '🏟️', 610, 560, 70);
+      // flagg langs banen som vaier
+      for (const [fx, fy, col] of [[560, 470, '#e0457b'], [660, 470, '#ffcf2e'], [700, 560, '#3fa9f5']]) { g.strokeStyle = '#4b5361'; g.lineWidth = 3; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy - 40); g.stroke(); g.fillStyle = col; g.beginPath(); g.moveTo(fx, fy - 40); g.quadraticCurveTo(fx + 12, fy - 36 + Math.sin(MG.t * 6 + fx) * 3, fx + 24, fy - 34); g.lineTo(fx, fy - 26); g.fill(); }
     },
     drawCar(g, c, isMe) {
       const D = this.api.D, rear = c.ph === 'rear';
@@ -208,14 +221,20 @@
       // bakhjul store, forhjul små
       D.rr(-L / 2 - 4, -24, 20, 12, 4, '#121736'); D.rr(-L / 2 - 4, 12, 20, 12, 4, '#121736');
       if (!rear) { D.rr(L / 2 - 18, -21, 14, 8, 3, '#121736'); D.rr(L / 2 - 18, 13, 14, 8, 3, '#121736'); }
-      D.rr(-L / 2, -16, L, 32, 12, c.color, '#121736', 3);
-      D.rr(L / 2 - 22, -11, 12, 22, 5, '#a8dcff', '#121736', 2);
+      const bg = g.createLinearGradient(0, -16, 0, 16); bg.addColorStop(0, D.shadeCol(c.color, 0.35)); bg.addColorStop(.45, c.color); bg.addColorStop(1, D.shadeCol(c.color, -0.35));
+      D.rr(-L / 2, -16, L, 32, 12, bg, '#121736', 3);
+      g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(-L / 2 + 6, -3, L - 30, 6);
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.roundRect(-L / 2 + 4, -14, L - 12, 6, 3); g.fill();
+      D.rr(L / 2 - 22, -11, 12, 22, 5, '#a8dcff', '#121736', 2); g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(L / 2 - 20, -9, 3, 10);
+      D.circ(L / 2 - 2, -10, 3, '#fff6a8'); D.circ(L / 2 - 2, 10, 3, '#fff6a8');
       D.rr(-L / 2 - 10, -7, 12, 14, 4, '#9aa3ad', '#4b5361', 2);
+      D.rr(-L / 2 - 12, -18, 8, 36, 3, D.shadeCol(c.color, -0.2), '#121736', 2);
       if (c.boost > 0 || (c.ph === 'drive' && c.v > 300)) { g.fillStyle = c.boost > 0 ? '#ffcf2e' : '#ff8a1e'; g.beginPath(); g.moveTo(-L / 2 - 10, -6); g.lineTo(-L / 2 - 30 - Math.random() * 14, 0); g.lineTo(-L / 2 - 10, 6); g.fill(); }
       g.rotate(-c.a);
       D.text(c.who === 'DU' ? 'L' : c.who, 0, 0, c.who.length > 1 ? 18 : 20, '#fff');
       g.restore();
-      if (isMe) { D.circ(c.x, c.y - 44, 7, '#fff', '#121736', 2); }
+      if (isMe) { const by = c.y - 46 + Math.sin(MG.t * 6) * 3; g.fillStyle = '#ffcf2e'; g.strokeStyle = '#121736'; g.lineWidth = 2; g.beginPath(); g.moveTo(c.x - 8, by - 6); g.lineTo(c.x + 8, by - 6); g.lineTo(c.x, by + 6); g.closePath(); g.fill(); g.stroke(); }
+      if (c.ph === 'drive' && c.v > 200 && Math.random() < .2) this.api.fx.burst(c.x - Math.cos(c.a) * 40, c.y - Math.sin(c.a) * 40, { kind: 'puff', n: 1, speed: 20, colors: ['rgba(220,220,220,.6)'], size: .5, life: .5 });
       // hjelpere: står ved siden av og hopper opp på panseret
       if (rear) {
         for (let h = 0; h < JUMPS; h++) {
@@ -233,18 +252,18 @@
       if (r.ph === 'rear') { this.api.D.label('HJELP! 💪', r.x, r.y - 52, 18, '#e0457b'); }
     },
     button(x, y, w, h, txt, fn, col) {
-      const D = this.api.D; D.rr(x, y, w, h, h / 2, col || '#7ee081', '#121736', 4); D.text(txt, x + w / 2, y + h / 2 + 2, Math.min(30, h * 0.45), '#121736');
+      const D = this.api.D; D.rr(x, y + 6, w, h, h / 2, 'rgba(0,0,0,.3)'); D.rr(x, y, w, h, h / 2, col || '#7ee081', '#121736', 4); D.gloss(x + 4, y + 4, w - 8, h - 8, h / 2 - 4, .5); D.text(txt, x + w / 2, y + h / 2 + 2, Math.min(30, h * 0.45), '#121736');
       this.btns.push({ x, y, w, h, fn });
     },
     drawLobby(g) {
       const D = this.api.D, d = this.duel;
-      g.fillStyle = '#7fbf5a'; g.fillRect(0, 0, 1200, 800);
+      this.drawTrack(g); g.fillStyle = 'rgba(18,23,54,.35)'; g.fillRect(0, 0, 1200, 800); D.rr(240, 90, 720, 140, 30, 'rgba(255,255,255,.92)');
       D.text('🏎️ BILRACE MED LYNRAKETTEN', 600, 140, 50, '#121736');
       D.text('STYR VED Å DRA FINGEREN DIT BILEN SKAL KJØRE', 600, 200, 24, '#121736');
       this.button(380, 260, 440, 90, 'KJØR ALENE 🏁', () => this.startRace(null));
       const list = d ? d.list() : [];
       if (list.length) {
-        D.text('ELLER VELG HVEM DU VIL KJØRE MOT:', 600, 420, 26, '#121736');
+        D.text('ELLER VELG HVEM DU VIL KJØRE MOT:', 600, 420, 26, '#fff');
         list.forEach((q, i) => {
           const x = 600 + (i - (list.length - 1) / 2) * 140, on = this.sel.has(q);
           D.circ(x, 510, 52, d.shirt(q), on ? '#ffcf2e' : '#fff', on ? 10 : 5); D.text(q, x, 512, 44, '#fff');
@@ -253,11 +272,11 @@
         if (this.sel.size) this.button(420, 610, 360, 80, 'INVITER 📨', () => {
           this.duel.invite([...this.sel]); this.state = 'wait'; this.waitT = 0; this.api.say('Nå spør vi de andre.');
         }, '#ffcf2e');
-      } else D.text('INGEN ANDRE SPILLER AKKURAT NÅ', 600, 450, 24, '#3a5a2a');
+      } else D.text('INGEN ANDRE SPILLER AKKURAT NÅ', 600, 450, 24, '#fff');
     },
     drawWait(g) {
       const D = this.api.D, d = this.cur();
-      g.fillStyle = '#7fbf5a'; g.fillRect(0, 0, 1200, 800);
+      this.drawTrack(g); g.fillStyle = 'rgba(255,255,255,.75)'; g.fillRect(0, 0, 1200, 800);
       if (this.state === 'joinwait') { D.text('VENTER PÅ AT LØPET STARTER... ⏳', 600, 360, 40, '#121736'); return; }
       const j = d ? this.joined(d).filter(q => q !== this.duel.me) : [];
       D.text('VENTER PÅ SVAR... ⏳', 600, 220, 42, '#121736');
@@ -285,6 +304,7 @@
       else if (c.ph === 'rear') D.label(`BILEN STILER SEG! TRYKK FOR Å HOPPE PÅ PANSERET! ${c.jumps}/${JUMPS}`, 600, 400, 28, '#e0457b');
       else if (c.fin) D.label(`I MÅL! ${place}. PLASS 🏁`, 600, 400, 40, '#3e9a41');
       if (this.flash) D.label(this.flash.txt, 600, 340, 32, '#2f6fd6');
+      D.vignette(.2);
     }
   };
 })();

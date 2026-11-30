@@ -38,13 +38,13 @@
         if (d.y >= land) {
           const off = d.x - 600;
           if (Math.abs(off) <= OK) {
-            this.stack.push(off * 0.35); this.api.sfx('chop');
+            this.stack.push(off * 0.35); this.api.sfx('chop'); for (const ex of [-1, 1]) this.api.fx.burst(d.x + ex * LW / 2, land + LH / 2 + this.cam, { kind: 'puff', n: 4, speed: 80, colors: ['#e6dccb', '#fff'] }); this.api.fx.burst(d.x, land + this.cam, { kind: 'chip', n: 6, speed: 220, up: 150 });
             this.speed = Math.min(520, this.speed + 22);
             this.shakeT = 0.15;
             if (Math.abs(off) < 25) { this.perfect++; this.flash = { txt: 'PERFEKT! +1 KR', t: 0.9 }; this.api.sfx('coin'); for (let k = 0; k < 10; k++) this.spark.push({ x: 600 + MG.rnd(-180, 180), y: this.topY() + LH, vx: MG.rnd(-80, 80), vy: MG.rnd(-300, -120), t: 0 }); }
             this.drop = null; this.after();
           } else {
-            this.rolled++; this.api.sfx('bad'); this.flash = { txt: 'DEN RULLET AV!', t: 1 };
+            this.rolled++; this.api.sfx('bad'); this.api.fx.burst(d.x, land + this.cam, { kind: 'chip', n: 8, speed: 260, up: 200 }); this.flash = { txt: 'DEN RULLET AV!', t: 1 };
             this.rolls.push({ x: d.x, y: land, vx: off > 0 ? 420 : -420, vy: -200, a: 0, t: 0 }); this.drop = null;
           }
         }
@@ -76,37 +76,53 @@
     log(g, x, y, w, a) {
       const D = this.api.D;
       g.save(); g.translate(x, y); if (a) g.rotate(a);
-      D.rr(-w / 2, -LH / 2, w, LH, LH / 2, '#a0703f', '#5a3a20', 3);
-      g.fillStyle = '#e0bd84'; g.beginPath(); g.ellipse(-w / 2 + 6, 0, 10, LH / 2 - 3, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(w / 2 - 6, 0, 10, LH / 2 - 3, 0, 0, 7); g.fill();
-      g.strokeStyle = 'rgba(90,58,32,.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-w / 2 + 30, -4); g.lineTo(w / 2 - 40, -6); g.stroke();
+      const lg = g.createLinearGradient(0, -LH / 2, 0, LH / 2); lg.addColorStop(0, '#c48a52'); lg.addColorStop(.35, '#a0703f'); lg.addColorStop(1, '#6b4422');
+      D.rr(-w / 2, -LH / 2, w, LH, LH / 2, lg, '#4a2e18', 3);
+      // bark og årer
+      g.strokeStyle = 'rgba(70,40,20,.45)'; g.lineWidth = 2;
+      for (let k = 0; k < 4; k++) { const yy = -LH / 2 + 8 + k * 8; g.beginPath(); g.moveTo(-w / 2 + 26 + k * 13, yy); g.bezierCurveTo(-w / 6, yy + 2, w / 6, yy - 3, w / 2 - 26 - k * 9, yy + 1); g.stroke(); }
+      g.fillStyle = 'rgba(70,40,20,.5)'; g.beginPath(); g.ellipse(-w / 5, 2, 6, 4, 0, 0, 7); g.ellipse(w / 4, -4, 5, 3, 0, 0, 7); g.fill();
+      g.fillStyle = 'rgba(255,240,200,.25)'; g.fillRect(-w / 2 + 20, -LH / 2 + 4, w - 40, 4);
+      // endeved med årringer
+      for (const ex of [-w / 2 + 8, w / 2 - 8]) {
+        g.fillStyle = '#e8c890'; g.beginPath(); g.ellipse(ex, 0, 11, LH / 2 - 3, 0, 0, 7); g.fill(); g.strokeStyle = '#8a5a30'; g.lineWidth = 2; g.stroke();
+        g.strokeStyle = 'rgba(138,90,48,.6)'; g.lineWidth = 1.2; for (let r = 1; r < 4; r++) { g.beginPath(); g.ellipse(ex, 0, r * 2.6, r * 4.6, 0, 0, 7); g.stroke(); }
+      }
       g.restore();
     },
     draw(g) {
       const D = this.api.D;
-      g.fillStyle = '#a8dcff'; g.fillRect(0, 0, 1200, 800);
-      g.fillStyle = '#d9eefc'; g.beginPath(); g.arc(200, 140, 50, 0, 7); g.arc(260, 130, 60, 0, 7); g.arc(320, 145, 45, 0, 7); g.fill();
+      D.sky(0, 0, 1200, 800, { n: 5 });
       g.save(); g.translate(this.shakeT > 0 ? Math.sin(this.t * 90) * 4 : 0, this.cam);
-      g.fillStyle = '#5f8f4a'; g.beginPath(); g.moveTo(0, 560); g.lineTo(200, 380); g.lineTo(420, 560); g.lineTo(700, 330); g.lineTo(1000, 560); g.lineTo(1200, 420); g.lineTo(1200, 800); g.lineTo(0, 800); g.fill();
-      g.fillStyle = '#86c45e'; g.fillRect(0, BASE + LH / 2, 1200, 400);
+      D.mountains(300, 430, ['#a9c0d8', '#7aa76f', '#5f8f4a'], 11);
+      D.grass(0, BASE + LH / 2, 1200, 400, '#86c45e');
+      D.tree(120, BASE + LH / 2 + 10, 1.2, 'gran'); D.tree(240, BASE + LH / 2 + 4, .9, 'gran'); D.tree(1040, BASE + LH / 2 + 10, 1.1); D.tree(1140, BASE + LH / 2 + 2, .8, 'gran');
+      // stabel med tømmer ved siden av
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 4 - r; c++) { const lx = 900 + c * 34 + r * 17, ly = BASE + 6 - r * 28; D.circ(lx, ly, 15, '#e8c890', '#8a5a30', 2); D.circ(lx, ly, 6, null, 'rgba(138,90,48,.6)', 1.2); }
       // grunnmur
       D.rr(390, BASE + LH / 2 - 6, 420, 26, 6, '#9aa3ad', '#4b5361', 3);
+      for (let k = 0; k < 9; k++) { g.fillStyle = k % 2 ? '#b4bcc4' : '#8a929c'; g.beginPath(); g.roundRect(396 + k * 46, BASE + LH / 2 - 3, 42, 20, 6); g.fill(); }
       // veggen
       this.stack.forEach((o, i) => this.log(g, 600 + o, BASE - i * LH, LW, 0));
       // dør og vindu når veggen er høy nok
-      if (this.stack.length >= 4) D.rr(470, BASE - 3 * LH - 20, 70, 3 * LH + 40, 6, '#6b4a2a', '#3e2c1c', 3);
-      if (this.stack.length >= 6) D.rr(640, BASE - 5 * LH, 90, 70, 6, '#a8dcff', '#fff', 6);
+      if (this.stack.length >= 4) { D.wood(470, BASE - 3 * LH - 20, 70, 3 * LH + 40, '#6b4a2a', 'v', 23); g.strokeStyle = '#3e2c1c'; g.lineWidth = 4; g.strokeRect(470, BASE - 3 * LH - 20, 70, 3 * LH + 40); D.circ(526, BASE - LH, 5, '#ffcf2e', '#7a5a14', 2); }
+      if (this.stack.length >= 6) { const wy = BASE - 5 * LH; D.rr(632, wy - 8, 106, 86, 6, '#f4efe2', '#6b4a2a', 3); const wg = g.createLinearGradient(640, wy, 730, wy + 70); wg.addColorStop(0, '#d8f1ff'); wg.addColorStop(1, '#7cc0e8'); D.rr(640, wy, 90, 70, 4, wg); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.moveTo(648, wy + 6); g.lineTo(672, wy + 6); g.lineTo(650, wy + 40); g.closePath(); g.fill(); g.strokeStyle = '#f4efe2'; g.lineWidth = 6; g.beginPath(); g.moveTo(685, wy); g.lineTo(685, wy + 70); g.moveTo(640, wy + 35); g.lineTo(730, wy + 35); g.stroke(); MG.emo(g, '🌺', 646, wy + 82, 22); MG.emo(g, '🌼', 722, wy + 82, 22); }
       // tak
       if (this.roof > 0) {
         const top = this.topY() + LH / 2, h = 160 * this.roof;
+        g.fillStyle = '#7a5a34'; g.beginPath(); g.moveTo(360, top + 6); g.lineTo(600, top - h - 6); g.lineTo(840, top + 6); g.closePath(); g.fill();
         g.fillStyle = '#5a7a3a'; g.strokeStyle = '#3e5a28'; g.lineWidth = 4;
-        g.beginPath(); g.moveTo(370, top); g.lineTo(600, top - h); g.lineTo(830, top); g.closePath(); g.fill(); g.stroke();
+        g.beginPath(); g.moveTo(370, top); g.lineTo(600, top - h); g.lineTo(830, top); g.closePath(); g.fill();
+        g.save(); g.clip(); for (let i = 0; i < 70; i++) { g.fillStyle = i % 3 ? '#6f9a45' : '#4f7a30'; g.beginPath(); g.arc(370 + (i * 53) % 460, top - (i * 29) % Math.max(1, h), 9 + (i % 4) * 3, 0, 7); g.fill(); } g.restore();
+        g.beginPath(); g.moveTo(370, top); g.lineTo(600, top - h); g.lineTo(830, top); g.closePath(); g.stroke();
+        g.strokeStyle = '#6f9a45'; g.lineWidth = 2; for (let i = 0; i < 30; i++) { const fx = 380 + i * 15, fy = top - Math.max(0, (1 - Math.abs(fx - 600) / 230)) * h; g.beginPath(); g.moveTo(fx, fy + 2); g.lineTo(fx + Math.sin(this.t * 2 + i) * 3, fy - 8); g.stroke(); }
         if (this.roof >= 1) {
           MG.emo(g, '🌼', 520, top - 40, 34); MG.emo(g, '🌼', 620, top - 70, 34);
           D.rr(675, top - 120, 30, 70, 4, '#9aa3ad', '#4b5361', 3);
           g.fillStyle = '#7a5a34'; g.fillRect(598, top - h - 60, 5, 60); g.fillStyle = '#e0453a'; g.fillRect(603, top - h - 60, 40, 26); g.fillStyle = '#fff'; g.fillRect(614, top - h - 60, 8, 26); g.fillRect(603, top - h - 51, 40, 8); g.fillStyle = '#2f6fd6'; g.fillRect(616, top - h - 60, 4, 26); g.fillRect(603, top - h - 49, 40, 4);
         }
       }
-      for (const p of this.smoke) { g.fillStyle = `rgba(255,255,255,${0.7 * (1 - p.t / 2.5)})`; g.beginPath(); g.arc(p.x, p.y, 14 + p.t * 12, 0, 7); g.fill(); }
+      for (const p of this.smoke) { const k = p.t / 2.5; g.fillStyle = `rgba(${230 - k * 60},${230 - k * 60},${235 - k * 50},${0.75 * (1 - k)})`; g.beginPath(); g.arc(p.x + Math.sin(p.t * 3) * 6, p.y, 14 + p.t * 12, 0, 7); g.fill(); g.fillStyle = `rgba(255,255,255,${0.4 * (1 - k)})`; g.beginPath(); g.arc(p.x - 4 + Math.sin(p.t * 3) * 6, p.y - 5, 7 + p.t * 6, 0, 7); g.fill(); }
       for (const p of this.spark) { g.globalAlpha = 1 - p.t / 0.9; MG.emo(g, '✨', p.x, p.y, 26); g.globalAlpha = 1; }
       for (const r of this.rolls) this.log(g, r.x, r.y, LW, r.a);
       if (this.drop) this.log(g, this.drop.x, this.drop.y, LW, 0);
@@ -119,6 +135,7 @@
       D.rr(20, 20, 300, 56, 28, 'rgba(18,23,54,.85)'); D.text(`STOKKER ${this.stack.length} / ${this.n}`, 170, 49, 28, '#fff');
       if (this.flash) D.label(this.flash.txt, 600, 250, 40, this.flash.txt.indexOf('PERFEKT') === 0 ? '#3e9a41' : '#e0457b');
       else if (this.state === 'play') D.label('TRYKK FOR Å SLIPPE STOKKEN!', 600, 770, 26);
+      D.vignette(.2);
     }
   };
 })();

@@ -76,21 +76,40 @@
     },
     draw(g) {
       const D = this.api.D;
-      g.fillStyle = '#9fd17a'; g.fillRect(0, 0, 1200, 800);
-      g.fillStyle = '#86c45e'; g.fillRect(0, 560, 1200, 240);
-      // vedstabel bak
-      for (let r = 0; r < 4; r++) for (let c = 0; c < 9 - r; c++) { const x = 820 + c * 38 + r * 19, y = 520 - r * 34; D.circ(x, y, 18, '#c79a5a', '#7a5a34', 3); D.circ(x, y, 7, null, '#a07c4a', 2); }
+      D.sky(0, 0, 1200, 400, { n: 4 });
+      D.mountains(170, 240, ['#a9c0d8', '#7aa76f', '#5f8f4a'], 9);
+      // låve i bakgrunnen
+      g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(70, 300, 270, 130);
+      D.wood(60, 290, 260, 140, '#a8433a', 'v', 26); g.strokeStyle = '#5a2018'; g.lineWidth = 4; g.strokeRect(60, 290, 260, 140);
+      g.fillStyle = '#4a3624'; g.beginPath(); g.moveTo(40, 296); g.lineTo(190, 210); g.lineTo(340, 296); g.closePath(); g.fill();
+      D.rr(150, 340, 80, 90, 4, '#5a2018'); g.strokeStyle = '#f4efe2'; g.lineWidth = 5; g.beginPath(); g.moveTo(150, 340); g.lineTo(230, 430); g.moveTo(230, 340); g.lineTo(150, 430); g.stroke(); g.strokeRect(150, 340, 80, 90);
+      D.tree(420, 440, .9, 'gran'); D.tree(1120, 430, .8);
+      D.grass(0, 420, 1200, 380, '#8fcc66');
+      // vedstabel under tak
+      g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(808, 548, 360, 14);
+      D.rr(790, 360, 380, 16, 4, '#5a3a20'); g.fillStyle = '#4a3624'; g.beginPath(); g.moveTo(780, 364); g.lineTo(980, 330); g.lineTo(1180, 364); g.closePath(); g.fill();
+      g.fillStyle = '#6b4a2a'; g.fillRect(800, 370, 12, 180); g.fillRect(1150, 370, 12, 180);
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 9 - r; c++) { const x = 820 + c * 38 + r * 19, y = 520 - r * 34; const lg = g.createRadialGradient(x - 4, y - 4, 2, x, y, 18); lg.addColorStop(0, '#ecc890'); lg.addColorStop(1, '#b0804a'); D.circ(x, y, 18, lg, '#6b4a2a', 3); D.circ(x, y, 11, null, 'rgba(160,124,74,.6)', 1.5); D.circ(x, y, 5, null, 'rgba(160,124,74,.6)', 1.5); g.strokeStyle = 'rgba(107,74,42,.5)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 12, y - 10); g.stroke(); }
       D.rr(800, 540, 360, 18, 4, '#7a5a34');
-      // hoggestabbe
-      g.fillStyle = '#7a5a34'; g.fillRect(520, 520, 160, 140); g.beginPath(); g.ellipse(600, 660, 80, 22, 0, 0, 7); g.fill();
-      g.fillStyle = '#c79a5a'; g.beginPath(); g.ellipse(600, 520, 80, 22, 0, 0, 7); g.fill(); g.strokeStyle = '#7a5a34'; g.lineWidth = 3; g.stroke();
+      // hoggestabbe med bark og årringer
+      D.shadow(610, 664, 110, 18, .3);
+      const sg = g.createLinearGradient(520, 0, 680, 0); sg.addColorStop(0, '#5a3a20'); sg.addColorStop(.35, '#8a6238'); sg.addColorStop(1, '#4a2e18');
+      g.fillStyle = sg; g.fillRect(520, 520, 160, 140); g.beginPath(); g.ellipse(600, 660, 80, 22, 0, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(40,22,10,.5)'; g.lineWidth = 2; for (let k = 0; k < 9; k++) { g.beginPath(); g.moveTo(528 + k * 18, 530); g.bezierCurveTo(524 + k * 18, 580, 532 + k * 18, 620, 526 + k * 18, 676 - Math.abs(k - 4) * 3); g.stroke(); }
+      g.fillStyle = '#d8ad72'; g.beginPath(); g.ellipse(600, 520, 80, 22, 0, 0, 7); g.fill(); g.strokeStyle = '#7a5a34'; g.lineWidth = 3; g.stroke();
+      g.strokeStyle = 'rgba(122,90,52,.45)'; g.lineWidth = 1.5; for (let k = 1; k < 5; k++) { g.beginPath(); g.ellipse(600, 520, k * 15, k * 4.2, 0, 0, 7); g.stroke(); }
+      g.strokeStyle = 'rgba(80,50,20,.6)'; g.lineWidth = 2; for (const [cx1, cy1, cx2, cy2] of [[560, 516, 590, 524], [620, 512, 650, 526], [585, 528, 610, 532]]) { g.beginPath(); g.moveTo(cx1, cy1); g.lineTo(cx2, cy2); g.stroke(); }
+      // flis på bakken
+      for (let i = 0; i < 18; i++) { g.fillStyle = i % 2 ? '#e0bd84' : '#c79a5a'; g.save(); g.translate(480 + (i * 67) % 260, 668 + (i * 31) % 70); g.rotate(i); g.fillRect(-8, -3, 16, 6); g.restore(); }
       // kubben
       if (this.split <= 0 && this.state !== 'intro' || this.state === 'intro') {
         const w = this.logW, h = this.logH, x = 600 - w / 2, y = 520 - h;
-        g.fillStyle = '#a07c4a'; g.fillRect(x, y, w, h); g.strokeStyle = '#6b4a2a'; g.lineWidth = 3; g.strokeRect(x, y, w, h);
-        for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(x + i * w / 5, y + 6); g.lineTo(x + i * w / 5 + 4, y + h - 6); g.globalAlpha = .3; g.stroke(); g.globalAlpha = 1; }
-        g.fillStyle = '#e0bd84'; g.beginPath(); g.ellipse(600, y, w / 2, 18, 0, 0, 7); g.fill(); g.stroke();
-        g.beginPath(); g.ellipse(600, y, w / 4, 9, 0, 0, 7); g.globalAlpha = .4; g.stroke(); g.globalAlpha = 1;
+        const kg = g.createLinearGradient(x, 0, x + w, 0); kg.addColorStop(0, '#6b4a2a'); kg.addColorStop(.35, '#a8824e'); kg.addColorStop(1, '#5a3a20');
+        g.fillStyle = kg; g.fillRect(x, y, w, h); g.strokeStyle = '#4d3420'; g.lineWidth = 3; g.strokeRect(x, y, w, h);
+        g.strokeStyle = 'rgba(40,22,10,.45)'; g.lineWidth = 2; for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(x + i * w / 8, y + 4); g.bezierCurveTo(x + i * w / 8 - 3, y + h * .4, x + i * w / 8 + 4, y + h * .7, x + i * w / 8, y + h - 4); g.stroke(); }
+        g.fillStyle = 'rgba(60,90,30,.5)'; g.beginPath(); g.ellipse(x + w * .25, y + h * .6, 10, 6, 0, 0, 7); g.fill();
+        g.fillStyle = '#ecc890'; g.beginPath(); g.ellipse(600, y, w / 2, 18, 0, 0, 7); g.fill(); g.strokeStyle = '#6b4a2a'; g.lineWidth = 3; g.stroke();
+        g.strokeStyle = 'rgba(160,124,74,.6)'; g.lineWidth = 1.5; for (let k = 1; k < 5; k++) { g.beginPath(); g.ellipse(600, y, w / 2 * k / 5, 18 * k / 5, 0, 0, 7); g.stroke(); }
         // treffsone og markør
         const zx = 600 + this.center * w / 2, zw = this.zone * w;
         D.rr(x - 10, y - 70, w + 20, 26, 13, 'rgba(18,23,54,.8)');
@@ -101,15 +120,17 @@
         g.fillRect(mx - 3, y - 72, 6, 32);
         this.axeTop = y; this.axeX = this.stuck ? 600 + (this.hitPos || 0) * w / 2 : mx;
       }
-      for (const f of this.flyers) { g.save(); g.translate(f.x, f.y); g.rotate(f.r); g.fillStyle = '#a07c4a'; g.strokeStyle = '#6b4a2a'; g.lineWidth = 3; g.fillRect(-f.w / 2, -f.h / 2, f.w, f.h); g.strokeRect(-f.w / 2, -f.h / 2, f.w, f.h); g.restore(); }
+      for (const f of this.flyers) { if (!f.fx) { f.fx = 1; this.api.fx.burst(f.x, f.y, { kind: 'chip', n: 4, speed: 240, up: 160 }); } g.save(); g.translate(f.x, f.y); g.rotate(f.r); g.fillStyle = '#a07c4a'; g.strokeStyle = '#6b4a2a'; g.lineWidth = 3; g.fillRect(-f.w / 2, -f.h / 2, f.w, f.h); g.strokeRect(-f.w / 2, -f.h / 2, f.w, f.h); g.fillStyle = '#ecc890'; g.fillRect(-f.w / 2 + 3, -f.h / 2 + 3, f.w * .4, f.h - 6); g.restore(); }
       // øksa
       const top = this.axeTop || 340, ax = this.axeX || 600;
       let ang = -1.1;
       if (this.swing > 0) ang = -1.1 + (1 - this.swing / 0.18) * 1.1; else if (this.stuck) ang = (this.wiggle > 0 ? Math.sin(this.t * 60) * 0.08 : 0);
       g.save(); g.translate(ax + 150, top - 10 + (this.stuck || this.swing > 0 ? 0 : -60)); g.rotate(ang);
-      g.fillStyle = '#8a5a2a'; g.fillRect(-160, -7, 170, 14);
-      g.fillStyle = '#9aa3ad'; g.strokeStyle = '#4b5361'; g.lineWidth = 3;
+      const sk = g.createLinearGradient(0, -7, 0, 7); sk.addColorStop(0, '#c08a50'); sk.addColorStop(1, '#6b4422'); g.fillStyle = sk; g.beginPath(); g.roundRect(-160, -7, 175, 14, 6); g.fill(); g.strokeStyle = '#4a2e18'; g.lineWidth = 2; g.stroke();
+      g.strokeStyle = '#2b1a10'; g.lineWidth = 2; for (let k = 0; k < 5; k++) { g.beginPath(); g.moveTo(-10 - k * 6, -7); g.lineTo(-14 - k * 6, 7); g.stroke(); }
+      const bl = g.createLinearGradient(-182, 0, -140, 0); bl.addColorStop(0, '#f4f6fa'); bl.addColorStop(.3, '#b8bec8'); bl.addColorStop(1, '#5a626e'); g.fillStyle = bl; g.strokeStyle = '#3b4250'; g.lineWidth = 3;
       g.beginPath(); g.moveTo(-170, -26); g.lineTo(-140, -20); g.lineTo(-140, 20); g.lineTo(-170, 30); g.quadraticCurveTo(-182, 2, -170, -26); g.fill(); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-172, -20); g.quadraticCurveTo(-180, 2, -172, 24); g.stroke();
       g.restore();
       // hud
       D.rr(20, 20, 330, 56, 28, 'rgba(18,23,54,.85)');
@@ -118,6 +139,7 @@
       // sekk-måler
       D.rr(20, 90, 330, 30, 15, 'rgba(18,23,54,.6)'); D.rr(24, 94, 322 * ((total % PER_SACK) / PER_SACK), 22, 11, '#ffcf2e');
       D.text(`SEKKER: ${Math.floor(total / PER_SACK)}`, 185, 106, 18, '#fff');
+      D.vignette(.2);
       if (this.stuck) D.label(`TRYKK FORT! ${this.stuck}`, 600, 120, 44, '#e0457b');
       else if (this.flash) D.label(this.flash.txt, 600, 120, 40, '#e0457b');
       else if (this.state === 'play') D.label('TRYKK NÅR PILEN ER PÅ DET GRØNNE!', 600, 770, 26);

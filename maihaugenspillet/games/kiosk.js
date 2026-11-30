@@ -114,27 +114,48 @@
     update(dt) { this.t += dt; if (this.msg) { this.msg.t -= dt; if (this.msg.t <= 0) this.msg = null; } },
     draw(g) {
       const D = this.api.D, sh = this.shop;
-      g.fillStyle = '#f4e3c3'; g.fillRect(0, 0, 1200, 800);
-      for (let x = 0; x < 1200; x += 40) { g.fillStyle = x % 80 ? '#ecd6ae' : '#f4e3c3'; g.fillRect(x, 0, 40, 200); }
-      // markise
-      for (let i = 0; i < 15; i++) { g.fillStyle = i % 2 ? '#fff' : sh.col; g.beginPath(); g.moveTo(i * 80, 0); g.lineTo(i * 80 + 80, 0); g.lineTo(i * 80 + 80, 70); g.arc(i * 80 + 40, 70, 40, 0, Math.PI); g.closePath(); g.fill(); }
+      // vegg med panel, hyller med varer og gulv
+      D.wood(0, 0, 1200, 520, '#f0dcb4', 'v', 40);
+      g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, 0, 1200, 520);
+      for (const sy of [260, 380]) {
+        g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(40, sy + 14, 1120, 8);
+        D.wood(40, sy, 1120, 16, '#9a6a3a', 'h', 16);
+        for (let i = 0; i < 22; i++) { const jx = 60 + i * 50, h = 30 + (i * 7) % 22, col = ['#e0457b', '#3fa9f5', '#ffcf2e', '#7ee081', '#b58cff', '#ff8a3d'][i % 6]; D.rr(jx, sy - h, 34, h, 5, col, 'rgba(0,0,0,.3)', 2); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(jx + 6, sy - h + 4, 5, h - 8); g.fillStyle = '#fff'; g.fillRect(jx + 4, sy - h * .6, 26, 8); }
+      }
+      D.wood(0, 580, 1200, 220, '#c79a62', 'h', 44);
+      g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(0, 580, 1200, 10);
+      // markise med folder og skygge
+      g.fillStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 15; i++) { g.beginPath(); g.arc(i * 80 + 40, 84, 40, 0, Math.PI); g.fill(); }
+      for (let i = 0; i < 15; i++) {
+        const sw = Math.sin(this.t * 2 + i * .6) * 2;
+        const col = i % 2 ? '#ffffff' : sh.col, mg = g.createLinearGradient(i * 80, 0, i * 80 + 80, 0); mg.addColorStop(0, D.shadeCol(col, -0.12)); mg.addColorStop(.5, col); mg.addColorStop(1, D.shadeCol(col, -0.18));
+        g.fillStyle = mg; g.beginPath(); g.moveTo(i * 80, 0); g.lineTo(i * 80 + 80, 0); g.lineTo(i * 80 + 80, 70 + sw); g.arc(i * 80 + 40, 70 + sw, 40, 0, Math.PI); g.closePath(); g.fill();
+      }
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, 0, 1200, 8);
       D.label(sh.name, 600, 150, 40, '#121736', '#ffcf2e');
-      // disk
-      D.rr(30, 520, 1140, 60, 10, '#a77a4a', '#6b4a2a', 4);
+      // disk med glans
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(30, 576, 1140, 14);
+      D.wood(30, 520, 1140, 60, '#a77a4a', 'h', 30); g.strokeStyle = '#6b4a2a'; g.lineWidth = 4; g.strokeRect(30, 520, 1140, 60);
+      g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(34, 523, 1132, 4);
       for (const c of this.cards()) {
-        const [em, name, price] = c.it, poor = this.api.coins() < price;
+        const [em, name, price] = c.it, poor = this.api.coins() < price, hov = Math.sin(this.t * 2 + c.x * .01) * 3;
         g.globalAlpha = poor ? 0.55 : 1;
+        g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.roundRect(c.x + 6, c.y + 10, c.w, c.h, 20); g.fill();
         D.rr(c.x, c.y, c.w, c.h, 20, '#fff', '#c4c8d6', 4);
-        D.text(em, c.x + c.w / 2, c.y + 90, 90);
+        const bg = g.createRadialGradient(c.x + c.w / 2, c.y + 90, 10, c.x + c.w / 2, c.y + 90, 90); bg.addColorStop(0, 'rgba(255,230,160,.7)'); bg.addColorStop(1, 'rgba(255,230,160,0)'); g.fillStyle = bg; g.fillRect(c.x, c.y, c.w, 180);
+        D.shadow(c.x + c.w / 2, c.y + 140, 44, 8, .15);
+        MG.emo(g, em, c.x + c.w / 2, c.y + 90 + hov, 90);
         D.text(name, c.x + c.w / 2, c.y + 170, name.length > 8 ? 22 : 28);
-        D.rr(c.x + 35, c.y + 195, c.w - 70, 40, 20, '#ffcf2e'); D.text(`${price} KR`, c.x + c.w / 2, c.y + 216, 26);
+        D.rr(c.x + 35, c.y + 195, c.w - 70, 40, 20, '#ffcf2e', '#a07c1c', 2); D.gloss(c.x + 37, c.y + 197, c.w - 74, 36, 18, .5); D.text(`${price} KR`, c.x + c.w / 2, c.y + 216, 26);
+        D.gloss(c.x + 4, c.y + 4, c.w - 8, 60, 16, .5);
         g.globalAlpha = 1;
       }
       const b = this.workBtn();
-      D.rr(b.x, b.y + 6, b.w, b.h, 24, '#3b8ec2'); D.rr(b.x, b.y, b.w, b.h, 24, '#8fd3ff'); D.text('🧑‍🍳 JOBB I KIOSKEN', b.x + b.w / 2, b.y + b.h / 2, 34, '#08324d');
+      D.rr(b.x, b.y + 6, b.w, b.h, 24, '#3b8ec2'); D.rr(b.x, b.y, b.w, b.h, 24, '#8fd3ff'); D.gloss(b.x + 3, b.y + 3, b.w - 6, b.h - 6, 22, .5); D.text('🧑‍🍳 JOBB I KIOSKEN', b.x + b.w / 2, b.y + b.h / 2, 34, '#08324d');
       if (this.customer) { D.rr(820, 590, 300, 150, 24, '#fff'); D.text('KUNDE', 970, 625, 24); D.text(this.customer.its.map(i => i[0]).join(' '), 970, 690, 56); }
       if (this.msg) D.label(this.msg.txt, 600, 450, 46, '#e0457b');
       D.text('TRYKK PÅ NOE FOR Å KJØPE', 600, 222, 24, '#6b4a2a');
+      D.vignette(.2);
     }
   };
 })();

@@ -95,52 +95,76 @@
       const D = this.api.D, c = color || '#c79a5a', st = '#6b4a2a';
       g.save(); g.translate(x, y); g.scale(s, s);
       const legPos = [[-70, 0], [70, 0], [-45, -25], [45, -25]];
-      for (let i = 0; i < legs; i++) { g.fillStyle = c; g.strokeStyle = st; g.lineWidth = 3; g.fillRect(legPos[i][0] - 8, legPos[i][1], 16, 110); g.strokeRect(legPos[i][0] - 8, legPos[i][1], 16, 110); }
-      D.rr(-90, -30, 180, 34, 6, c, st, 3);
+      const pole = (px, py, w, h) => { const pg = g.createLinearGradient(px, 0, px + w, 0); pg.addColorStop(0, D.shadeCol(c, 0.25)); pg.addColorStop(.5, c); pg.addColorStop(1, D.shadeCol(c, -0.3)); g.fillStyle = pg; g.fillRect(px, py, w, h); g.strokeStyle = st; g.lineWidth = 3; g.strokeRect(px, py, w, h); };
+      if (legs >= 4 && s > 1) { g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(4, 112, 100, 12, 0, 0, 7); g.fill(); }
+      for (let i = 0; i < legs; i++) { pole(legPos[i][0] - 8, legPos[i][1], 16, 110); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(legPos[i][0] - 8, legPos[i][1] + 60, 16, 4); }
+      if (legs >= 4) { pole(-70, 66, 140, 8); }
+      const sg = g.createLinearGradient(0, -30, 0, 4); sg.addColorStop(0, D.shadeCol(c, 0.3)); sg.addColorStop(1, D.shadeCol(c, -0.2));
+      D.rr(-90, -30, 180, 34, 6, sg, st, 3); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(-84, -27, 168, 4);
       if (spiler) {
-        g.fillStyle = c; g.fillRect(-80, -190, 14, 160); g.fillRect(66, -190, 14, 160); g.strokeRect(-80, -190, 14, 160); g.strokeRect(66, -190, 14, 160);
-        for (let i = 0; i < 4; i++) { g.fillRect(-46 + i * 26, -175, 10, 145); g.strokeRect(-46 + i * 26, -175, 10, 145); }
-        D.rr(-86, -200, 172, 26, 6, c, st, 3);
+        pole(-80, -190, 14, 160); pole(66, -190, 14, 160);
+        for (let i = 0; i < 4; i++) pole(-46 + i * 26, -175, 10, 145);
+        const tg = g.createLinearGradient(0, -200, 0, -174); tg.addColorStop(0, D.shadeCol(c, 0.3)); tg.addColorStop(1, D.shadeCol(c, -0.2));
+        D.rr(-86, -200, 172, 26, 6, tg, st, 3); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(-80, -197, 160, 3);
+        if (color) { MG.emo(g, '❀', 0, -187, 18); }
       }
       g.restore();
     },
     draw(g) {
       const D = this.api.D;
-      g.fillStyle = '#d8c39c'; g.fillRect(0, 0, 1200, 800);
-      for (let x = 0; x < 1200; x += 60) { g.fillStyle = x % 120 ? '#cfb98f' : '#d8c39c'; g.fillRect(x, 0, 60, 480); }
-      g.fillStyle = '#8a5a34'; g.fillRect(0, 480, 1200, 320);
+      D.img(D.tex('snekker', 1200, 800, (c, W, H, R) => {
+        for (let x = 0; x < W; x += 60) { c.fillStyle = x % 120 ? '#cfb98f' : '#d8c39c'; c.fillRect(x, 0, 60, 480); c.fillStyle = 'rgba(0,0,0,.08)'; c.fillRect(x + 57, 0, 3, 480); c.strokeStyle = 'rgba(120,90,50,.18)'; c.lineWidth = 1; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(x + 8 + k * 12, 0); c.bezierCurveTo(x + 4 + k * 12, 160, x + 12 + k * 12, 320, x + 8 + k * 12, 480); c.stroke(); } }
+        const lg = c.createRadialGradient(600, 60, 30, 600, 200, 560); lg.addColorStop(0, 'rgba(255,240,190,.5)'); lg.addColorStop(1, 'rgba(255,240,190,0)'); c.fillStyle = lg; c.fillRect(0, 0, W, 480);
+        // verktøytavle med omriss
+        c.fillStyle = '#b08a58'; c.fillRect(70, 60, 300, 130); c.strokeStyle = '#6b4a2a'; c.lineWidth = 5; c.strokeRect(70, 60, 300, 130);
+        c.fillStyle = 'rgba(90,60,30,.3)'; for (let i = 0; i < 40; i++) { c.beginPath(); c.arc(84 + (i % 10) * 30, 74 + Math.floor(i / 10) * 30, 2.5, 0, 7); c.fill(); }
+        // gulv med flis og spon
+        for (let x = 0; x < W; x += 75) { c.fillStyle = D.shadeCol('#8a5a34', ((x * 3) % 12) / 100 - .06); c.fillRect(x, 480, 73, 320); }
+        c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(0, 480, W, 14);
+        for (let i = 0; i < 28; i++) { c.fillStyle = R() < .5 ? '#e0bd84' : '#f0d4a0'; c.save(); c.translate(R() * W, 520 + R() * 270); c.rotate(R() * 3); c.beginPath(); c.ellipse(0, 0, 8, 3, 0, 0, 7); c.fill(); c.restore(); }
+        // lampe
+        c.strokeStyle = '#333'; c.lineWidth = 2; c.beginPath(); c.moveTo(600, 0); c.lineTo(600, 40); c.stroke(); c.fillStyle = '#3a5c48'; c.beginPath(); c.moveTo(570, 60); c.lineTo(630, 60); c.lineTo(615, 40); c.lineTo(585, 40); c.closePath(); c.fill(); c.fillStyle = '#fff6c8'; c.beginPath(); c.ellipse(600, 60, 26, 6, 0, 0, 7); c.fill();
+      }), 0, 0, 1200, 800);
       // høvelbenk
-      D.rr(330, 440, 540, 40, 6, '#a77a4a', '#5a3a20', 4); g.fillStyle = '#5a3a20'; g.fillRect(360, 480, 26, 150); g.fillRect(814, 480, 26, 150);
+      D.shadow(600, 632, 280, 14, .25);
+      D.wood(330, 440, 540, 40, '#a77a4a', 'h', 20); g.strokeStyle = '#5a3a20'; g.lineWidth = 4; g.strokeRect(330, 440, 540, 40);
+      g.fillStyle = '#5a3a20'; g.fillRect(360, 480, 26, 150); g.fillRect(814, 480, 26, 150); g.fillRect(360, 580, 480, 14);
+      D.rr(840, 446, 40, 28, 4, '#6b4a2a', '#3e2c1c', 2); g.fillStyle = '#9aa3ad'; g.fillRect(868, 452, 26, 6);
       // verktøy på veggen
       MG.emo(g, '🔨', 120, 120, 60); MG.emo(g, '🔧', 220, 120, 60); MG.emo(g, '📏', 320, 120, 50);
       if (this.state === 'saw' || this.state === 'intro') {
         // planken og saga
-        D.rr(400, 395, 400, 45, 4, '#e0bd84', '#7a5a34', 3);
+        D.wood(400, 395, 400, 45, '#e0bd84', 'h', 45); g.strokeStyle = '#7a5a34'; g.lineWidth = 3; g.strokeRect(400, 395, 400, 45);
         const p = this.work / LEG_WORK;
         g.fillStyle = '#7a5a34'; g.fillRect(596, 395, 8, 45 * p);
         const sx = 600 + this.sawX;
         g.save(); g.translate(sx, 340);
         g.fillStyle = '#c9ccd6'; g.strokeStyle = '#4b5361'; g.lineWidth = 3;
+        const bg = g.createLinearGradient(0, 0, 0, 40); bg.addColorStop(0, '#eef1f6'); bg.addColorStop(1, '#9aa3ad'); g.fillStyle = bg;
         g.beginPath(); g.moveTo(-200, 40); g.lineTo(140, 40); g.lineTo(140, 0); g.lineTo(-170, 20); g.closePath(); g.fill(); g.stroke();
-        D.rr(140, -20, 80, 60, 14, '#b5523b', '#6b2f22', 3);
+        g.fillStyle = '#4b5361'; for (let k = -196; k < 138; k += 9) { g.beginPath(); g.moveTo(k, 40); g.lineTo(k + 4.5, 47); g.lineTo(k + 9, 40); g.fill(); }
+        g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(-150, 24, 260, 3); D.circ(120, 20, 4, '#c9ccd6', '#4b5361', 2);
+        const hg = g.createLinearGradient(140, -20, 220, 40); hg.addColorStop(0, '#d06a50'); hg.addColorStop(1, '#8a3a28');
+        D.rr(140, -20, 80, 60, 14, hg, '#6b2f22', 3); D.rr(160, -4, 40, 28, 10, '#6b2f22'); if (Math.abs(this.sawX) > 10 && Math.random() < .3) this.api.fx.burst(600, 440, { kind: 'chip', n: 2, speed: 160, up: 120, colors: ['#f0d4a0', '#e0bd84'], size: .6 });
         g.restore();
         D.rr(400, 470, 400, 18, 9, 'rgba(18,23,54,.6)'); D.rr(403, 473, 394 * p, 12, 6, '#7ee081');
         D.label(`BEIN ${Math.min(4, this.legs + 1)} AV 4`, 600, 520, 24);
       }
-      for (const c of this.chips) { g.fillStyle = '#e0bd84'; g.fillRect(c.x, c.y, 6, 4); }
+      for (const c of this.chips) { g.fillStyle = '#e0bd84'; g.save(); g.translate(c.x, c.y); g.rotate(c.t * 12); g.fillRect(-4, -2, 8, 4); g.restore(); }
       // stolen som lages
       if (this.state === 'paint' || (this.state === 'busy' && this.coat >= 1)) {
         const top = 620 - 510 * this.coat;
         this.drawChair(g, 600, 430, 1.5, 4, null, 1);
         if (this.color) { g.save(); g.beginPath(); g.rect(400, top, 400, 700); g.clip(); this.drawChair(g, 600, 430, 1.5, 4, this.color, 1); g.restore(); }
         if (this.state === 'paint') {
-          for (let i = 0; i < PAINT.length; i++) { const y = 190 + i * 140; D.rr(1000, y - 50, 120, 100, 14, PAINT[i][0], this.color === PAINT[i][0] ? '#fff' : '#121736', this.color === PAINT[i][0] ? 8 : 4); D.rr(996, y - 60, 128, 18, 8, '#9aa3ad', '#4b5361', 3); }
+          for (let i = 0; i < PAINT.length; i++) { const y = 190 + i * 140, sel = this.color === PAINT[i][0]; D.shadow(1064, y + 54, 64, 8, .3); const cg = g.createLinearGradient(1000, 0, 1120, 0); cg.addColorStop(0, '#c9ccd6'); cg.addColorStop(.4, '#f4f6fa'); cg.addColorStop(1, '#8a929c'); D.rr(1000, y - 50, 120, 100, 14, cg, sel ? '#fff' : '#121736', sel ? 8 : 4); D.rr(1010, y - 22, 100, 50, 8, PAINT[i][0]); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(1016, y - 18, 30, 6); g.fillStyle = PAINT[i][0]; g.beginPath(); g.moveTo(1010, y - 52); g.quadraticCurveTo(1030, y - 30, 1040, y - 50); g.fill(); D.rr(996, y - 60, 128, 18, 8, '#9aa3ad', '#4b5361', 3); }
           D.rr(80, 300, 40, 300, 20, 'rgba(18,23,54,.6)'); D.rr(84, 596 - 292 * this.coat, 32, 292 * this.coat, 16, this.color || '#7ee081');
-          if (this.brush) { g.fillStyle = this.color; g.beginPath(); g.arc(this.bx, this.by, 26, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 4; g.stroke(); }
+          if (this.brush) { g.save(); g.translate(this.bx, this.by); g.rotate(-0.5); D.rr(-8, -110, 16, 70, 6, '#c08a50', '#6b4422', 2); D.rr(-14, -46, 28, 16, 3, '#c0c6cc', '#4b5361', 2); g.fillStyle = this.color; g.beginPath(); g.moveTo(-14, -30); g.quadraticCurveTo(-16, 0, 0, 10); g.quadraticCurveTo(16, 0, 14, -30); g.fill(); g.strokeStyle = '#121736'; g.lineWidth = 2; g.stroke(); g.restore(); if (Math.random() < .3) this.api.fx.burst(this.bx, this.by, { kind: 'crumb', n: 1, speed: 60, colors: [this.color], size: .8 }); }
         }
       } else this.drawChair(g, 1010, 380, 0.9, this.legs, this.color, this.spiler);
       D.rr(20, 20, 280, 50, 25, 'rgba(18,23,54,.85)'); D.text(`🛠️ STOL ${Math.min(CHAIRS, this.chair + 1)} AV ${CHAIRS}`, 160, 46, 24, '#fff');
       if (this.state === 'paint') D.label(this.color ? 'MAL STOLEN MED FINGEREN!' : 'VELG EN FARGE TIL HØYRE!', 600, 760, 28, '#e0457b');
+      D.vignette(.2);
       if (this.flash) D.label(this.flash.txt, 600, 260, 38, '#3e9a41');
       else if (this.state === 'saw') D.label('DRA SAGA FRAM OG TILBAKE!', 600, 760, 26);
     }
