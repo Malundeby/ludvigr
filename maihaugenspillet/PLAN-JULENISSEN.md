@@ -1,6 +1,6 @@
 # Julenissen på Maihaugen: plan
 
-Bestemt 30. november 2026 i samtale med Ludvigs forelder. Denne planen gjelder foran PLAN.md der de to er uenige.
+Bestemt 30. november 2026 i samtale med Ludvigs forelder (oppdatert kl. 19.30 med alle avklaringer). Denne planen gjelder foran PLAN.md der de to er uenige.
 Byggingen gjøres i trinn. Hvert trinn testes i nettleseren og legges ut før det neste begynner.
 
 ## Hva som finnes i dag (30. november)
@@ -17,18 +17,20 @@ Byggingen gjøres i trinn. Hvert trinn testes i nettleseren og legges ut før de
 
 ## Historien
 
-- Spillet heter **Julenissen på Maihaugen**.
-- Når en spiller starter sitt spill for første gang, vises en animasjon på omtrent 10 sekunder: julenissens slede flyr over Maihaugen om natta med reinsdyr foran, slingrer, krasjer i en snøfonn, og delene fyker utover. Til slutt vises den ødelagte sleden og teksten: «Julenissens slede har krasjet på Maihaugen! Hjelp Nissen Nils med å finne og kjøpe alle 30 delene.»
+- Spillet heter **Julenissen på Maihaugen**. Startskjermen får ny tittel, gjerne med sleden i bakgrunnen.
+- Når en spiller starter sitt spill for første gang, vises en animasjon på omtrent 10 sekunder: julenissens slede flyr over Maihaugen om natta med reinsdyr foran, slingrer, krasjer i en snøfonn, og delene fyker utover. Til slutt vises den ødelagte sleden og teksten: «Julenissens slede har krasjet på Maihaugen! Hjelp Nissen Nils med å finne alle 24 delene før julaften.»
 - Animasjonen tegnes på canvas inne i spillet (ikke videofil), med samme figurer og stil som resten. Den kan ses igjen fra sledeverkstedet.
-- Man spiller som **Nissen Nils**, som hjelper julenissen. Julenissen står i sledeverkstedet, gir oppdrag og blir glad hver gang man kommer med en del.
-- Når alle 30 delene er på plass: avslutning der sleden letter og flyr over Maihaugen, julenissen takker, og man får et diplom. Etterpå kan man spille videre som før.
-- Det skal ta flere timer å bli ferdig.
+- Man spiller som **Nissen Nils**, som hjelper julenissen. Julenissen står i sledeverkstedet, gir oppdrag, gir hint og blir glad hver gang man kommer med en del.
+- Når alle 24 delene er på plass: avslutning der sleden letter og flyr over Maihaugen, julenissen takker, og man får et diplom. Etterpå kan man spille videre som før.
+- Musikk: rolig julemusikk med bjeller, laget i nettleseren slik musikken er i dag. Kan slås av som før.
 
-## Lagring
+## Felles verden, egen fremgang
 
-- Én lagring per spiller (L, K, Ø, M, V). Hver har sitt eget spill: egne penger, egne deler, egne medaljer, egen energi og egne bygg.
-- Første gang en spiller starter (eller etter «Nytt spill» i et meny/innstillinger, med bekreftelse), vises krasjanimasjonen.
-- Gamle lagringer: start historien fra begynnelsen, men behold pengene.
+- Alle spillerne er i den samme verdenen. De ser hverandre på kartet og kan spille sammen (regnekamp, bilrace og gjemsel).
+- Fremgangen er separat for hver spiller (L, K, Ø, M, V), med én lagring hver: egne penger, egne deler, egne medaljer, egen topp 5 per spill, egen energi og egne hint.
+- Bygg står i den felles verdenen. Alle ser dem, merket med byggerens bokstav. Man betaler med egne penger og kan bare rive det man har bygget selv.
+- **Ny start 1. desember:** alle fem spillerne starter helt på nytt med krasjanimasjonen. Penger, stjerner og bygg fra før slettes. De felles topplistene nullstilles. Byggene i Ludvigs bygd forsvinner når den blir Barnas gård.
+- **Nytt spill:** knapp i en innstillingsmeny. Krever to trykk, så ingen sletter fremgangen ved et uhell. Viser krasjanimasjonen på nytt.
 
 ## Kartet: 3 x 3
 
@@ -59,13 +61,14 @@ Byggingen gjøres i trinn. Hvert trinn testes i nettleseren og legges ut før de
 
 ## Energi
 
-- Energibaren blir værende. Hvert spill koster 20.
-- Under 40 energi: advarsel «Energien er snart tom! Dra til Nissens verksted.»
+- Energibaren blir værende. Den rommer 100, og hvert spill koster 20, altså 5 spill på full bar.
+- Når det bare er igjen til 2 spill (under 40): advarsel «Energien er snart tom! Dra til Nissens verksted.»
 - Trykk på energiknappen: Nils går av seg selv til energisenteret.
-- Energi fås bare i energisenteret, ved tre logiske spill. De koster ikke energi, de gir energi:
+- Energi fås bare i energisenteret. Hvert riktige svar gir 20 energi, altså nok til ett spill, slik at det blir én regneoppgave per spill. Spillene der koster ikke energi:
   1. **Regnestua:** pluss og minus (det som finnes i games/energi.js).
   2. **Mønsterrommet:** «hva kommer etter?» med farger, former og tall. Blir vanskeligere etter hvert.
   3. **Vekta:** legg lodd på vektskåla til begge sider veier like mye.
+  4. **Regnekampen** flytter hit fra Skolestua. Den gir energi for hvert riktige svar, også når man spiller mot søsken.
 - Nivået tilpasser seg spilleren, slik mathResult gjør i dag.
 
 ## Penger
@@ -74,50 +77,65 @@ Byggingen gjøres i trinn. Hvert trinn testes i nettleseren og legges ut før de
 - Penger brukes til to ting: slededeler i sledeverkstedet og å bygge.
 - Delene må ikke bli så dyre at det ikke er råd til å bygge.
 
-## De 30 slededelene
+## De 24 slededelene og julekalenderen
 
-- 30 deler totalt. Sleden i verkstedet viser hvilke som er på plass, og fylles ut del for del.
-- Forslag til fordeling (juster når spillene er klare):
-  - 10 deler kjøpes i sledeverkstedet. Prisene øker jo flere man har.
-  - 17 deler vinnes med **gull** i ulike spill. Ett spill, én del, slik at alle spillene trengs.
-  - 3 deler er gjemt på kartet (glitrer svakt). Man finner dem ved å gå rundt.
+- **24 deler totalt**, én for hver dag fram mot julaften. Sleden i verkstedet viser hvilke som er på plass, og fylles ut del for del.
+- **Kalendergrensen:** man kan aldri ha flere deler enn datoen i desember. 1. desember maks 1 del, 2. desember maks 2, og så videre. Finner man ingen del en dag, kan man ta igjen dagen etter (to deler den dagen). Sleden blir derfor ferdig tidligst på julaften.
+- Når grensen er nådd: medaljer og funn registreres som vanlig, men delen «venter» hos julenissen og leveres så snart datoen tillater det. Julenissen sier for eksempel «Den tar vi i morgen!».
+- Etter 24. desember gjelder ingen grense, slik at den som starter senere, kan spille i sitt eget tempo.
+- **Fordeling:**
+  - **7 deler kjøpes** i sledeverkstedet. Prisene øker jo flere man har.
+  - **7 deler er gjemt** rundt på kartet. De glitrer svakt og finnes ved å gå rundt.
+  - **10 deler vinnes** med gull i 10 ulike spill.
+- Julenissen gir **ett gratis hint om dagen** om hvor en gjemt del er, for eksempel «noe glitrer ved Breisjøen». Flere hint koster penger.
 - Delene har navn og egen tegning: meier, sete, lykt, sekk, seletøy, bjeller, ratt, stjernestøv, maling og så videre.
 
 ## Medaljer og rekorder
 
+- **Stjernene erstattes av medaljer.** Telleren «BESØKT 0/21 ⭐» blir «DELER 4/24».
 - Hvert spill har en **topp 5** for hver spiller. Fra start er den fylt med rekorder satt av datamaskinen, med morsomme navn, for eksempel Rudolf Rødnese, Pepperkake-Per, Trollet Tobias, Snømannen Sven og Bestemor Rakett.
-- Plass 1 gir **gull**, plass 2 **sølv** og plass 3 **bronse**. Gull første gang i et spill gir slededelen for det spillet. Sølv og bronse gir litt ekstra penger første gang.
-- Datamaskinens rekorder må stilles slik at gull krever øving. Bronse skal være lett å få, gull vanskelig.
+- Plass 1 gir **gull**, plass 2 **sølv** og plass 3 **bronse**.
+- Første gang i hvert spill: bronse gir 10 kroner, sølv 20 og gull 30. Gull i et av de 10 delespillene gir i tillegg slededelen.
+- Rekordene stilles slik at bronse klares på første eller andre forsøk, sølv etter litt øving, og gull først når man er virkelig god. Juster etter at Ludvig har prøvd.
+- **Alle spill trenger et poeng som viser hvor flink man er.** Spill der alle ender likt i dag (blant annet leker, hytte og stol), får noe å konkurrere på: tid, treff på rad eller antall uten feil. Gå gjennom spillene ett og ett.
+- Bilracet er med i jakten på deler. Gull er å slå datamaskinens rekordtid.
 - Den felles topplisten for familien kan beholdes ved siden av, men medaljer regnes ut fra spillerens egen topp 5.
 
 ## Nye spill
 
 - **OL-parken:** skihopp (fart i unnarennet, trykk på hoppkanten, balanse i lufta, lengde gir poeng) og bobbane (svingete isbane sett bakfra, len deg i svingene).
 - **Barnas gård:** mate strutser (strutsene stikker hodet opp av hull, gi mat til riktig struts før den dukker ned, ellers stjeler de maten) og skogsbil på skogsløypa (bygg på motoren til hest og kjerre, men raskere, med humper, hopp og kjegler).
-- **Julemarkedet:** tema og spill er ikke bestemt. Forslag: pepperkakebaking, julegavepakking eller hjelpe reinsdyrene.
+- **Julemarkedet:** pepperkakebaking (stikk ut figurer og pynt med glasur før tida går ut) og gavepakking (gi riktig gave til riktig ønskeliste i en kø som går raskere og raskere).
+
+## Bygging
+
+- Nybygda: fri bygging med det som finnes i dag, uten kiosk og utedo.
+- Barnas gård: dyr (gris, sau, høne, struts), gjerder og høystakk.
+- Julemarkedet: boder, juletre, lysslynger og snømann.
+- Priser fra 10 til 60 kroner. Delene i verkstedet må ikke bli så dyre at det ikke er råd til å bygge.
 
 ## Annet som er bestemt
 
 - Hus uten spill er bare hus, og det kommer ikke opp noe kort.
 - Kofta til Nils er alltid rød. Spillerne skilles på bokstaven over hodet.
-- Byggingen: fri bygging i Nybygda. Barnas gård og Julemarkedet har tema, og ting man kan bygge der passer til temaet. Kiosk og utedo fjernes fra det man kan bygge.
-- Forslag som er godtatt: utropstegn som spretter over spill man ikke har prøvd, stjerner eller medaljer på skiltene, og gnister rundt huset når Nils er i nærheten.
+- Godtatt: utropstegn som spretter over spill man ikke har prøvd, medaljer på skiltene, og gnister rundt huset når Nils er i nærheten.
 
 ## Ikke avklart
 
-- Hva man skal kunne bygge for pengene, og hva det koster.
-- Spillene på Julemarkedet.
-- Nøyaktig fordeling av de 30 delene, og priser.
+- Hvilke 10 spill som gir deler for gull, og hvilke 7 steder delene er gjemt. Velg dem når poengene i alle spill er klare.
+- Nøyaktige priser på delene og byggene. Juster etter testing.
 
 ## Rekkefølge
 
+Mål: trinn 1 til 4 ferdig og spillbart til 1. desember. Resten kommer utover i desember, slik at det skjer noe nytt underveis.
+
 1. Fingerstyring uten styrespak. Egne penger uten parkkasse. Advarsel om energi og tur til verkstedet. Hus uten spill gir ikke kort.
-2. Navnet «Julenissen på Maihaugen», krasjanimasjonen og lagring med historien.
-3. Kartet i 3 x 3 med Nissens verksted: sledeverkstedet (sleden, kjøp av deler) og energisenteret med Regnestua, Mønsterrommet og Vekta.
-4. Medaljer og topp 5 med datamaskinens rekorder. Slededeler for gull. Gjemte deler på kartet.
+2. Navnet «Julenissen på Maihaugen», ny startskjerm, krasjanimasjonen, julemusikk og ny lagring med historien. Nytt spill i innstillinger. Ny start for alle fem spillerne.
+3. Kartet i 3 x 3 med Nissens verksted: sledeverkstedet (sleden, kjøp av deler, hint) og energisenteret med Regnestua, Mønsterrommet, Vekta og Regnekampen. Felles bygg med egne penger.
+4. Medaljer i stedet for stjerner, topp 5 med datamaskinens rekorder, poeng i alle spill, slededeler for gull, gjemte deler på kartet og julekalendergrensen.
 5. Vinter på Maihaugen.
 6. OL-parken med skihopp og bob.
-7. Barnas gård med struts og skogsbil.
-8. Julemarkedet.
+7. Barnas gård med struts, skogsbil og ting å bygge.
+8. Julemarkedet med pepperkakebaking, gavepakking og ting å bygge.
 9. Avslutningen med sleden som flyr og diplomet.
-10. Justering av rekorder og priser, slik at det tar flere timer.
+10. Justering av rekorder og priser.
