@@ -107,6 +107,21 @@ Byggingen gjøres i trinn. Hvert trinn testes i nettleseren og legges ut før de
 - **Barnas gård:** mate strutser (strutsene stikker hodet opp av hull, gi mat til riktig struts før den dukker ned, ellers stjeler de maten) og skogsbil på skogsløypa (bygg på motoren til hest og kjerre, men raskere, med humper, hopp og kjegler).
 - **Julemarkedet:** pepperkakebaking (stikk ut figurer og pynt med glasur før tida går ut) og gavepakking (gi riktig gave til riktig ønskeliste i en kø som går raskere og raskere).
 
+## Endringer i spillene (tilbakemelding fra Ludvig)
+
+Målet er at alle spill krever ferdighet og gir et poeng som kan gi medaljer.
+
+- **Lag en stol (Håndverkskvartalet):** en kunde bestiller en bestemt stol på en tegning, for eksempel «blå stol med 3 spiler». Tre steg:
+  1. Sag på merket: en strek på planken, og man må stoppe saga nøyaktig der. Bom gir for kort eller for langt bein, og stolen vakler.
+  2. Spikre: hammeren svinger, og man trykker når den treffer spikerhodet. Bom gir bøyd spiker.
+  3. Mal etter mønster: mal innenfor strekene, og søl trekker fra.
+  Poengene er hvor lik stolen ble bestillingen.
+- **Finn lekene (Dronning Sonjas barndomshjem):** på tid, 60 sekunder. En ny leke dukker opp på et nytt gjemmested så fort man finner en. Poengene er hvor mange man fant.
+- **Pinnsvinet og eplene:** trillebåra har alltid en liten teller (for eksempel 3/5). Når den er full, får den en haug med epler som renner over, et rødt FULL-skilt, og den rister litt. Pilen og teksten øverst blir værende.
+- **Bygg en hytte:** byggetegning. Hytta vises som en skygge, og man drar riktige deler på plass: stokker i ulike lengder, vinduer, dør, takplater og pipe. Delene smekker på plass når de er nær riktig sted. På tid. Hyttene blir større og vanskeligere for hver runde. Poengene er tid.
+- **Fang hønene:** man styrer Nils med fingeren, og hønene løper vekk fra ham. Man må gjete dem inn døra til hønsehuset ved å komme fra riktig side. Hanen er raskest. På høyere nivå kommer en rev snikende, som må jages bort før den tar en høne. Poengene er hvor fort alle er inne.
+- **Eplejakten (frukthagen):** start oppe til venstre og mål nede til høyre. Målet er alltid åpent, og banen er ferdig når man går i mål. Hvert eple gir poeng, og tida trekker fra, så man velger selv om man tar en omvei for flere epler. Biene og honningen er som før.
+
 ## Bygging
 
 - Nybygda: fri bygging med det som finnes i dag, uten kiosk og utedo.
@@ -132,10 +147,11 @@ Mål: trinn 1 til 4 ferdig og spillbart til 1. desember. Resten kommer utover i 
 1. Fingerstyring uten styrespak. Egne penger uten parkkasse. Advarsel om energi og tur til verkstedet. Hus uten spill gir ikke kort.
 2. Navnet «Julenissen på Maihaugen», ny startskjerm, krasjanimasjonen, julemusikk og ny lagring med historien. Nytt spill i innstillinger. Ny start for alle fem spillerne.
 3. Kartet i 3 x 3 med Nissens verksted: sledeverkstedet (sleden, kjøp av deler, hint) og energisenteret med Regnestua, Mønsterrommet, Vekta og Regnekampen. Felles bygg med egne penger.
-4. Medaljer i stedet for stjerner, topp 5 med datamaskinens rekorder, poeng i alle spill, slededeler for gull, gjemte deler på kartet og julekalendergrensen.
-5. Vinter på Maihaugen.
-6. OL-parken med skihopp og bob.
-7. Barnas gård med struts, skogsbil og ting å bygge.
-8. Julemarkedet med pepperkakebaking, gavepakking og ting å bygge.
-9. Avslutningen med sleden som flyr og diplomet.
-10. Justering av rekorder og priser.
+4. Medaljer i stedet for stjerner, topp 5 med datamaskinens rekorder, poeng i alle spill, slededeler for gull, gjemte deler på kartet og julekalendergrensen. De små endringene fra tilbakemeldingen tas her: finn lekene på tid, full trillebår og eplejakten med start og mål.
+5. De store endringene fra tilbakemeldingen: ny stol, ny hytte og nye høner.
+6. Vinter på Maihaugen.
+7. OL-parken med skihopp og bob.
+8. Barnas gård med struts, skogsbil og ting å bygge.
+9. Julemarkedet med pepperkakebaking, gavepakking og ting å bygge.
+10. Avslutningen med sleden som flyr og diplomet.
+11. Justering av rekorder og priser.
