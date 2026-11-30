@@ -36,9 +36,9 @@
       if (h.online()) {
         try { const r = await fetch('/api/mh?bygg=1', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); items = j.items || {}; cash = j.cash; ver = j.ver; setEarned(j.earned || 0); afterChange(); return; } } catch (e) {}
       }
-      const l = store.get('mh-bygg', null); if (l) { items = l.items || {}; cash = l.cash; if (l.earned != null) setEarned(l.earned); } setEarned(earned); afterChange();
+      const l = store.get('mh-bygg2', null); if (l) { items = l.items || {}; cash = l.cash; if (l.earned != null) setEarned(l.earned); } setEarned(earned); afterChange();
     }
-    function saveLocal() { if (!h.online()) store.set('mh-bygg', { items, cash, earned }); }
+    function saveLocal() { if (!h.online()) store.set('mh-bygg2', { items, cash, earned }); }
     let goalShown = false;
     function setEarned(e) { if (e === earned && goalShown) return; earned = e; goalShown = true; if (h.goal) h.goal(earned); if (active) hud(); }
     const unlocked = t => !CAT[t].goal || goalLevel(earned) >= CAT[t].goal;

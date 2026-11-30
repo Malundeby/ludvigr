@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Maihaugenspillet</title>
+<title>Julenissen på Maihaugen</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -192,7 +192,19 @@
   .big { font-family: inherit; font-weight: 900; font-size: 28px; padding: 14px 40px; border: none; border-radius: 20px; cursor: pointer;
          background: #7ee081; color: #0d3310; box-shadow: 0 6px 0 #3e9a41; }
   .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #3e9a41; }
-  #start { display: flex; background: radial-gradient(circle at 50% 20%, #2b3a8c, #121736 70%); }
+  #start { display: flex; background: #121736; }
+  #startCv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+  #start .inner { position: relative; }
+  #countdown { display: none; flex-direction: column; align-items: center; gap: 4px; color: #fff; font-weight: 900; background: rgba(18,23,54,.75); border-radius: 26px; padding: 14px 30px; }
+  #countdown b { font-size: 64px; color: #ffcf2e; letter-spacing: 2px; font-variant-numeric: tabular-nums; }
+  #countdown span { font-size: 22px; }
+  #gear { position: absolute; right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); width: 58px; height: 58px; border-radius: 50%; border: none; background: rgba(255,255,255,.9); font-size: 30px; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+  #setModal { z-index: 20; }
+  #setBox .plist { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  #setBox .plist button { width: 76px; height: 76px; border-radius: 50%; border: 5px solid #fff; color: #fff; font-family: inherit; font-weight: 900; font-size: 34px; box-shadow: 0 5px 0 rgba(0,0,0,.3); cursor: pointer; }
+  #setBox .plist button.on { border-color: #ffcf2e; box-shadow: 0 0 0 5px #ffcf2e; }
+  #setBox p { font-size: 20px; font-weight: bold; }
+  .big.red { background: #e0453a; color: #fff; box-shadow: 0 6px 0 #9a2a20; }
   /* mobil: kortene passer på skjermen og kan rulles, knappene brekker til ny linje */
   @media (max-height: 560px), (max-width: 600px) {
     .modal { padding: 10px max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left)); }
@@ -221,8 +233,9 @@
     .box h2 { font-size: 24px; }
     .box .stars { font-size: 26px; }
   }
-  #start h1 { font-size: 52px; font-size: clamp(38px, 7vw, 68px); color: #ffcf2e; text-shadow: 0 4px 0 #e0457b; }
-  #start p { color: #fff; font-size: 24px; font-weight: bold; }
+  #start h1 { font-size: 52px; font-size: clamp(34px, 7vw, 68px); line-height: 1.05; color: #ffcf2e; text-shadow: 0 4px 0 #e0457b, 0 0 24px rgba(0,0,0,.6); }
+  #start p { color: #fff; font-size: 24px; font-weight: bold; text-shadow: 0 2px 6px rgba(0,0,0,.7); }
+  @media (max-height: 560px) { #start h1 { font-size: 34px; } #start .inner { gap: 10px; } #countdown b { font-size: 40px; } .players button { width: 90px; height: 100px; font-size: 46px; } }
   #start .inner { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
 
   #who { left: max(14px, env(safe-area-inset-left)); top: 124px; display: none; flex-direction: column; gap: 8px; align-items: flex-start; }
@@ -402,12 +415,16 @@
 </div>
 
 <div id="start" class="modal">
+  <canvas id="startCv"></canvas>
   <div class="inner">
-    <h1>MAIHAUGENSPILLET</h1>
+    <h1>JULENISSEN<br>PÅ MAIHAUGEN</h1>
     <p id="startMsg">HVEM SKAL SPILLE?</p>
+    <div id="countdown"></div>
     <div class="players" id="players"></div>
   </div>
+  <button id="gear" type="button" aria-label="Innstillinger">⚙️</button>
 </div>
+<div id="setModal" class="modal"><div class="box" id="setBox"></div></div>
 
 <script src="data.js"></script>
 <script src="games/common.js"></script>
@@ -429,6 +446,7 @@
 <script src="games/pinnsvin.js"></script>
 <script src="games/bil.js"></script>
 <script src="musikk.js"></script>
+<script src="jul.js"></script>
 <script src="stier.js"></script>
 <script src="bygg.js"></script>
 <script>
@@ -488,20 +506,21 @@
   const S = { map: 'kart1', x: 1335, y: 990, ang: 0, phase: 0 };
   // tilstand som lagres for hver spiller
   let G = null;
-  function fresh() { return { v: 1, map: 'kart1', x: 1335, y: 990, coins: 20, stars: {}, visited: [], energi: 100, math: 1, mathRun: 0, data: {}, ts: 0 }; }
+  // Ny lagring for Julenissen på Maihaugen. Lagringer med eldre versjon blir automatisk til nye (ny start 1. desember).
+  const SAVE_V = 2;
+  function fresh() { return { v: SAVE_V, map: 'kart1', x: 1335, y: 990, coins: 20, stars: {}, visited: [], energi: 100, math: 1, mathRun: 0, data: {}, ts: 0,
+    deler: [], venter: [], medal: {}, top5: {}, tried: {}, luker: [], lockDay: 0, introSeen: false, hint: { d: 0, n: 0 }, funnet: [] }; }
   let dirty = false, online = null, others = {};
   function markDirty() { dirty = true; if (G) { G.ts = Date.now(); store.set('mh-p-' + P, snapshot()); } }
   function snapshot() { const sp = spectating(); G.map = sp ? sp.map : S.map; G.x = Math.round(sp ? sp.x : S.x); G.y = Math.round(sp ? sp.y : S.y); G.visited = [...visited]; return G; }
   async function loadPlayer(p) {
     let local = store.get('mh-p-' + p, null), remote = null;
-    // gammel lagring fra før spillervalg tilhører L
-    if (!local && p === 'L' && store.get('mh-visited', null)) {
-      local = fresh(); local.visited = store.get('mh-visited', []); const pos = store.get('mh-pos', null); if (pos) Object.assign(local, pos);
-    }
+    if (local && local.v !== SAVE_V) local = null;
     try {
       const r = await fetch('/api/mh?p=' + encodeURIComponent(p), { cache: 'no-store' });
-      if (r.ok) { remote = (await r.json()).state; online = true; } else online = false;
+      if (r.ok) { const j = await r.json(); remote = j.state; online = true; if (j.now) JUL.gotServer(j.now); } else online = false;
     } catch (e) { online = false; }
+    if (remote && remote.v !== SAVE_V) remote = null;
     let st = remote && (!local || (remote.ts || 0) >= (local.ts || 0)) ? remote : local;
     G = Object.assign(fresh(), st || {});
     visited = new Set(G.visited || []);
@@ -778,6 +797,7 @@
       const r = await fetch('/api/mh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (r.ok) {
         const j = await r.json(), n = {};
+        if (j.now) JUL.gotServer(j.now);
         for (const o of j.others) { n[o.p] = Object.assign(others[o.p] || {}, o); }
         const changed = Object.keys(n).join() !== Object.keys(others).join() || Object.keys(n).some(p => !others[p] || others[p].map !== n[p].map);
         others = n; drawOthers(); if (changed) drawOthers(true);
@@ -1009,7 +1029,7 @@
   // --- toppliste: topp 10 per lek, skår er kronene man tjente i runden ---
   const TOP_NAMES = { fiske: 'FISKE', ved: 'HOGG VED', labyrint: 'EPLEJAKTEN', kjerre: 'HEST OG KJERRE', billett: 'BILLETTLUKA', post: 'SORTER BREVENE', stol: 'LAG EN STOL', leker: 'FINN LEKENE', hytte: 'BYGG EN HYTTE', ender: 'MAT ENDENE', ro: 'RO OG FISK', honer: 'FANG HØNENE', pinnsvin: 'PINNSVINET OG EPLENE' };
   const TOP_UNIT = { pinnsvin: 'EPLER' };
-  let TOP = store.get('mh-top', {}), topAt = 0;
+  let TOP = store.get('mh-top2', {}), topAt = 0;
   const MONTHS = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
   const topDate = t => { const d = new Date(t); return d.getDate() + '. ' + MONTHS[d.getMonth()]; };
   function topTable(g, rank) {
@@ -1021,7 +1041,7 @@
     if (online === true && performance.now() - topAt > 5000) {
       try {
         const r = await fetch('/api/mh?top=1', { cache: 'no-store' });
-        if (r.ok) { const j = await r.json(); if (j.top) { TOP = j.top; topAt = performance.now(); store.set('mh-top', TOP); } }
+        if (r.ok) { const j = await r.json(); if (j.top) { TOP = j.top; topAt = performance.now(); store.set('mh-top2', TOP); } }
       } catch (e) {}
     }
     if (cb) cb();
@@ -1029,7 +1049,7 @@
   function localTop(g, sc) {
     const e = { p: P, s: sc, t: Date.now() }, l = (TOP[g] || []).concat([e]);
     l.sort((a, b) => a.s !== b.s ? b.s - a.s : a.t - b.t);
-    TOP[g] = l.slice(0, 10); store.set('mh-top', TOP);
+    TOP[g] = l.slice(0, 10); store.set('mh-top2', TOP);
     return TOP[g].indexOf(e) + 1;
   }
   async function submitTop(g, sc, quiet) {
@@ -1038,7 +1058,7 @@
     if (online === true) {
       try {
         const r = await fetch('/api/mh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: P, top: { g, s: sc } }) });
-        if (r.ok) { const j = await r.json(); TOP[g] = j.list || []; store.set('mh-top', TOP); rank = j.rank || 0; done = true; }
+        if (r.ok) { const j = await r.json(); TOP[g] = j.list || []; store.set('mh-top2', TOP); rank = j.rank || 0; done = true; }
       } catch (e) {}
     }
     if (!done) rank = localTop(g, sc);
@@ -1362,13 +1382,16 @@
   }
   let duckId = 0;
   function duckMusic(on) { if (!duck) return; duck.gain.cancelScheduledValues(ac.currentTime); duck.gain.setTargetAtTime(on ? 0.35 : 1, ac.currentTime, on ? 0.08 : 0.4); }
+  // rolig julemusikk med bjeller: myke akkorder, en bjellemelodi og bjelleklang på slagene
+  const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+  const JULMEL = [[76, 79, 76, 74, 72, 74], [72, 76, 72, 71, 69, 71], [69, 72, 77, 76, 74, 72], [74, 71, 67, 69, 71, null],
+                  [79, 76, null, 77, 74, null], [76, 72, null, 74, 71, null], [72, 77, 81, 79, 77, 76], [74, 72, 71, 72, null, null]];
   function scheduleBar(t) {
-    const i = bar % 4, BAR = 3.6;
-    for (const f of CHORDS[i]) note(f, t, BAR + 1.2, 'triangle', 0.035, 0.9);
+    const i = bar % 4, BAR = 3.6, step = BAR / 6, mel = JULMEL[bar % 8];
+    for (const f of CHORDS[i]) note(f, t, BAR + 1.2, 'triangle', 0.028, 0.9);
     note(CHORDS[i][0] / 2, t, BAR + 0.6, 'sine', 0.07, 0.4);
-    for (let b = 0; b < 6; b++) if (Math.random() < 0.5) {
-      const sc = SCALE[i]; note(sc[Math.floor(Math.random() * sc.length)], t + b * BAR / 6, 1.6, 'sine', 0.045, 0.02);
-    }
+    mel.forEach((n, b) => { if (n == null) return; const f = midi(n); note(f, t + b * step, 1.4, 'sine', 0.04, 0.01); note(f * 2.76, t + b * step, 0.4, 'sine', 0.008, 0.005); });
+    if (noiseBuf) for (let b = 0; b < 6; b++) noise(t + b * step, 0.07, b % 3 ? 0.006 : 0.012, 'highpass', 7500);
     bar++;
     return BAR;
   }
@@ -1433,6 +1456,7 @@
     else if (kind === 'tick') tone(1200, 0, 0.04, 'square', 0.04);
     else if (kind === 'splash') tone(900, 120, 0.3, 'sawtooth', 0.04);
     else if (kind === 'chop') tone(160, 60, 0.18, 'square', 0.12);
+    else if (kind === 'bells' || kind === 'happy' || kind === 'fanfare' || kind === 'drama' || kind === 'crash' || kind === 'whoosh') julSfx(kind, t, tone);
     else if (kind === 'schmukk') {
       // «sch» (sus), «mu» (dempet brumming) og en kort «kk» til slutt, som når et eple dumper ned i trillebåra
       if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
@@ -1450,6 +1474,19 @@
     }
   }
 
+  // lyder til historien: bjeller, dramatisk tone, krasj, sus, glad musikk og fanfare
+  function julSfx(kind, t, tone) {
+    if (!noiseBuf) { noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const nz = (at, dur, type, f, v, f2) => { const n = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); n.buffer = noiseBuf; fl.type = type; fl.frequency.setValueAtTime(f, t + at); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + at + dur);
+      n.connect(fl); fl.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(0.0001, t + at); g.gain.linearRampToValueAtTime(v, t + at + Math.min(.05, dur * .3)); g.gain.exponentialRampToValueAtTime(0.0001, t + at + dur); n.start(t + at); n.stop(t + at + dur + .05); };
+    const bell = (f, at, v) => { tone(f, 0, 1.2, 'sine', v, at); tone(f * 2.76, 0, .5, 'sine', v * .35, at); tone(f * 5.4, 0, .25, 'sine', v * .15, at); };
+    if (kind === 'bells') { [1319, 1568, 1760, 2093, 1760, 1568].forEach((f, i) => bell(f, i * .14, .05)); for (let i = 0; i < 8; i++) nz(i * .12, .08, 'highpass', 7000, .05); }
+    else if (kind === 'happy') { [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, 0, .22, 'triangle', .12, i * .13)); for (let i = 0; i < 6; i++) nz(i * .13, .06, 'highpass', 7000, .04); }
+    else if (kind === 'fanfare') { [523, 659, 784].forEach((f, i) => tone(f, 0, .16, 'square', .05, i * .1)); tone(1047, 0, .7, 'square', .06, .32); tone(784, 0, .7, 'triangle', .1, .32); bell(2093, .32, .04); }
+    else if (kind === 'drama') { tone(110, 82, 1.6, 'sawtooth', .07); tone(116, 87, 1.6, 'sawtooth', .05); tone(55, 41, 1.6, 'sine', .15); }
+    else if (kind === 'crash') { nz(0, .7, 'lowpass', 1800, .5, 200); nz(0, .25, 'highpass', 3000, .25); tone(120, 35, .5, 'sine', .4); }
+    else if (kind === 'whoosh') nz(0, .6, 'bandpass', 400, .25, 3500);
+  }
   window.MH = { S, get G() { return G; }, get others() { return others; }, buildLabels: () => { buildLabels(); place(); } };
   // --- stort kart ---
   const ICON = { fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', kiosk: '🏪', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮', pinnsvin: '🦔', bil: '🏎️' };
@@ -1510,22 +1547,121 @@
     coins: () => G ? G.coins : 0, spend: n => { if (!G) return; G.coins = Math.max(0, G.coins - n); markDirty(); hud(); },
     net: () => netTick(true), changed: () => { if (G && blocked(S.map, S.x, S.y)) [S.x, S.y] = freeSpot(S.map, S.x, S.y); place(); } });
   // --- start: velg spiller ---
-  let started = false;
+  let started = false, busyStart = false;
   // V først, med krone
   $('players').innerHTML = ['V', ...PLAYERS.filter(p => p !== 'V')].map(p => `<button type="button" data-p="${p}" style="background:${SHIRT[p]}">${p === 'V' ? '<span class="crown">👑</span>' : ''}${p}<small id="pc-${p}"></small></button>`).join('');
-  for (const p of PLAYERS) { const l = store.get('mh-p-' + p, null); if (l) $('pc-' + p).textContent = `${l.coins} KR`; }
-  document.querySelectorAll('#players button').forEach(b => b.addEventListener('click', async () => {
-    const p = b.dataset.p; startAudioOnce();
+  function playerCoins() { for (const p of PLAYERS) { const l = store.get('mh-p-' + p, null); $('pc-' + p).textContent = l && l.v === SAVE_V ? `${l.coins} KR` : ''; } }
+  playerCoins();
+  document.querySelectorAll('#players button').forEach(b => b.addEventListener('click', () => choose(b.dataset.p)));
+  async function choose(p) {
+    if (busyStart || started || !JUL.canStart(JUL.now())) return;
+    busyStart = true; startAudioOnce();
     $('startMsg').textContent = 'HENTER...';
     await loadPlayer(p); P = p;
     $('boyTag').textContent = p; $('boyTag').style.background = SHIRT[p]; $('boyTag').style.display = 'block';
     $('meL').textContent = p; $('meL').style.background = SHIRT[p];
     [S.x, S.y] = freeSpot(S.map, S.x, S.y);
-    $('start').style.display = 'none'; started = true;
+    $('start').style.display = 'none'; started = true; if (startFx) startFx.stop();
     await BY.load();
     buildLabels(); place(); updateNear(true); netTick(true);
+    await story();
+    buildLabels(); place(); updateNear(true);
     say(`Hei ${p}! Velkommen til Maihaugen!`);
-  }));
+  }
+
+  // --- nedtelling til 1. desember kl. 07.00 ---
+  const startFx = window.JUL ? JUL.startScene($('startCv')) : null;
+  const two = n => String(n).padStart(2, '0');
+  function startTick() {
+    if (started) return;
+    const t = JUL.now(), ok = JUL.canStart(t);
+    $('players').style.display = ok ? '' : 'none';
+    $('startMsg').style.display = ok ? '' : 'none';
+    $('countdown').style.display = ok ? 'none' : 'flex';
+    if (!ok) {
+      const left = Math.max(0, Math.floor((JUL.START - t) / 1000)), d = Math.floor(left / 86400), hh = Math.floor(left % 86400 / 3600), mm = Math.floor(left % 3600 / 60), ss = left % 60;
+      $('countdown').innerHTML = `<span>SPILLET STARTER OM</span><b>${d ? d + (d === 1 ? ' DAG ' : ' DAGER ') : ''}${two(hh)}:${two(mm)}:${two(ss)}</b><span>1. DESEMBER KL. 07.00</span>`;
+    }
+  }
+  startTick(); setInterval(startTick, 500); JUL.sync().then(startTick);
+
+  // --- historien: introduksjonen og julekalenderen ---
+  // Kart der de gjemte delene kan finnes (kartene som ikke er bygget ennå, kommer senere)
+  const READY_MAPS = ['kart1', 'kart2', 'kart3', 'kart4'];
+  function hostFor(extra) {
+    return Object.assign({ shirt: KOFTE, say, sfx, bare: true, getCoins: () => G.coins, addCoins: n => { G.coins = Math.max(0, G.coins + n); markDirty(); hud(); },
+      getMath: () => G.math, mathResult, apply: () => {}, noMath: true }, extra);
+  }
+  async function runIntro() {
+    closeCard(); setSong('jul');
+    await MG.open('intro', hostFor({ title: 'Julenissen på Maihaugen', opts: { canSkip: !!G.introSeen } }));
+    G.introSeen = true; markDirty(); setSong('park');
+  }
+  const partLimit = () => { const t = JUL.trusted(); return t >= JUL.END ? 24 : JUL.lukes(t); };
+  function openLuke(k) {
+    if (k > JUL.lukes(JUL.trusted())) return;
+    if (!G.luker.includes(k)) G.luker.push(k);
+    markDirty(); deliverPending();
+  }
+  // ventende deler leveres så snart en ny luke åpnes
+  function deliverPending() {
+    let got = 0;
+    while (G.venter.length && G.deler.length < partLimit()) { G.deler.push(G.venter.shift()); got++; }
+    if (got) { markDirty(); countHud(); }
+    return got;
+  }
+  async function runCalendar(mode) {
+    closeCard(); setSong('jul');
+    const n = JUL.lukes(JUL.trusted()), d = JUL.day(JUL.now());
+    await MG.open('kalender', hostFor({ title: 'Julekalenderen', opts: { mode, G, lukes: n, today: d, firstDay: d === 1,
+      hint: k => JUL.hintFor(G, k, READY_MAPS).text, partOf: k => G.deler[k - 1] ? JUL.PART[G.deler[k - 1]] : null, onOpen: openLuke } }));
+    if (d >= 1 && d <= 24 && n < d) G.lockDay = d;
+    lastLukes = n; markDirty(); setSong('park');
+  }
+  let lastLukes = -1, storyBusy = false;
+  async function story() {
+    storyBusy = true;
+    if (!G.introSeen) await runIntro();
+    const n = JUL.lukes(JUL.trusted()), d = JUL.day(JUL.now());
+    const unseen = n > 0 && !G.luker.includes(n), lockedToday = d >= 1 && d <= 24 && n < d && G.lockDay !== d;
+    if (unseen || lockedToday) await runCalendar('auto'); else lastLukes = n;
+    deliverPending(); storyBusy = false;
+  }
+  // åpnes en ny luke mens man spiller (kl. 18), kommer kalenderen fram av seg selv
+  setInterval(() => {
+    if (!started || storyBusy || paused() || GJ) return;
+    const n = JUL.lukes(JUL.trusted());
+    if (lastLukes >= 0 && n > lastLukes && !G.luker.includes(n)) { storyBusy = true; runCalendar('auto').then(() => { storyBusy = false; deliverPending(); buildLabels(); place(); }); }
+  }, 4000);
+
+  // --- innstillinger: Nytt spill ---
+  // Sletter bare den spillerens fremgang (ikke byggene), og viser introduksjonen på nytt. Krever to trykk.
+  async function resetPlayer(p) {
+    const f = fresh(); f.ts = Date.now(); store.set('mh-p-' + p, f);
+    try { await fetch('/api/mh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p, state: f }) }); } catch (e) {}
+    return f;
+  }
+  function openSettings() {
+    let sel = started ? P : null, armT = 0;
+    const draw = () => {
+      $('setBox').innerHTML = `<h2>⚙️ INNSTILLINGER</h2><p>NYTT SPILL${started ? '' : ': HVEM SKAL BEGYNNE PÅ NYTT?'}</p>` +
+        (started ? '' : `<div class="plist">${PLAYERS.map(p => `<button type="button" data-p="${p}" class="${sel === p ? 'on' : ''}" style="background:${SHIRT[p]}">${p}</button>`).join('')}</div>`) +
+        (sel ? `<p>ALT ${sel} HAR SAMLET, BLIR SLETTET.<br>BYGGENE BLIR STÅENDE.</p><button class="big red" id="setReset" type="button">${armT ? 'TRYKK EN GANG TIL!' : '🔄 NYTT SPILL FOR ' + sel}</button>` : '') +
+        `<div class="row"><button class="big" id="setClose" type="button" style="background:#8fd3ff;color:#08324d;box-shadow:0 6px 0 #3b8ec2">LUKK</button></div>`;
+      $('setBox').querySelectorAll('.plist button').forEach(b => b.onclick = () => { sel = b.dataset.p; armT = 0; sfx('tick'); draw(); });
+      $('setClose').onclick = () => { $('setModal').style.display = 'none'; };
+      if ($('setReset')) $('setReset').onclick = async () => {
+        if (!armT || performance.now() - armT > 5000) { armT = performance.now(); sfx('bad'); say('Trykk en gang til for å slette alt og begynne på nytt.'); draw(); return; }
+        const p = sel; $('setModal').style.display = 'none';
+        const f = await resetPlayer(p);
+        if (started) { G = f; visited = new Set(); flush(); location.reload(); return; }
+        playerCoins(); if (JUL.canStart(JUL.now())) choose(p);
+      };
+    };
+    draw(); $('setModal').style.display = 'flex';
+  }
+  $('gear').addEventListener('click', openSettings);
+  $('setModal').addEventListener('pointerdown', e => e.stopPropagation());
   $('me').addEventListener('click', () => { flush(); location.reload(); });
   $('stat').addEventListener('pointerdown', e => e.stopPropagation());
   $('stat').addEventListener('click', () => document.body.classList.toggle('statOpen'));

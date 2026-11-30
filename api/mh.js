@@ -1,5 +1,7 @@
 // Lagring for Maihaugenspillet (Upstash Redis via Vercel).
-// GET  /api/mh?p=L                 -> { state }
+// GET  /api/mh?time=1              -> { now }   tida på serveren (virker også uten lagring)
+// GET  /api/mh?p=L                 -> { state, now }
+// Julenissen på Maihaugen (1. desember 2026): ny start. Topplistene og byggene har nye nøkler (mh:top2:<lek>, mh:bygg2).
 // GET  /api/mh?bygg=1              -> { cash, ver, items: { id: item } }
 // POST /api/mh { p, pos?, state?, parkAdd?, ops? }
 //      -> { ok, others: [{p,map,x,y,ang}], cash, ver, results, trickle }
@@ -194,11 +196,12 @@ const clean = it => ({ t: String(it.t || '').slice(0, 20), x: Math.round(+it.x |
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
+  if (req.method === 'GET' && req.query && req.query.time) { res.status(200).json({ now: Date.now() }); return; }
   if (!URL_ || !TOKEN) { res.status(503).json({ error: 'no-store' }); return; }
   try {
     if (req.method === 'GET') {
       if (req.query.top) {
-        const vals = await redis(['MGET', ...TOP_GAMES.map(g => 'mh:top:' + g)]);
+        const vals = await redis(['MGET', ...TOP_GAMES.map(g => 'mh:top2:' + g)]);
         const top = {};
         TOP_GAMES.forEach((g, i) => { try { top[g] = vals[i] ? JSON.parse(vals[i]) : []; } catch (e) { top[g] = []; } if (!Array.isArray(top[g])) top[g] = []; });
         res.status(200).json({ top });
@@ -206,7 +209,7 @@ module.exports = async (req, res) => {
       }
       if (req.query.bygg) {
         await redis(['SETNX', 'mh:park:cash', String(START_CASH)]);
-        const [cash, ver, all, earned] = await Promise.all([redis(['GET', 'mh:park:cash']), redis(['GET', 'mh:park:ver']), redis(['HGETALL', 'mh:bygg']), redis(['GET', 'mh:park:earned'])]);
+        const [cash, ver, all, earned] = await Promise.all([redis(['GET', 'mh:park:cash']), redis(['GET', 'mh:park:ver']), redis(['HGETALL', 'mh:bygg2']), redis(['GET', 'mh:park:earned'])]);
         const items = {};
         for (let i = 0; i < (all || []).length; i += 2) { try { items[all[i]] = JSON.parse(all[i + 1]); } catch (e) {} }
         res.status(200).json({ cash: +cash || 0, ver: +ver || 0, items, earned: +earned || 0 });
@@ -215,7 +218,7 @@ module.exports = async (req, res) => {
       const p = String(req.query.p || '');
       if (!PLAYERS.includes(p)) { res.status(400).json({ error: 'player' }); return; }
       const v = await redis(['GET', 'mh:state:' + p]);
-      res.status(200).json({ state: v ? JSON.parse(v) : null });
+      res.status(200).json({ state: v ? JSON.parse(v) : null, now: Date.now() });
       return;
     }
     if (req.method === 'POST') {
@@ -226,7 +229,7 @@ module.exports = async (req, res) => {
       if (b.top && typeof b.top === 'object') {
         const g = String(b.top.g || ''), sc = Math.round(+b.top.s || 0);
         if (!TOP_GAMES.includes(g) || sc <= 0 || sc > 10000) { res.status(400).json({ error: 'top' }); return; }
-        const [lj, rank] = await redis(['EVAL', TOP_LUA, '1', 'mh:top:' + g, p, String(sc), String(now)]);
+        const [lj, rank] = await redis(['EVAL', TOP_LUA, '1', 'mh:top2:' + g, p, String(sc), String(now)]);
         let list = []; try { list = JSON.parse(lj); if (!Array.isArray(list)) list = []; } catch (e) {}
         res.status(200).json({ ok: true, list, rank: +rank || 0 });
         return;
@@ -244,7 +247,7 @@ module.exports = async (req, res) => {
           ? { op: 'put', id: String(o.id).slice(0, 40), item: clean(o.item || {}), cost: Math.max(0, Math.min(500, Math.round(+o.cost || 0))) }
           : { op: 'del', id: String(o.id).slice(0, 40), refund: Math.max(0, Math.min(250, Math.round(+o.refund || 0))) }));
       }
-      const [all, cash, ver, rj, tr, earned] = await redis(['EVAL', LUA, '7', 'mh:pres', 'mh:state:' + p, 'mh:park:cash', 'mh:park:ver', 'mh:bygg', 'mh:park:trickle', 'mh:park:earned', p, pos, st, String(add), ops, String(START_CASH), b.trickle ? '1' : '0', String(now)]);
+      const [all, cash, ver, rj, tr, earned] = await redis(['EVAL', LUA, '7', 'mh:pres', 'mh:state:' + p, 'mh:park:cash', 'mh:park:ver', 'mh:bygg2', 'mh:park:trickle', 'mh:park:earned', p, pos, st, String(add), ops, String(START_CASH), b.trickle ? '1' : '0', String(now)]);
       const others = [];
       for (let i = 0; i < all.length; i += 2) {
         if (all[i] === p) continue;
@@ -259,7 +262,7 @@ module.exports = async (req, res) => {
         const parse = x => { try { return x ? JSON.parse(x) : null; } catch (e) { return null; } };
         mp = { inv: parse(ri), cur: parse(rc), now };
       }
-      res.status(200).json({ ok: true, others, cash: +cash || 0, ver: +ver || 0, results, trickle: +tr || 0, earned: +earned || 0, mp });
+      res.status(200).json({ ok: true, others, cash: +cash || 0, ver: +ver || 0, results, trickle: +tr || 0, earned: +earned || 0, mp, now: Date.now() });
       return;
     }
     res.status(405).json({ error: 'method' });

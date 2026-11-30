@@ -49,6 +49,7 @@
   .vis { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; font-size: 34px; font-weight: 900; }
   .vis .op { font-size: 40px; color: #b5523b; }
   .vis .q { width: 70px; height: 56px; border-radius: 12px; border: 4px dashed #ffcf2e; display: inline-flex; align-items: center; justify-content: center; color: #a07c1c; }
+  #mg.bare .money { display: none; }
   #mgCheer { position: absolute; top:0;right:0;bottom:0;left:0; display: none; align-items: center; justify-content: center; pointer-events: none; z-index: 5; }
   #mgCheer b { font-size: 170px; filter: drop-shadow(0 8px 0 rgba(0,0,0,.25)); animation: mgpop .9s ease-out; }
   #mgCheer i { position: absolute; font-style: normal; font-size: 40px; animation: mgfly 1s ease-out forwards; }
@@ -546,12 +547,12 @@
   MG.open = function (name, h) {
     host = h; game = Object.create(MG.games[name]);
     $('mgTitle').textContent = (h.title || game.title || '').toUpperCase();
-    root.style.display = 'flex'; ui.innerHTML = ''; dlgOpen = false; fit(); refreshCoins();
+    root.style.display = 'flex'; root.classList.toggle('bare', !!h.bare); ui.innerHTML = ''; dlgOpen = false; fit(); refreshCoins();
     // regnestykker hører til energien nå: i vanlige spill hoppes de over og teller som riktige
     const skipAsk = () => Promise.resolve(true);
     const api = {
       g, LW, LH, D, dialog, ask: h.noMath ? skipAsk : ask, firstTry: () => h.noMath ? true : lastFirst, finish, coinsHtml, cheer, cancelDialog,
-      panel: el => { dlgOpen = true; ui.innerHTML = ''; ui.appendChild(el); }, clearPanel: () => { ui.innerHTML = ''; dlgOpen = false; }, say: h.say, sfx: (k, ...rest) => { autoFx(k); return h.sfx(k, ...rest); }, refreshCoins,
+      panel: el => { dlgOpen = true; ui.innerHTML = ''; ui.appendChild(el); }, layer: el => { ui.innerHTML = ''; ui.appendChild(el); }, clearPanel: () => { ui.innerHTML = ''; dlgOpen = false; }, say: h.say, sfx: (k, ...rest) => { autoFx(k); return h.sfx(k, ...rest); }, refreshCoins,
       coins: () => h.getCoins(), addCoins: n => { h.addCoins(n); refreshCoins(); },
       math: () => h.getMath(), mathResult: ok => { if (!h.noMath) h.mathResult(ok); }, apply: eff => h.apply(eff),
       shirt: h.shirt, opts: h.opts || {}, close
