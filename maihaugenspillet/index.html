@@ -58,7 +58,7 @@
   html, body { height: 100%; overflow: hidden; background: #121736; overscroll-behavior: none; }
   body { font-family: "Trebuchet MS", system-ui, sans-serif; color: #121736; user-select: none; -webkit-user-select: none; touch-action: none; }
   button, a { touch-action: manipulation; }
-  #view { position: fixed; top:0;right:0;bottom:0;left:0; overflow: hidden; background: #6fae47; }
+  #view { position: fixed; top:0;right:0;bottom:0;left:0; overflow: hidden; background: #e8eef8; }
   #world { position: absolute; left: 0; top: 0; width: 1600px; height: 1100px; transform-origin: 0 0; will-change: transform; }
   #map { position: absolute; left: 0; top: 0; width: 1600px; height: 1100px; display: block; pointer-events: none; will-change: transform; }
   /* lett modus for eldre og trege enheter: ingen blinking eller puls som går hele tiden */
@@ -365,7 +365,7 @@
 <body>
 <div id="view">
   <div id="world">
-    <img id="map" alt="" src="kart8.svg">
+    <img id="map" alt="" src="vinter/kart8.svg">
     <div id="built"></div>
     <div id="walkMark"></div>
     <div id="spark"></div>
@@ -538,7 +538,7 @@
   let LETT = /[?&]lett(?!=0)/.test(QS) || oldIOS || store.get('mh-lett', 0) === 1;
   // Last alle kartbildene på forhånd så byttet går fort
   const pre = {};
-  function preload() { for (const k in D) { const im = new Image(); im.src = LETT ? 'bilder/' + k + '.jpg' : k + '.svg'; pre[k] = im; } }
+  function preload() { for (const k in D) { const im = new Image(); im.src = LETT ? 'bilder/' + k + '.jpg' : 'vinter/' + k + '.svg'; pre[k] = im; } }
   preload(); mapImg.src = pre.kart8.src;
   if (LETT) document.body.classList.add('lett');
   function goLett() {

@@ -5,8 +5,10 @@
 set -e
 cd "$(dirname "$0")/.."
 mkdir -p bilder
+# vinterkartene (vinter/kartN.svg, laget av verktoy/lag-vinter.py) brukes når de finnes
 for f in kart*.svg; do
   k="${f%.svg}"
+  [ -f "vinter/$f" ] && f="vinter/$f"
   rsvg-convert -w 2400 -h 1650 "$f" -o /tmp/$k.png
   convert /tmp/$k.png -strip -quality 84 -interlace none bilder/$k.jpg
   convert /tmp/$k.png -strip -resize 400x275 -quality 80 bilder/$k-lite.jpg
