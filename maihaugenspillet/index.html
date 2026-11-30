@@ -198,6 +198,34 @@
          background: #7ee081; color: #0d3310; box-shadow: 0 6px 0 #3e9a41; }
   .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #3e9a41; }
   #start { display: flex; background: radial-gradient(circle at 50% 20%, #2b3a8c, #121736 70%); }
+  /* mobil: kortene passer på skjermen og kan rulles, knappene brekker til ny linje */
+  @media (max-height: 560px), (max-width: 600px) {
+    .modal { padding: 10px max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left)); }
+    .box { max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 16px; gap: 8px; border-radius: 22px; box-shadow: 0 6px 0 #e0457b, 0 14px 40px rgba(0,0,0,.35); }
+    .box .num { width: 44px; height: 44px; font-size: 22px; flex: none; }
+    .box h2 { font-size: 26px; }
+    .box .g { font-size: 18px; }
+    .box .stars { font-size: 30px; }
+    .box .soon { font-size: 20px; }
+    .row { gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .big { font-size: 20px; padding: 10px 22px; border-radius: 16px; }
+    .box .say { width: 44px; height: 44px; }
+    .box .say svg { width: 22px; height: 22px; }
+    #cTop { max-height: 30vh; }
+    .top { font-size: 14px; }
+    .top b { width: 20px; height: 20px; font-size: 11px; }
+  }
+  /* mobil på langs: navn til venstre, toppliste til høyre */
+  @media (max-height: 560px) and (orientation: landscape) {
+    #card .box { max-width: 860px; display: grid; grid-template-columns: 1fr 1.15fr; column-gap: 20px; row-gap: 4px; align-items: center; justify-items: center; }
+    #card .box .num { display: none !important; }
+    #card .box > * { grid-column: 1; }
+    #card #cTop { grid-column: 2; grid-row: 1 / span 5; max-height: 62vh; align-self: start; }
+    #card .row { grid-column: 1 / -1; }
+    #card .box:has(#cTop:empty) { display: flex; max-width: 600px; }
+    .box h2 { font-size: 24px; }
+    .box .stars { font-size: 26px; }
+  }
   #start h1 { font-size: 52px; font-size: clamp(38px, 7vw, 68px); color: #ffcf2e; text-shadow: 0 4px 0 #e0457b; }
   #start p { color: #fff; font-size: 24px; font-weight: bold; }
   #start .inner { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; }
