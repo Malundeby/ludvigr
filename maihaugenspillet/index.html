@@ -1008,10 +1008,10 @@
   let TOP = store.get('mh-top', {}), topAt = 0;
   const MONTHS = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
   const topDate = t => { const d = new Date(t); return d.getDate() + '. ' + MONTHS[d.getMonth()]; };
-  function topTable(g) {
+  function topTable(g, rank) {
     const l = TOP[g] || [];
     if (!l.length) return '<table class="top"><tr><td class="empty">INGEN RESULTATER ENNÅ. BLI DEN FØRSTE!</td></tr></table>';
-    return '<table class="top">' + l.map((e, i) => `<tr class="${e.p === P ? 'me' : ''}"><td class="n">${i + 1}.</td><td><b style="background:${SHIRT[e.p] || '#999'}">${e.p}</b></td><td class="s">${e.s} ${TOP_UNIT[g] || 'KR'}</td><td class="d">${topDate(e.t)}</td></tr>`).join('') + '</table>';
+    return '<table class="top">' + l.map((e, i) => `<tr class="${e.p === P ? 'me' : ''}${rank === i + 1 ? ' new' : ''}"><td class="n">${i + 1}.</td><td><b style="background:${SHIRT[e.p] || '#999'}">${e.p}</b></td><td class="s">${e.s} ${TOP_UNIT[g] || 'KR'}</td><td class="d">${topDate(e.t)}</td></tr>`).join('') + '</table>';
   }
   async function loadTop(cb) {
     if (online === true && performance.now() - topAt > 5000) {
@@ -1028,8 +1028,8 @@
     TOP[g] = l.slice(0, 10); store.set('mh-top', TOP);
     return TOP[g].indexOf(e) + 1;
   }
-  async function submitTop(g, sc) {
-    sc = Math.round(sc || 0); if (sc <= 0 || !TOP_NAMES[g]) return;
+  async function submitTop(g, sc, quiet) {
+    sc = Math.round(sc || 0); if (sc <= 0 || !TOP_NAMES[g]) return 0;
     let rank = 0, done = false;
     if (online === true) {
       try {
@@ -1038,6 +1038,7 @@
       } catch (e) {}
     }
     if (!done) rank = localTop(g, sc);
+    if (quiet) return rank;
     if (rank === 1) { toast('🏆 NY REKORD!<br>' + TOP_NAMES[g], 3000); say('Ny rekord! Du er på førsteplass i ' + TOP_NAMES[g].toLowerCase() + '!'); sfx('win'); }
     else if (rank) { toast(`🏆 DU KOM PÅ TOPPLISTA<br>SOM NR. ${rank}`, 3000); say('Du kom på topplista som nummer ' + rank + '!'); }
   }
@@ -1305,14 +1306,20 @@
           invite: to => mpSend('invite', { to, kind: 'regn' }), set: (id, v, stt) => mpSend('set', { id, v, st: stt }), leave: id => mpSend('leave', { id }) } : null },
       addPark: n => BY.addPark(n),
       getCoins: () => G.coins, addCoins: n => { G.coins = Math.max(0, G.coins + n); markDirty(); hud(); },
-      getMath: () => G.math, mathResult, apply: applyEffect
+      getMath: () => G.math, mathResult, apply: applyEffect,
+      top: async r => {
+        if (name === 'kiosk' || !TOP_NAMES[name]) return null;
+        const sc = Math.round((r.score != null ? r.score : name === 'billett' ? r.park : r.coins) || 0);
+        const rank = sc > 0 ? await submitTop(name, sc, true) : (await new Promise(ok => loadTop(ok)), 0);
+        return { title: TOP_NAMES[name], html: topTable(name, rank), rank };
+      }
     });
     setSong('park');
     if ((name === 'regn' || name === 'bil') && mpCur && mpCur.kind === name) mpSend('leave', { id: mpCur.id });
     if (res && res.again) setTimeout(() => startGame(s), 60);
     if (res && !s.built && res.stars > (G.stars[s.n] || 0)) G.stars[s.n] = res.stars;
     if (res && res.visitors) BY.spawn(Math.min(10, res.visitors));
-    if (res && name !== 'kiosk') submitTop(name, res.score != null ? res.score : name === 'billett' ? res.park : res.coins);
+    if (res && name !== 'kiosk' && !res.topDone) submitTop(name, res.score != null ? res.score : name === 'billett' ? res.park : res.coins);
     markDirty(); buildLabels(); place(); netTick(true);
   }
   $('play').addEventListener('click', openCard);

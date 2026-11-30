@@ -11,12 +11,12 @@
   MG.games.fiske = {
     title: 'Fiske',
     init(api) {
-      this.t = 0; this.state = 'intro'; this.caught = []; this.cast = 0; this.power = 0; this.pdir = 1;
+      this.t = 0; this.aimX = 600; this.state = 'intro'; this.caught = []; this.cast = 0; this.power = 0; this.pdir = 1;
       this.fish = []; for (let i = 0; i < 7; i++) this.fish.push(this.newFish());
       this.bob = null; this.hint = ''; this.flash = null; this.holding = false; this.tension = 0; this.ripples = [];
       this.pads = Array.from({ length: 9 }, () => [rnd(60, 1140), rnd(90, 560), rnd(18, 30)]);
-      api.dialog('<div class="row2 sayrow"><h3>FISKE</h3></div><p>1. TRYKK FOR Å KASTE DER FISKEN ER.<br>2. TRYKK NÅR DUPPEN GÅR HELT UNDER.<br>3. HOLD FOR Å SVEIVE. SLIPP NÅR SNØRET ER RØDT!</p>',
-        [['START', 1]], { sayText: 'Fiske. Trykk for å kaste der fisken er. Trykk når duppen går helt under. Hold for å sveive inn, men slipp når snøret blir rødt!' })
+      api.dialog('<div class="row2 sayrow"><h3>FISKE</h3></div><p>1. TRYKK DER DU VIL KASTE. KRAFTEN BESTEMMER HVOR LANGT.<br>2. TRYKK NÅR DUPPEN GÅR HELT UNDER.<br>3. HOLD FOR Å SVEIVE. SLIPP NÅR SNØRET ER RØDT!</p>',
+        [['START', 1]], { sayText: 'Fiske. Trykk der du vil kaste. Kraftmåleren bestemmer hvor langt. Trykk når duppen går helt under. Hold for å sveive inn, men slipp når snøret blir rødt!' })
         .then(() => this.toAim());
     },
     newFish() {
@@ -28,13 +28,14 @@
     toAim() {
       if (this.cast >= CASTS) return this.end();
       this.state = 'aim'; this.power = 0; this.pdir = 1; this.bob = null; this.hooked = null; this.tension = 0;
-      this.hint = `KAST ${this.cast + 1} AV ${CASTS}: TRYKK FOR Å KASTE!`;
+      this.hint = `KAST ${this.cast + 1} AV ${CASTS}: TRYKK DER DU VIL KASTE!`;
     },
-    press() {
+    press(px) {
       const a = this.api;
       if (this.state === 'aim') {
         const ty = DOCK_Y - 40 - this.power * 560;
-        this.state = 'fly'; this.fly = { t: 0, ty, tx: 600 + rnd(-30, 30) }; a.sfx('pop'); this.hint = '';
+        if (px != null) this.aimX = Math.max(70, Math.min(1130, px));
+        this.state = 'fly'; this.fly = { t: 0, ty, tx: Math.max(60, Math.min(1140, this.aimX + rnd(-20, 20))) }; a.sfx('pop'); this.hint = '';
       } else if (this.state === 'wait') {
         const f = this.biter;
         if (f && this.phase === 'bite') {
@@ -50,8 +51,9 @@
       } else if (this.state === 'reel') this.holding = true;
     },
     release() { this.holding = false; },
-    down() { this.press(); }, up() { this.release(); },
-    key(k, d) { if (k === ' ' || k === 'Enter') d ? (this.holding || this.press()) : this.release(); },
+    down(x) { this.press(x); }, up() { this.release(); },
+    move(x) { if (this.state === 'aim') this.aimX = Math.max(70, Math.min(1130, x)); },
+    key(k, d) { if (d && this.state === 'aim' && (k === 'ArrowLeft' || k === 'ArrowRight')) { this.aimX = Math.max(70, Math.min(1130, this.aimX + (k === 'ArrowLeft' ? -60 : 60))); return; } if (k === ' ' || k === 'Enter') d ? (this.holding || this.press()) : this.release(); },
     say2(txt, sp) { this.flash = { txt, t: 1.4 }; this.api.say(sp || txt); },
     flee(f) { f.mode = 'flee'; f.vx = (f.x < 600 ? -1 : 1) * 160; },
     update(dt) {
@@ -109,7 +111,7 @@
           if (this.fighting <= 0) this.nextFight = rnd(0.7, 1.8) / (0.6 + K.fight);
         } else {
           this.nextFight -= dt; this.tension = Math.max(0, this.tension - dt * 0.45);
-          if (this.holding) b.y += dt * 135;
+          if (this.holding) { b.x += (600 - b.x) * Math.min(1, dt * 135 / Math.max(30, DOCK_Y - 20 - b.y)); b.y += dt * 135; }
           if (this.nextFight <= 0) { this.fighting = rnd(0.8, 1.5) * (0.7 + K.fight * 0.5); a.sfx('splash'); this.ripples.push({ x: b.x, y: b.y, t: 0 }); }
         }
         this.tension = Math.max(0, this.tension);
@@ -210,7 +212,8 @@
       if (this.state === 'show' && this._shown !== this.cast) { this._shown = this.cast; this.api.fx.burst(600, 300, { kind: 'confetti', n: 30, speed: 380, up: 200 }); }
       // gutt og fiskestang
       const shirt = this.api.shirt;
-      let tipX = ROD.x + 6, tipY = ROD.y - 80;
+      const tgt = this.bob ? this.bob.x : this.state === 'fly' ? this.fly.tx : this.aimX;
+      let tipX = ROD.x + 6 + (tgt - 600) * 0.12, tipY = ROD.y - 80;
       if (this.state === 'aim') tipY = ROD.y - 60 - this.power * 30;
       g.lineCap = 'round'; g.strokeStyle = '#121736'; g.lineWidth = 7; g.beginPath(); g.moveTo(ROD.x + 14, ROD.y - 6); g.lineTo(tipX, tipY); g.stroke();
       g.strokeStyle = '#8a5a2a'; g.lineWidth = 4; g.beginPath(); g.moveTo(ROD.x + 14, ROD.y - 6); g.lineTo(tipX, tipY); g.stroke();
@@ -236,7 +239,9 @@
         D.text('KRAFT', 1105, 140, 22, '#fff');
         // sikte: hvor duppen havner
         const ty = DOCK_Y - 40 - this.power * 560; g.setLineDash([8, 8]); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 3;
-        g.beginPath(); g.moveTo(560, ty); g.lineTo(640, ty); g.stroke(); g.setLineDash([]);
+        g.strokeStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.moveTo(40, ty); g.lineTo(1060, ty); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.moveTo(this.aimX - 50, ty); g.lineTo(this.aimX + 50, ty); g.stroke(); g.setLineDash([]);
+        g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.beginPath(); g.arc(this.aimX, ty, 14, 0, 7); g.stroke();
       }
       // strammingsmåler
       if (this.state === 'reel') {

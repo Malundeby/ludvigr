@@ -22,6 +22,9 @@
              box-shadow: 0 10px 0 #e0457b, 0 20px 50px rgba(0,0,0,.4); display: flex; flex-direction: column; align-items: center; gap: 12px; color: #121736; }
   #mg .dlg h3 { font-size: 30px; line-height: 1.15; font-weight: 900; }
   #mg .dlg p { font-size: 22px; font-weight: bold; line-height: 1.3; }
+  #mg .mgTop { width: 100%; max-height: 32vh; overflow: auto; -webkit-overflow-scrolling: touch; margin-top: 8px; text-align: left; }
+  #mg .mgTop h4 { font-size: 18px; color: #e0457b; margin: 4px 0; text-align: center; }
+  #mg .top tr.new td { background: #fff1a8; }
   #mg .row2 { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
   #mg .btn { font: inherit; font-weight: 900; font-size: 24px; padding: 12px 30px; border: none; border-radius: 18px; cursor: pointer; background: #7ee081; color: #0d3310; box-shadow: 0 6px 0 #3e9a41; }
   #mg .btn.alt { background: #8fd3ff; color: #08324d; box-shadow: 0 6px 0 #3b8ec2; }
@@ -224,9 +227,23 @@
     if (coins) { host.addCoins(coins); refreshCoins(); }
     if (r.park && host.addPark) host.addPark(r.park);
     const txt = r.text || '';
+    // topplista for denne leken vises når spillet er over
+    let topHtml = '', topSay = '';
+    if (host.top && !MG.test) {
+      r.topDone = true;
+      try {
+        const t = await Promise.race([host.top(r), new Promise(ok => setTimeout(() => ok(null), 3000))]);
+        if (t) {
+          const head = t.rank === 1 ? '🏆 NY REKORD!' : t.rank ? `DU KOM PÅ TOPPLISTA SOM NR. ${t.rank}!` : '';
+          topSay = t.rank === 1 ? ' Ny rekord! Du er på førsteplass!' : t.rank ? ` Du kom på topplista som nummer ${t.rank}!` : '';
+          topHtml = (head ? `<div class="money" style="font-size:24px;background:#e0457b;color:#fff;margin-top:6px">${head}</div>` : '') + `<div class="mgTop"><h4>🏆 TOPP 10 · ${t.title}</h4>${t.html}</div>`;
+        }
+      } catch (e) {}
+      if (!running) return;
+    }
     await dialog(`<h3>${stars > 0 ? 'BRA JOBBA!' : 'GODT FORSØK!'}</h3>${starsHtml(stars)}<p>${txt}</p>` +
-      (coins ? `<div class="money" style="font-size:30px"><span class="mkr">M</span>+${coins} KR</div>` : '') + (r.park ? `<div class="money" style="font-size:30px;background:#8fd3ff">🏛️ +${r.park} KR TIL PARKKASSA</div>` : ''),
-      [['SPILL IGJEN 🔁', 2], ['FERDIG', 1]], { sayText: (r.sayText || txt.replace(/<[^>]+>/g, ' ')) }).then(v => {
+      (coins ? `<div class="money" style="font-size:30px"><span class="mkr">M</span>+${coins} KR</div>` : '') + (r.park ? `<div class="money" style="font-size:30px;background:#8fd3ff">🏛️ +${r.park} KR TIL PARKKASSA</div>` : '') + topHtml,
+      [['SPILL IGJEN 🔁', 2], ['FERDIG', 1]], { sayText: (r.sayText || txt.replace(/<[^>]+>/g, ' ')) + topSay }).then(v => {
       close(Object.assign({}, r, { stars, coins, again: v === 2 }));
     });
   }
