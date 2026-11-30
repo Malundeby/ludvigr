@@ -18,8 +18,7 @@ Byggingen gjøres i trinn. Hvert trinn testes i nettleseren og legges ut før de
 ## Historien
 
 - Spillet heter **Julenissen på Maihaugen**. Startskjermen får ny tittel, gjerne med sleden i bakgrunnen.
-- Når en spiller starter sitt spill for første gang, vises en animasjon på omtrent 10 sekunder: julenissens slede flyr over Maihaugen om natta med reinsdyr foran, slingrer, krasjer i en snøfonn, og delene fyker utover. Til slutt vises den ødelagte sleden og teksten: «Julenissens slede har krasjet på Maihaugen! Hjelp Nissen Nils med å finne alle 24 delene før julaften.»
-- Animasjonen tegnes på canvas inne i spillet (ikke videofil), med samme figurer og stil som resten. Den kan ses igjen fra sledeverkstedet.
+- Når en spiller starter sitt spill for første gang, vises introduksjonen på omtrent 20 sekunder (se Introduksjonen): sleden krasjer, og 24 deler spres over Maihaugen. Den tegnes på canvas inne i spillet og kan ses igjen fra sledeverkstedet.
 - Man spiller som **Nissen Nils**, som hjelper julenissen. Julenissen står i sledeverkstedet, gir oppdrag, gir hint og blir glad hver gang man kommer med en del.
 - Når alle 24 delene er på plass: avslutning der sleden letter og flyr over Maihaugen, julenissen takker, og man får et diplom. Etterpå kan man spille videre som før.
 - Musikk: rolig julemusikk med bjeller, laget i nettleseren slik musikken er i dag. Kan slås av som før.
