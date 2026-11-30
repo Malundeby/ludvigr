@@ -80,6 +80,8 @@
   #boyTag { position: absolute; left: 0; top: 0; display: none; font-weight: 900; font-size: 18px; color: #fff; padding: 0 8px; border-radius: 8px; border: 2px solid #fff; z-index: 3; pointer-events: none; will-change: transform; }
 
   .hud { position: fixed; z-index: 5; }
+  #snow { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+  body.lett #snow { display: none; }
   .pill { background: rgba(18,23,54,.88); color: #fff; border-radius: 999px; font-weight: bold; }
   #home { left: max(14px, env(safe-area-inset-left)); top: 14px; padding: 12px 22px; font-size: 22px; text-decoration: none; }
   #title { left: 50%; top: 12px; transform: translateX(-50%); background: #121736; color: #ffcf2e; font-weight: 900; font-size: 30px;
@@ -394,6 +396,7 @@
   </div>
 </div>
 
+<canvas id="snow"></canvas>
 <a id="home" class="hud pill" href="/">← Hjem</a>
 <button id="stat" class="hud" type="button" aria-label="Vis status"><span class="sc"><span class="mkr">M</span><span id="sCoins">0</span></span><span class="sm en"><i>⚡</i><div><span id="sEn"></span></div><b id="sEnN">100</b></span></button>
 <button id="enBtn" class="hud" type="button" aria-label="Energi">⚡ ENERGI</button>
@@ -467,7 +470,6 @@
 <script src="games/ved.js"></script>
 <script src="games/labyrint.js"></script>
 <script src="games/kjerre.js"></script>
-<script src="games/kiosk.js"></script>
 <script src="games/billett.js"></script>
 <script src="games/post.js"></script>
 <script src="games/stol.js"></script>
@@ -514,7 +516,6 @@
   const BOOTH = [1295, 880, 60, 60];
   D.kart1.stations.push({ n: 21, place: 'Billettluka', game: 'Selg billetter', say: 'selge billetter til de som skal inn i parken', lx: 1240, ly: 832, r: BOOTH });
   D.kart1.col.rects.push(BOOTH);
-  const NSTATIONS = 21;
   const MINI = { kart5: 'NYBYGDA', kart6: 'BARNAS GÅRD', kart7: 'JULEMARKEDET', kart1: 'BYEN', kart8: 'VERKSTEDET', kart2: 'SETRENE', kart3: 'BYGDA SØR', kart9: 'OL-PARKEN', kart4: 'BYGDA NORD' };
   const ORDER = ['kart5', 'kart6', 'kart7', 'kart1', 'kart8', 'kart2', 'kart3', 'kart9', 'kart4'];
   const W = 1600, H = 1100, R = 15, SPEED = 160;
@@ -545,7 +546,7 @@
     LETT = true; store.set('mh-lett', 1); document.body.classList.add('lett'); preload(); mapImg.src = pre[S.map].src;
   }
   const PLAYERS = ['L', 'K', 'Ø', 'M', 'V'];
-  const COST = 20, FREE_GAMES = { kiosk: 1, regn: 1 };
+  const COST = 20, FREE_GAMES = { regn: 1 };
   const SHIRT = { L: '#2f6fd6', K: '#e0453a', 'Ø': '#3e9a41', M: '#8e4fd6', V: '#ff8a1e' };
   // kofta til Nils er alltid rød. Spillerne skilles på bokstaven over hodet.
   const KOFTE = '#b3242a';
@@ -741,7 +742,6 @@
   // --- tegne etiketter ---
   const starStr = n => { const g = GAMES[n], m = G && g && G.medal[g]; return m ? MEDAL[m] : ''; };
   const isNew = n => { const g = GAMES[n]; return !!(G && g && REC[g] && !G.tried[g]); };
-  function totalStars() { let t = 0; for (const k in G.stars) t += G.stars[k]; return t; }
   function buildLabels() {
     const m = D[S.map]; let h = '';
     for (const a of m.areas) h += `<div class="ar" style="left:${a[0]}px;top:${a[1]}px">${a[2]}</div>`;
@@ -792,7 +792,6 @@
 
   let toastT = null;
   function toast(t, ms) { const e = $('toast'); e.innerHTML = t; e.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => e.style.display = 'none', ms || 2200); }
-  let urgentT = 0;
   // energi: hvert minispill koster energi. Tom bar? Regn noen stykker for å få mer.
   function needs(dt) { hudT += dt; if (hudT > 1) { hudT = 0; hud(); } }
   function addEnergy(n) { G.energi = Math.max(0, Math.min(100, (G.energi == null ? 100 : G.energi) + n)); markDirty(); hud(); }
@@ -1086,8 +1085,26 @@
     if (arriveOpen && !auto) { const k = arriveOpen; arriveOpen = null; if (nearSt && nearSt.n === k && !paused()) openCard(); }
     saveT += dt; if (saveT > 2 && G && !netFrame) { saveT = 0; store.set('mh-p-' + P, snapshot()); if (mag > 0 || G.x !== Math.round(S.x)) { G.ts = Date.now(); dirty = true; } }
     netFrame = false;
-    measure(t, pz);
+    measure(t, pz); snowFrame(dt, t);
     requestAnimationFrame(frame);
+  }
+  // --- snø som faller sakte over kartet (ikke i lett modus) ---
+  const snowCv = $('snow'), snowG = snowCv.getContext('2d'), flakes = [];
+  for (let i = 0; i < 70; i++) flakes.push({ x: Math.random(), y: Math.random(), r: 1.2 + Math.random() * 2.8, v: 0.025 + Math.random() * 0.04, p: Math.random() * 6 });
+  let snowOn = false;
+  function snowFrame(dt, t) {
+    const show = !LETT && started && !MG.isOpen();
+    if (!show) { if (snowOn) { snowG.clearRect(0, 0, snowCv.width, snowCv.height); snowOn = false; } return; }
+    snowOn = true;
+    const w = innerWidth, h = innerHeight;
+    if (snowCv.width !== w || snowCv.height !== h) { snowCv.width = w; snowCv.height = h; }
+    snowG.clearRect(0, 0, w, h); snowG.fillStyle = 'rgba(255,255,255,.85)'; snowG.beginPath();
+    for (const f of flakes) {
+      f.y += f.v * dt; f.x += Math.sin(t / 1000 + f.p) * 0.01 * dt;
+      if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); } if (f.x > 1.02) f.x = -0.02; if (f.x < -0.02) f.x = 1.02;
+      const x = f.x * w, y = f.y * h; snowG.moveTo(x + f.r, y); snowG.arc(x, y, f.r, 0, 7);
+    }
+    snowG.fill();
   }
   // --- bilder per sekund: teller med ?fps, og lett modus slår seg på av seg selv hvis det går tregt ---
   const fpsEl = /[?&]fps/.test(QS) ? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'fps' })) : null;
@@ -1140,7 +1157,6 @@
   };
   const BOTS = ['Rudolf Rødnese', 'Pepperkake-Per', 'Trollet Tobias', 'Snømannen Sven', 'Bestemor Rakett', 'Grøtnissen Gunnar', 'Isbjørnen Isak'];
   const MEDAL = ['', '🥇', '🥈', '🥉'], MEDAL_NAME = ['', 'GULL', 'SØLV', 'BRONSE'], MEDAL_KR = [0, 30, 20, 10];
-  const TOP_UNIT = {}; for (const g in REC) TOP_UNIT[g] = REC[g].u;
   const fmt = (g, v) => { const r = REC[g] || { u: 'KR' }; return r.tenth ? (v / 10).toFixed(1).replace('.', ',') + ' S' : v + ' ' + r.u; };
   function top5(g) {
     G.top5 = G.top5 || {};
@@ -1489,7 +1505,6 @@
   let ac = null, master = null, out = null, nextBar = 0, bar = 0, timer = null, duck = null, gbus = null, song = 'park', sg = null, noiseBuf = null;
   let musicOn = store.get('mh-music', true);
   const CHORDS = [[261.63, 329.63, 392.0], [220.0, 261.63, 329.63], [174.61, 220.0, 261.63], [196.0, 246.94, 293.66]];
-  const SCALE = [[523.25, 659.25, 783.99, 880], [440, 523.25, 659.25, 783.99], [523.25, 698.46, 880, 587.33], [587.33, 783.99, 493.88, 659.25]];
   function note(f, t, dur, type, vol, att) {
     const o = ac.createOscillator(), g = ac.createGain();
     o.type = type; o.frequency.value = f;
@@ -1639,7 +1654,7 @@
   window.MH = { S, get G() { return G; }, get others() { return others; }, buildLabels: () => { buildLabels(); place(); }, get nearSt() { return nearSt; },
     routeTo: (k, x, y) => routeTo(k, x, y), startRoute: (k, x, y) => startRoute(k, x, y), get auto() { return auto; }, openCard: () => openCard(), openBigMap: () => openBigMap(), blocked: (k, x, y) => blocked(k, x, y), scoreGame: (g, v) => scoreGame(g, v), play: n => { for (const k in D) for (const st of D[k].stations) if (st.n === n) { G.energi = 100; startGame(st); return true; } } };
   // --- stort kart ---
-  const ICON = { slede: '🛷', energi: '⚡', fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', kiosk: '🏪', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮', pinnsvin: '🦔', bil: '🏎️' };
+  const ICON = { slede: '🛷', energi: '⚡', fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮', pinnsvin: '🦔', bil: '🏎️' };
   function openBigMap() {
     const vw = innerWidth - 24, vh = innerHeight - 150, cw = Math.min(vw / 3 - 6, (vh / 3 - 6) * W / H), ch = cw * H / W;
     let h = '';
@@ -1648,7 +1663,7 @@
       const pos = (x, y) => `left:${x / W * 100}%;top:${y / H * 100}%`;
       for (const s of D[k].stations) {
         const cx = s.r[0] + s.r[2] / 2, cy = s.r[1] + s.r[3] / 2, gm = GAMES[s.n];
-        if (gm) m += `<div class="bm c-${gm === 'kiosk' ? 'kiosk' : 'spill'}" style="${pos(cx, cy)}"><b>${gm === 'kiosk' ? '🏪' : ICON[gm] || '🎮'}</b>${G.medal[gm] ? `<span class="stj">${MEDAL[G.medal[gm]]}</span>` : ''}</div>`;
+        if (gm) m += `<div class="bm c-spill" style="${pos(cx, cy)}"><b>${ICON[gm] || '🎮'}</b>${G.medal[gm] ? `<span class="stj">${MEDAL[G.medal[gm]]}</span>` : ''}</div>`;
 
       }
       for (const b of BY.mapBlocks(k)) m += `<i class="c-bygget" style="position:absolute;left:${b.x / W * 100}%;top:${b.y / H * 100}%;width:${b.w / W * 100}%;height:${b.h / H * 100}%;background:${b.t === 'vei' ? '#d9b77a' : b.t === 'blomst' ? '#e0457b' : b.t === 'tre' ? '#3f8a3a' : '#8b4a32'};border-radius:2px"></i>`;

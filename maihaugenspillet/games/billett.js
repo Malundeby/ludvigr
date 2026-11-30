@@ -162,7 +162,7 @@
       }
       // hud
       D.rr(20, 20, 420, 56, 28, 'rgba(18,23,54,.85)');
-      D.text(`🎟️ ${this.served}   🏛️ +${this.earned} KR`, 230, 49, 26, '#fff');
+      D.text(`🎟️ ${this.served}   🪙 +${this.earned} KR`, 230, 49, 26, '#fff');
       D.rr(460, 20, 300, 56, 28, 'rgba(18,23,54,.6)'); D.text(`KØ: ${this.total - this.spawned + this.queue.length} IGJEN`, 610, 49, 24, '#fff');
       if (this.flash) D.label(this.flash.txt, 640, 450, 44, '#e0457b');
       D.vignette(.2);

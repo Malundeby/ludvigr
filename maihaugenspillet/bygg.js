@@ -18,13 +18,11 @@
     fontene: { name: 'FONTENE', em: '⛲', w: 2, h: 2, cost: 60, block: true }
   };
   const HOUSES = ['stabbur', 'kiosk', 'tommer', 'byhus', 'laave', 'karusell', 'huske', 'fontene'];
-  const GOALS = [500, 1000, 2000, 4000, 8000, 16000];
-  const goalLevel = e => { let n = 0; while (n < GOALS.length && e >= GOALS[n]) n++; return n; };
   const BUILD_MAPS = ['kart5'];
   const FOREST = { kart5: [[0, 0, 1600, 150], [0, 0, 140, 1100]], kart6: [[0, 0, 1600, 150], [1460, 0, 140, 1100]] };
   const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 
-  window.Bygg = { CAT, BUILD_MAPS, FOREST, GOALS, goalLevel, init };
+  window.Bygg = { CAT, BUILD_MAPS, FOREST, init };
 
   function init(h) {
     const { $, D, W, H } = h;
@@ -39,9 +37,7 @@
       const l = store.get('mh-bygg2', null); if (l) { items = l.items || {}; cash = l.cash; if (l.earned != null) setEarned(l.earned); } setEarned(earned); afterChange();
     }
     function saveLocal() { if (!h.online()) store.set('mh-bygg2', { items, cash, earned }); }
-    let goalShown = false;
-    function setEarned(e) { if (e === earned && goalShown) return; earned = e; goalShown = true; if (h.goal) h.goal(earned); if (active) hud(); }
-    const unlocked = t => !CAT[t].goal || goalLevel(earned) >= CAT[t].goal;
+    function setEarned(e) { earned = e; }
     function dims(it) { const c = CAT[it.t]; return it.r % 2 ? [c.h, c.w] : [c.w, c.h]; }
     function rectPx(it) { const [w, hh] = dims(it); return [it.x * CELL, it.y * CELL, w * CELL, hh * CELL]; }
     function onMap(m) { return Object.entries(items).filter(([, it]) => it.m === m); }
@@ -291,16 +287,7 @@
       }
       n.path = route(n.m, m).concat([{ m, x: tx, y: ty }]); n.stuck = 0;
     }
-    let trickT = 0, saveT = 0;
-    function coinPop() {
-      h.sfx('coin');
-      const vis = npcs.filter(n => n.el);
-      if (vis.length) {
-        const n = vis[Math.floor(Math.random() * vis.length)], e = document.createElement('div');
-        e.className = 'npcCoin'; e.textContent = `🪙 +${TRICKLE_KR}`; e.style.left = n.x + 'px'; e.style.top = (n.y - 30) + 'px';
-        $('npcs').appendChild(e); setTimeout(() => e.remove(), 1800);
-      }
-    }
+    let saveT = 0;
     function updateNpcs(dt) {
       const box = $('npcs'), cur = h.map(), now = Date.now();
       for (let i = npcs.length - 1; i >= 0; i--) {
