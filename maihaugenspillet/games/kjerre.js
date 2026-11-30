@@ -6,7 +6,7 @@
   const HAIR = ['#7a4a1e', '#f2d16b', '#2b1a10', '#b5523b', '#9a9a9a'];
 
   MG.games.kjerre = {
-    title: 'Hest og kjerre',
+    snow: true, title: 'Hest og kjerre',
     pauseOnDialog: true,
     init(api) {
       this.t = 0; this.state = 'intro'; this.s = 0; this.x = 600; this.vx = 0; this.speed = 0; this.gas = false; this.steerX = null; this.keys = {};

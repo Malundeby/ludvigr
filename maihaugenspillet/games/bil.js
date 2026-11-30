@@ -27,7 +27,7 @@
   }
 
   MG.games.bil = {
-    title: 'Bilrace med Lynraketten',
+    snow: true, title: 'Bilrace med Lynraketten',
     init(api) {
       this.t = 0; this.duel = api.opts.duel || null; this.sel = new Set(); this.btns = []; this.flash = null; this.smoke = []; this.joy = null; this.keys = {};
       this.remote = {}; this.sentT = 0; this.helpsUsed = 0; this.myHelp = {};

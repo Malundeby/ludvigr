@@ -6,7 +6,7 @@
   const LIVES = 5, GROUND = 712, CATCH_Y = 600, HALF = 78, MINX = 110, MAXX = 1090, CAP = 5, BUCKET_X = 58, BUCKET_CAP = 15, PIE_X = 1115, BOOST = 10;
 
   MG.games.pinnsvin = {
-    title: 'Pinnsvinet og eplene',
+    snow: true, title: 'Pinnsvinet og eplene',
     init(api) {
       this.t = 0; this.state = 'intro'; this.x = 600; this.tx = 600; this.lives = LIVES; this.caught = 0; this.gold = 0; this.load = 0; this.banked = 0; this.flying = []; this.fullT = 0; this.bucket = 0; this.baker = null; this.pie = null; this.boost = 0; this.pies = 0;
       this.apples = []; this.splats = []; this.pops = []; this.nextIn = 1; this.drag = null; this.keys = {}; this.walk = 0; this.face = 1;

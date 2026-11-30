@@ -11,7 +11,7 @@
   const DIRS = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }, OPP = { u: 'd', d: 'u', l: 'r', r: 'l' };
 
   MG.games.labyrint = {
-    title: 'Labyrint',
+    snow: true, title: 'Labyrint',
     init(api) {
       this.t = 0; this.lives = 3; this.level = 0; this.apples = 0; this.cleared = 0; this.state = 'intro'; this.flash = null; this.time = 0;
       this.loadLevel(Math.floor(Math.random() * MAZES.length));

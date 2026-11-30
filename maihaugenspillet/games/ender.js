@@ -4,7 +4,7 @@
   const COLS = ['#f2d16b', '#ffffff', '#c9a36b', '#9fd17a'];
 
   MG.games.ender = {
-    title: 'Mat endene',
+    snow: true, title: 'Mat endene',
     init(api) {
       this.t = 0; this.state = 'intro'; this.round = 0; this.misses = 0; this.correct = 0; this.fed = 0;
       this.ducks = []; this.breads = []; this.bag = 0; this.flash = null; this.ripples = []; this.gold = 0; this.fish = null;

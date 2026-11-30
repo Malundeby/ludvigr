@@ -141,7 +141,15 @@
       FX.step(dt);
       g.save(); game.draw(g); g.restore();
       g.save(); FX.draw(); g.restore();
+      if (game.snow && !LETTM()) snowFx(dt);
     } catch (e) { g.restore(); console.error(e); }
+  }
+  // snø som faller i spillene som foregår ute (game.snow = true)
+  const flakes = []; for (let i = 0; i < 60; i++) flakes.push({ x: Math.random() * LW, y: Math.random() * LH, r: 1.5 + Math.random() * 3, v: 25 + Math.random() * 40, p: Math.random() * 6 });
+  function snowFx(dt) {
+    g.fillStyle = 'rgba(255,255,255,.8)'; g.beginPath();
+    for (const f of flakes) { f.y += f.v * dt; f.x += Math.sin(MG.t + f.p) * 12 * dt; if (f.y > LH + 6) { f.y = -6; f.x = Math.random() * LW; } g.moveTo(f.x + f.r, f.y); g.arc(f.x, f.y, f.r, 0, 7); }
+    g.fill();
   }
   function close(res) {
     if (game) game.dead = true; if (pendingAsk) { const p = pendingAsk; pendingAsk = null; p(null); }
@@ -340,6 +348,16 @@
   D.shadeCol = shadeCol;
   // gress med strå, små blomster og steiner
   D.grass = (x, y, w, h, base, opt = {}) => {
+    // vinter: i spillene som foregår ute, ligger det snø der det før var gress
+    if (game && game.snow) {
+      D.img(D.tex('sno' + w + 'x' + h, w, h, (c, W, H, R) => {
+        const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#f6f9ff'); gr.addColorStop(1, '#dfe8f6'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
+        for (let i = 0; i < W * H / 1400; i++) { c.fillStyle = `rgba(${R() < .6 ? '150,175,215' : '255,255,255'},${.08 + R() * .12})`; c.beginPath(); c.ellipse(R() * W, R() * H, 14 + R() * 50, 5 + R() * 14, 0, 0, 7); c.fill(); }
+        for (let i = 0; i < W * H / 500; i++) { c.fillStyle = `rgba(255,255,255,${.5 + R() * .5})`; c.fillRect(R() * W, R() * H, 1.5, 1.5); }
+        for (let i = 0; i < W * H / 50000; i++) { const px = R() * W, py = R() * H, rr = 4 + R() * 7; c.fillStyle = '#9aa1a8'; c.beginPath(); c.ellipse(px, py, rr, rr * .7, 0, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(px - rr * .1, py - rr * .35, rr * .9, rr * .4, 0, 0, 7); c.fill(); }
+      }), x, y, w, h);
+      return;
+    }
     base = base || '#86c45e';
     D.img(D.tex('gr' + base + w + 'x' + h + (opt.flowers === false ? 'n' : ''), w, h, (c, W, H, R) => {
       const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, shadeCol(base, 0.08)); gr.addColorStop(1, shadeCol(base, -0.12)); c.fillStyle = gr; c.fillRect(0, 0, W, H);

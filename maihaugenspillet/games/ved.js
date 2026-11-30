@@ -5,7 +5,7 @@
   const PRICE = [5, 5, 6, 8, 10, 12];
 
   MG.games.ved = {
-    title: 'Hogg ved',
+    snow: true, title: 'Hogg ved',
     init(api) {
       this.t = 0; this.left = TIME; this.state = 'intro'; this.pieces = 0; this.logs = 0;
       this.data = api.opts.data || {}; this.data.biter = this.data.biter || 0;

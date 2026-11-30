@@ -9,7 +9,7 @@
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   MG.games.fiske = {
-    title: 'Fiske',
+    snow: true, title: 'Fiske',
     init(api) {
       this.t = 0; this.aimX = 600; this.state = 'intro'; this.caught = []; this.cast = 0; this.power = 0; this.pdir = 1;
       this.fish = []; for (let i = 0; i < 7; i++) this.fish.push(this.newFish());

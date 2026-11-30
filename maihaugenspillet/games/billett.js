@@ -12,7 +12,7 @@
   const HAIR = ['#7a4a1e', '#f2d16b', '#2b1a10', '#b5523b'];
 
   MG.games.billett = {
-    title: 'Billettluka',
+    snow: true, title: 'Billettluka',
     pauseOnDialog: false,
     init(api) {
       this.t = 0; this.queue = []; this.gone = []; this.served = 0; this.misses = 0; this.people = 0; this.earned = 0; this.flash = null;

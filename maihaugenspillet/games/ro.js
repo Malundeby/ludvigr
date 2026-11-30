@@ -26,7 +26,7 @@
   const PADS = []; for (let i = 0; i < 40; i++) { const th = Math.random() * Math.PI * 2, e = edge(th) * rnd(0.82, 0.95), x = CX + Math.cos(th) * RX * e, y = CY + Math.sin(th) * RY * e; if (inLake(x, y, 20)) PADS.push([x, y, rnd(16, 28), Math.random() < .3]); }
 
   MG.games.ro = {
-    title: 'Ro på vannet',
+    snow: true, title: 'Ro på vannet',
     pauseOnDialog: true,
     init(api) {
       this.t = 0; this.state = 'intro'; this.x = DOCK.x; this.y = DOCK.y - 90; this.a = 0; this.v = 0; this.w = 0;

@@ -3,7 +3,7 @@
   const BASE = 700, LH = 42, LW = 380, OK = 95;
 
   MG.games.hytte = {
-    title: 'Bygg en hytte',
+    snow: true, title: 'Bygg en hytte',
     init(api) {
       this.t = 0; this.state = 'intro'; this.stack = []; this.rolled = 0; this.qmiss = 0; this.correct = 0;
       this.sx = 600; this.dir = 1; this.speed = 260; this.drop = null; this.rolls = []; this.flash = null; this.cam = 0; this.roof = 0; this.asked = false; this.perfect = 0; this.shakeT = 0; this.spark = []; this.smoke = [];

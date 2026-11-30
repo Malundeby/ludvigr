@@ -3,7 +3,7 @@
   const HOUSE = { x: 1040, y: 330 };
 
   MG.games.honer = {
-    title: 'Fang hønene',
+    snow: true, title: 'Fang hønene',
     init(api) {
       this.t = 0; this.state = 'intro'; this.misses = 0; this.correct = 0; this.caught = 0; this.flash = null; this.feathers = [];
       const lvl = api.math(); this.n = lvl <= 1 ? 5 : lvl <= 3 ? 6 : 8;
