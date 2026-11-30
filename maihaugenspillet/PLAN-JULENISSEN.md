@@ -116,7 +116,8 @@ Lyd: rolig musikk og bjeller i starten, en dramatisk tone når sleden slingrer, 
 
 ## Medaljer og rekorder
 
-- **Stjernene erstattes av medaljer.** Telleren «BESØKT 0/21 ⭐» blir «DELER 4/24».
+- **Stjernene erstattes av medaljer.**
+- **Telleren oppe til høyre** viser bare delene: «🛷 DELER 3/24». «BESØKT 19/21» og stjernene fjernes. Målbaren for parkkassa (for eksempel 0/500) under telleren fjernes også, siden parkkassa er borte. Når man får en ny del, spretter telleren og blinker litt. Har julenissen en del som venter til neste rute, vises det som en liten pakke ved siden av telleren.
 - Hvert spill har en **topp 5** for hver spiller. Fra start er den fylt med rekorder satt av datamaskinen, med morsomme navn, for eksempel Rudolf Rødnese, Pepperkake-Per, Trollet Tobias, Snømannen Sven og Bestemor Rakett.
 - Plass 1 gir **gull**, plass 2 **sølv** og plass 3 **bronse**.
 - Første gang i hvert spill: bronse gir 10 kroner, sølv 20 og gull 30. Gull i et av de 10 delespillene gir i tillegg slededelen.
