@@ -1,16 +1,17 @@
 // Øygardssetra: pinnsvinet med trillebåra fanger epler som faller fra treet.
 // Først ett og ett eple, så to og tre samtidig, og fortere og fortere. Man kan miste fem epler.
+// Trillebåra rommer fem epler. Da må pinnsvinet kjøre til bøtta til venstre og tømme den.
 // Gulleple gir 5 kr. Råttent eple skal man ikke ta (det koster et liv), men det gjør ikke noe om det faller i bakken.
 (() => {
-  const LIVES = 5, GROUND = 712, CATCH_Y = 600, HALF = 78, MINX = 110, MAXX = 1090;
+  const LIVES = 5, GROUND = 712, CATCH_Y = 600, HALF = 78, MINX = 110, MAXX = 1090, CAP = 5, BUCKET_X = 58;
 
   MG.games.pinnsvin = {
     title: 'Pinnsvinet og eplene',
     init(api) {
-      this.t = 0; this.state = 'intro'; this.x = 600; this.tx = 600; this.lives = LIVES; this.caught = 0; this.gold = 0;
+      this.t = 0; this.state = 'intro'; this.x = 600; this.tx = 600; this.lives = LIVES; this.caught = 0; this.gold = 0; this.load = 0; this.banked = 0; this.flying = []; this.fullT = 0;
       this.apples = []; this.splats = []; this.pops = []; this.nextIn = 1; this.drag = null; this.keys = {}; this.walk = 0; this.face = 1;
-      api.dialog('<div class="row2 sayrow"><h3>PINNSVINET OG EPLENE 🦔</h3></div><p>DRA MED FINGEREN FOR Å STYRE PINNSVINET.<br>FANG EPLENE I TRILLEBÅRA!<br>⭐ GULLEPLE GIR 5 KR. IKKE TA DE RÅTNE! 🤢<br>DU KAN MISTE FEM EPLER.</p>',
-        [['START', 1]], { sayText: 'Pinnsvinet og eplene. Dra med fingeren for å styre pinnsvinet, og fang eplene i trillebåra. Gulleple gir fem kroner. Ikke ta de råtne eplene! Du kan miste fem epler.' })
+      api.dialog('<div class="row2 sayrow"><h3>PINNSVINET OG EPLENE 🦔</h3></div><p>DRA MED FINGEREN FOR Å STYRE PINNSVINET.<br>FANG EPLENE I TRILLEBÅRA!<br>🪣 TRILLEBÅRA ROMMER 5 EPLER. KJØR HELT TIL VENSTRE OG TØM DEN I BØTTA.<br>⭐ GULLEPLE GIR 5 KR. IKKE TA DE RÅTNE! 🤢<br>DU KAN MISTE FEM EPLER.</p>',
+        [['START', 1]], { sayText: 'Pinnsvinet og eplene. Dra med fingeren for å styre pinnsvinet, og fang eplene i trillebåra. Trillebåra rommer fem epler. Da må du kjøre helt til venstre og tømme den i bøtta. Gulleple gir fem kroner. Ikke ta de råtne eplene! Du kan miste fem epler.' })
         .then(() => { this.state = 'play'; });
     },
     // hvor mange epler kan være i lufta samtidig, og hvor fort faller de
@@ -41,10 +42,25 @@
       if (falling < L.max && this.nextIn <= 0) { this.spawn(); this.nextIn = falling ? MG.rnd(0.5, 1.1) : MG.rnd(0.2, 0.6); }
       for (const a of this.apples) {
         if (a.hang > 0) { a.hang -= dt; a.wob += dt * 25; continue; }   // eplet rister litt før det slipper
-        a.v = Math.min(L.v, a.v + 900 * dt); a.y += a.v * dt;
-        if (!a.done && a.y >= CATCH_Y - 20 && a.y <= CATCH_Y + 25 && Math.abs(a.x - this.x) < HALF) this.catchIt(a);
+        if (a.bounce) { a.v += 1400 * dt; a.y += a.v * dt; a.x += a.vx * dt; a.wob += dt * 10; }
+        else { a.v = Math.min(L.v, a.v + 900 * dt); a.y += a.v * dt; }
+        const over = !a.done && !a.bounce && a.y >= CATCH_Y - 20 && a.y <= CATCH_Y + 25 && Math.abs(a.x - this.x) < HALF;
+        if (over && a.kind !== 'rot' && this.load >= CAP) {
+          // full trillebår: eplet spretter av og havner i bakken
+          a.bounce = true; a.v = -380; a.vx = (a.x < this.x ? -1 : 1) * 220; this.api.sfx('tick');
+          this.pops.push({ x: a.x, y: CATCH_Y - 40, txt: 'FULL!', c: '#e0457b', t: 0 }); this.fullT = 2.5;
+        } else if (over) this.catchIt(a);
         else if (!a.done && a.y >= GROUND - 10) this.missIt(a);
       }
+      // tøm trillebåra i bøtta når pinnsvinet er helt til venstre
+      if (this.load > 0 && this.x <= MINX + 30) {
+        for (let i = 0; i < this.load; i++) this.flying.push({ t: -i * 0.08, x0: this.x - 60, y0: CATCH_Y - 30 - (i % 2) * 14 });
+        this.banked += this.load; this.load = 0; this.fullT = 0; this.api.sfx('good');
+        this.pops.push({ x: BUCKET_X + 40, y: GROUND - 140, txt: '🪣 TØMT!', c: '#3e9a41', t: 0 });
+        if (this.banked % 10 < 5) this.api.say('Tømt!');
+      }
+      this.flying = this.flying.filter(f => { f.t += dt / 0.45; if (f.t >= 1 && !f.fx) { f.fx = 1; this.api.fx.burst(BUCKET_X, GROUND - 80, { kind: 'spark', n: 3, speed: 90 }); } return f.t < 1; });
+      if (this.fullT > 0) this.fullT -= dt;
       this.apples = this.apples.filter(a => !a.done);
     },
     catchIt(a) {
@@ -53,7 +69,8 @@
         this.lives--; api.sfx('bad'); this.pops.push({ x: a.x, y: CATCH_Y - 40, txt: '🤢 RÅTTENT!', c: '#8a6a2a', t: 0 });
         api.say(this.lives > 0 ? 'Æsj, et råttent eple!' : 'Æsj!');
       } else {
-        this.caught++; api.sfx(a.kind === 'gold' ? 'win' : 'coin'); api.fx.burst(a.x, CATCH_Y, { kind: a.kind === 'gold' ? 'star' : 'spark', n: a.kind === 'gold' ? 14 : 5, speed: 160 });
+        this.caught++; this.load++; api.sfx(a.kind === 'gold' ? 'win' : 'coin');
+        if (this.load >= CAP) { this.fullT = 3; api.say('Trillebåra er full! Kjør til bøtta.'); } api.fx.burst(a.x, CATCH_Y, { kind: a.kind === 'gold' ? 'star' : 'spark', n: a.kind === 'gold' ? 14 : 5, speed: 160 });
         if (a.kind === 'gold') { this.gold++; this.pops.push({ x: a.x, y: CATCH_Y - 40, txt: '⭐ +5 KR', c: '#d29b00', t: 0 }); api.say('Gulleple!'); }
         else this.pops.push({ x: a.x, y: CATCH_Y - 40, txt: '+1', c: '#3e9a41', t: 0 });
         if (this.caught % 10 === 0) api.say(`${this.caught} epler!`);
@@ -101,8 +118,8 @@
       g.fillStyle = '#e0453a'; g.strokeStyle = '#121736'; g.lineWidth = 4;
       g.beginPath(); g.moveTo(-70, -40); g.lineTo(80, -40); g.lineTo(62, 22); g.lineTo(-52, 22); g.closePath(); g.fill(); g.stroke();
       // eplene i båra
-      const n = Math.min(14, this.caught);
-      for (let i = 0; i < n; i++) { const row = Math.floor(i / 5), col = i % 5; this.apple(g, -48 + col * 24 + row * 12, -44 - row * 14, 'red', 0.5); }
+      const n = Math.min(CAP, this.load);
+      for (let i = 0; i < n; i++) { const col = [1, 3, 0, 2, 4][i]; this.apple(g, -48 + col * 24, -44 - (i % 2) * 12, 'red', 0.55); }
       // pinnsvinet bak båra
       const hx = -120;
       for (let layer = 0; layer < 2; layer++) {
@@ -152,6 +169,24 @@
       }
       for (const a of this.apples) this.apple(g, a.x + (a.hang > 0 ? Math.sin(a.wob) * 3 : 0), a.y, a.kind, 1, a.hang > 0 ? 0 : a.wob + this.t * 4);
       this.hedgehog(g);
+      // bøtta til venstre
+      const bx = BUCKET_X, by = GROUND;
+      D.shadow(bx + 6, by + 4, 54, 10, .3);
+      const bg = g.createLinearGradient(bx - 46, 0, bx + 46, 0); bg.addColorStop(0, '#6b4422'); bg.addColorStop(.4, '#b07a45'); bg.addColorStop(1, '#5a3418');
+      g.fillStyle = bg; g.strokeStyle = '#3e2c1c'; g.lineWidth = 4; g.beginPath(); g.moveTo(bx - 50, by - 110); g.lineTo(bx + 50, by - 110); g.lineTo(bx + 40, by); g.lineTo(bx - 40, by); g.closePath(); g.fill(); g.stroke();
+      g.strokeStyle = 'rgba(40,25,10,.45)'; g.lineWidth = 2; for (let k = -2; k <= 2; k++) { g.beginPath(); g.moveTo(bx + k * 20, by - 108); g.lineTo(bx + k * 16, by - 2); g.stroke(); }
+      for (const yy of [by - 92, by - 26]) { const w = 80 + 20 * (by - yy) / 110; g.fillStyle = '#8a929c'; g.fillRect(bx - w / 2, yy, w, 8); g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(bx - w / 2, yy, w, 2); }
+      const heap = Math.min(9, Math.ceil(this.banked / 3));
+      for (let i = 0; i < heap; i++) this.apple(g, bx - 30 + (i % 4) * 20 + (Math.floor(i / 4) % 2) * 10, by - 116 - Math.floor(i / 4) * 12, 'red', 0.5);
+      D.rr(bx - 34, by - 66, 68, 32, 16, '#fff', '#121736', 3); D.text(String(this.banked), bx, by - 49, 22, '#121736');
+      for (const f of this.flying) { if (f.t < 0) continue; const k = f.t, x = f.x0 + (bx - f.x0) * k, y = f.y0 + (by - 120 - f.y0) * k - Math.sin(k * Math.PI) * 90; this.apple(g, x, y, 'red', 0.55, k * 8); }
+      // full trillebår: pil til bøtta
+      if (this.state === 'play' && this.load >= CAP) {
+        const pulse = 1 + Math.sin(this.t * 8) * 0.08, ax = bx + 30 + Math.sin(this.t * 6) * 10;
+        g.save(); g.translate(ax + 70, by - 190); g.scale(pulse, pulse); g.fillStyle = '#e0457b'; g.strokeStyle = '#fff'; g.lineWidth = 4;
+        g.beginPath(); g.moveTo(-60, 0); g.lineTo(-20, -34); g.lineTo(-20, -14); g.lineTo(50, -14); g.lineTo(50, 14); g.lineTo(-20, 14); g.lineTo(-20, 34); g.closePath(); g.fill(); g.stroke(); g.restore();
+        D.label('TRILLEBÅRA ER FULL! TØM DEN I BØTTA ⬅', 600, 150, 30, '#e0457b');
+      }
       for (const p of this.pops) { g.globalAlpha = 1 - p.t / 0.9; D.text(p.txt, p.x, p.y - p.t * 70, 34, p.c); g.globalAlpha = 1; }
       // liv og telling
       D.rr(20, 20, 330, 60, 30, 'rgba(18,23,54,.85)');
