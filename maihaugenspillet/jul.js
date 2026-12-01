@@ -77,7 +77,7 @@
     for (let i = 0; i < Math.max(hidden.length, gold.length); i++) { if (hidden[i]) list.push(hidden[i]); if (gold[i]) list.push(gold[i]); }
     if (!list.length) { const b = BUY_ORDER.find(p => !has(G, p.id)); return b ? { part: b, text: `I sledeverkstedet kan du kjøpe ${b.name} for ${b.price} kroner.` } : { part: null, text: 'Du har funnet alle delene. Så flink du er!' }; }
     const p = list[((d || 1) - 1 + (k || 0)) % list.length];
-    if (p.kind === 'hidden') return { part: p, text: `Noe glitrer ${p.where} i kveld …` };
+    if (p.kind === 'hidden') return { part: p, text: `Noe er gjemt ${p.where}. Følg termometeret: jo varmere, jo nærmere!` };
     return { part: p, text: `Vinner du gull i ${GAME_NAME[p.game]}, får du ${p.name}!` };
   }
 
