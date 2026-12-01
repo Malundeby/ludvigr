@@ -240,10 +240,6 @@
   #stat .sm i { font-style: normal; font-size: 13px; }
   #stat .sm div { width: 32px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.2); overflow: hidden; }
   #stat .sm div span { display: block; height: 100%; border-radius: 4px; background: #7ee081; }
-  #stat .sm.en div { width: 70px; height: 10px; } #stat .sm.en b { font-size: 14px; color: #ffcf2e; min-width: 28px; }
-  #enBtn { left: max(14px, env(safe-area-inset-left)); top: 116px; display: none; border: none; border-radius: 999px; background: #ffcf2e; color: #121736; font-family: inherit; font-weight: 900; font-size: 18px; padding: 8px 16px; box-shadow: 0 4px 0 #a07c1c; cursor: pointer; animation: pulse 1.2s infinite; }
-  body.small #enBtn { top: 84px; font-size: 14px; padding: 5px 12px; }
-  body.building #enBtn { display: none !important; }
   #me { display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 6px; font-size: 20px; border: none; cursor: pointer; font-family: inherit; }
   #me b { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; color: #fff; border: 3px solid #fff; }
   #wallet { background: #ffcf2e; color: #121736; border-radius: 999px; font-weight: 900; font-size: 24px; padding: 6px 16px 6px 8px; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 0 #a07c1c; }
@@ -355,14 +351,15 @@
 </div>
 
 <a id="home" class="hud pill" href="/">← Hjem</a>
-<button id="stat" class="hud" type="button" aria-label="Vis status"><span class="sc"><span class="mkr">M</span><span id="sCoins">0</span></span><span class="sm en"><i>⚡</i><div><span id="sEn"></span></div><b id="sEnN">100</b></span></button>
-<button id="enBtn" class="hud" type="button" aria-label="Regn for mer energi">⚡ REGN FOR ENERGI</button>
+<button id="stat" class="hud" type="button" aria-label="Vis status"><span class="sc"><span class="mkr">M</span><span id="sCoins">0</span></span><span class="sm"><i>🍞</i><div><span id="sMat"></span></div></span><span class="sm"><i>💧</i><div><span id="sDrikke"></span></div></span><span class="sm"><i>🚽</i><div><span id="sBlaere"></span></div></span></button>
 <div id="who" class="hud">
   <button id="me" class="pill" type="button" aria-label="Bytt spiller"><b id="meL">L</b>BYTT</button>
   <div id="wallet"><span class="mkr">M</span><span id="coins">0</span> KR</div>
   <div id="park">🏛️ PARKKASSE <span id="parkSum">100</span> KR</div>
   <div id="meters">
-    <div class="meter"><i>⚡</i><div><span id="mEn"></span></div></div>
+    <div class="meter"><i>🍞</i><div><span id="mMat"></span></div></div>
+    <div class="meter"><i>💧</i><div><span id="mDrikke"></span></div></div>
+    <div class="meter"><i>🚽</i><div><span id="mBlaere"></span></div></div>
   </div>
 </div>
 <div id="urgent" class="hud"></div>
@@ -420,7 +417,6 @@
 
 <script src="data.js"></script>
 <script src="games/common.js"></script>
-<script src="games/energi.js"></script>
 <script src="games/fiske.js"></script>
 <script src="games/ved.js"></script>
 <script src="games/labyrint.js"></script>
@@ -482,14 +478,13 @@
     LETT = true; store.set('mh-lett', 1); document.body.classList.add('lett'); preload(); mapImg.src = pre[S.map].src;
   }
   const PLAYERS = ['L', 'K', 'Ø', 'M', 'V'];
-  const COST = 20, FREE_GAMES = { kiosk: 1, regn: 1 };
   const SHIRT = { L: '#2f6fd6', K: '#e0453a', 'Ø': '#3e9a41', M: '#8e4fd6', V: '#ff8a1e' };
   const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 2: 'kiosk', 15: 'kiosk', 7: 'kiosk', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 13: 'regn', 9: 'pinnsvin', 5: 'bil' };
   const RENAME = { 2: 'Kiosk', 15: 'Kiosk', 7: 'Kiosk', 14: 'Eplejakten', 19: 'Hest og kjerre', 17: 'Ro og fisk' };
   const SAYNAME = { 2: 'handle i kiosken', 15: 'handle i kiosken', 7: 'handle i kiosken', 14: 'plukke epler og passe deg for biene', 19: 'kjøre hest og kjerre', 17: 'ro rundt og fiske' };
   for (const k in D) for (const st of D[k].stations) if (RENAME[st.n]) { st.game = RENAME[st.n]; st.say = SAYNAME[st.n]; }
   // utedo på hvert kart (egen kollisjon og eget "sted")
-  const UTEDO = {};
+  const UTEDO = { kart1: [1140, 730], kart2: [206, 686], kart3: [960, 272], kart4: [229, 386] };
   for (const k in UTEDO) { const [x, y] = UTEDO[k]; D[k].col.rects.push([x, y, 50, 60]); }
   const DO_ST = { n: 'do', place: 'Utedo', game: 'Gå på do', say: 'gå på do' };
 
@@ -498,7 +493,7 @@
   const S = { map: 'kart1', x: 1335, y: 990, ang: 0, phase: 0 };
   // tilstand som lagres for hver spiller
   let G = null;
-  function fresh() { return { v: 1, map: 'kart1', x: 1335, y: 990, coins: 20, stars: {}, visited: [], energi: 100, math: 1, mathRun: 0, data: {}, ts: 0 }; }
+  function fresh() { return { v: 1, map: 'kart1', x: 1335, y: 990, coins: 20, stars: {}, visited: [], mat: 80, drikke: 80, blaere: 10, math: 1, mathRun: 0, data: {}, ts: 0 }; }
   let dirty = false, online = null, others = {};
   function markDirty() { dirty = true; if (G) { G.ts = Date.now(); store.set('mh-p-' + P, snapshot()); } }
   function snapshot() { const sp = spectating(); G.map = sp ? sp.map : S.map; G.x = Math.round(sp ? sp.x : S.x); G.y = Math.round(sp ? sp.y : S.y); G.visited = [...visited]; return G; }
@@ -707,26 +702,31 @@
     $('coins').textContent = G.coins; $('sCoins').textContent = G.coins;
     const set = (ids, w, c) => { for (const id of ids) { const e = $(id); e.style.width = w; e.style.background = c; } };
     const bar = (ids, v, bad) => set(ids, Math.max(3, v) + '%', bad ? '#ff5a5a' : v < 25 ? '#ffb03d' : '#7ee081');
-    const en = Math.round(G.energi == null ? 100 : G.energi);
-    set(['mEn', 'sEn'], Math.max(3, en) + '%', en < COST ? '#ff5a5a' : en < 40 ? '#ffb03d' : '#ffcf2e'); $('sEnN').textContent = en;
-    $('enBtn').style.display = en < COST && $('start').style.display === 'none' ? 'block' : 'none';
+    bar(['mMat', 'sMat'], G.mat, G.mat <= 0); bar(['mDrikke', 'sDrikke'], G.drikke, G.drikke <= 0);
+    set(['mBlaere', 'sBlaere'], Math.max(3, G.blaere) + '%', G.blaere >= 100 ? '#ff5a5a' : G.blaere > 70 ? '#ffb03d' : '#8fd3ff');
   }
   let toastT = null;
   function toast(t, ms) { const e = $('toast'); e.innerHTML = t; e.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => e.style.display = 'none', ms || 2200); }
   let urgentT = 0;
-  // energi: hvert minispill koster energi. Tom bar? Regn noen stykker for å få mer.
-  function needs(dt) { hudT += dt; if (hudT > 1) { hudT = 0; hud(); } }
-  function addEnergy(n) { G.energi = Math.max(0, Math.min(100, (G.energi == null ? 100 : G.energi) + n)); markDirty(); hud(); }
-  async function energyGame() {
-    closeCard(); setSong('park');
-    const res = await MG.open('energi', { title: 'Regn for energi', shirt: SHIRT[P], say, sfx, opts: { energy: () => G.energi, addEnergy },
-      getCoins: () => G.coins, addCoins: n => { G.coins = Math.max(0, G.coins + n); markDirty(); hud(); }, getMath: () => G.math, mathResult, apply: () => {} });
-    if (res && res.again) setTimeout(energyGame, 60);
-    markDirty(); hud(); netTick(true);
+  function needs(dt, moving) {
+    if (!G) return;
+    G.mat = Math.max(0, G.mat - dt * 100 / 900 * (moving ? 1 : 0.4));
+    G.drikke = Math.max(0, G.drikke - dt * 100 / 720 * (moving ? 1 : 0.4));
+    if (G.blaere >= 100) {
+      if (urgentT <= 0) { urgentT = 60; say('Jeg må tisse! Finn utedoet!'); }
+      urgentT -= dt;
+      $('urgent').style.display = 'block'; $('urgent').textContent = `MÅ TISSE! FINN UTEDOET 🚽 ${Math.ceil(urgentT)}`;
+      if (urgentT <= 0) { G.blaere = 0; urgentT = 0; $('urgent').style.display = 'none'; toast('OI! FOR SEINT...<br>GUTTEN TISSET I BUSKENE 🌳', 3000); say('Oi, for seint! Gutten måtte tisse i buskene.'); markDirty(); }
+    } else { $('urgent').style.display = 'none'; urgentT = 0; }
+    hudT += dt; if (hudT > 1) { hudT = 0; hud(); }
   }
-  $('enBtn').addEventListener('click', energyGame);
   let hudT = 0;
-  function applyEffect() {}
+  function applyEffect(eff) {
+    if (eff.mat) G.mat = Math.min(100, G.mat + eff.mat);
+    if (eff.drikke) G.drikke = Math.min(100, G.drikke + eff.drikke);
+    if (eff.blaere) G.blaere = Math.min(100, G.blaere + eff.blaere);
+    markDirty(); hud();
+  }
   function mathResult(ok) {
     G.mathRun = ok ? Math.max(0, G.mathRun) + 1 : Math.min(0, G.mathRun) - 1;
     if (G.mathRun >= 3) { G.math = Math.min(5, G.math + 1); G.mathRun = 0; }
@@ -908,7 +908,7 @@
     let best = null, bd = 60;
     for (const s of D[S.map].stations) { const d = distRect(s.r, S.x, S.y); if (d < bd) { bd = d; best = s; } }
     if (UTEDO[S.map]) { const [ux, uy] = UTEDO[S.map], d = distRect([ux, uy, 50, 60], S.x, S.y); if (d < 50 && d < bd) { bd = d; best = DO_ST; } }
-    if (window.BY) for (const sp of BY.specials(S.map)) { const d = distRect(sp.r, S.x, S.y); if (d < 45 && d < bd && sp.kind !== 'utedo') { bd = d; best = sp.kind === 'utedo' ? DO_ST : { n: 2, place: 'Kiosk i ' + D[S.map].title, game: 'Kiosk', say: 'handle i kiosken', built: true }; } }
+    if (window.BY) for (const sp of BY.specials(S.map)) { const d = distRect(sp.r, S.x, S.y); if (d < 45 && d < bd) { bd = d; best = sp.kind === 'utedo' ? DO_ST : { n: 2, place: 'Kiosk i ' + D[S.map].title, game: 'Kiosk', say: 'handle i kiosken', built: true }; } }
     if (best === nearSt && !force) return;
     nearSt = best;
     $('near').style.display = best ? 'flex' : 'none';
@@ -953,7 +953,7 @@
     gjTick();
     const mag = Math.hypot(ix, iy);
     if (mag > 0 && !switching) {
-      const step = SPEED * dt * (auto ? 2 : 1);
+      const step = SPEED * dt * (G && (G.mat <= 0 || G.drikke <= 0) ? 0.65 : 1) * (auto ? 2 : 1);
       let nx = S.x + ix * step, ny = S.y + iy * step;
       const ox = S.x, oy = S.y;
       // kanten: bytt kart eller stopp
@@ -1312,9 +1312,6 @@
     $('cStars').innerHTML = has && GAMES[s.n] !== 'kiosk' ? '★'.repeat(G.stars[s.n] || 0) + '<span style="color:#d7d9e2;text-shadow:none">' + '★'.repeat(3 - (G.stars[s.n] || 0)) + '</span>' : '';
     const tg = GAMES[s.n]; $('cTop').innerHTML = TOP_NAMES[tg] ? '<h4>🏆 TOPP 10</h4>' + topTable(tg) : '';
     if (TOP_NAMES[tg]) loadTop(() => { if (cardSt === s && $('card').style.display === 'flex') $('cTop').innerHTML = '<h4>🏆 TOPP 10</h4>' + topTable(tg); });
-    const gname = GAMES[s.n], cost = gname && !FREE_GAMES[gname] ? COST : 0, low = cost && (G.energi == null ? 100 : G.energi) < cost;
-    $('cGo').textContent = low ? '⚡ REGN FOR ENERGI' : cost ? `SPILL! ⚡${cost}` : 'SPILL!';
-    $('cGo').style.background = low ? '#ffcf2e' : ''; $('cGo').style.boxShadow = low ? '0 6px 0 #a07c1c' : '';
     $('card').style.display = 'flex';
     if (!s.built && !visited.has(s.n)) { visited.add(s.n); markDirty(); buildLabels(); place(); }
   }
@@ -1326,10 +1323,6 @@
   }
   async function startGame(st, joinId) {
     const s = st && st.n ? st : cardSt, name = GAMES[s.n]; if (!name) return;
-    if (!FREE_GAMES[name] && typeof joinId !== 'string') {
-      if ((G.energi == null ? 100 : G.energi) < COST) { toast('⚡ FOR LITE ENERGI<br>REGN FOR Å FÅ MER', 2200); say('Du har for lite energi. Regn noen stykker for å få mer.'); energyGame(); return; }
-      addEnergy(-COST);
-    }
     closeCard(); keys.length = 0; for (const k in keys) keys[k] = false;
     setSong(name);
     const res = await MG.open(name, {
@@ -1341,7 +1334,7 @@
           invite: to => mpSend('invite', { to, kind: 'regn' }), set: (id, v, stt) => mpSend('set', { id, v, st: stt }), leave: id => mpSend('leave', { id }) } : null },
       addPark: n => BY.addPark(n),
       getCoins: () => G.coins, addCoins: n => { G.coins = Math.max(0, G.coins + n); markDirty(); hud(); },
-      getMath: () => G.math, mathResult, apply: applyEffect, noMath: name !== 'regn',
+      getMath: () => G.math, mathResult, apply: applyEffect,
       top: async r => {
         if (name === 'kiosk' || !TOP_NAMES[name]) return null;
         const sc = Math.round((r.score != null ? r.score : name === 'billett' ? r.park : r.coins) || 0);
@@ -1361,7 +1354,7 @@
   $('cBack').addEventListener('click', closeCard);
   $('cGo').addEventListener('click', () => startGame());
   $('cSay').addEventListener('click', () => { if (cardSt) say(`${cardSt.place}. Her skal du ${cardSt.say}.` + (GAMES[cardSt.n] ? ' Trykk spill for å starte.' : ' Dette spillet kommer snart. Se etter steder med gul skilt og spillkontroll, der er spillene klare.')); });
-  ['play', 'music', 'home', 'nearSay', 'me', 'enBtn'].forEach(id => $(id) && $(id).addEventListener('pointerdown', e => e.stopPropagation()));
+  ['play', 'music', 'home', 'nearSay', 'me'].forEach(id => $(id) && $(id).addEventListener('pointerdown', e => e.stopPropagation()));
 
   // --- rolig bakgrunnsmusikk laget i nettleseren ---
   let ac = null, master = null, out = null, nextBar = 0, bar = 0, timer = null, duck = null, gbus = null, song = 'park', sg = null, noiseBuf = null;

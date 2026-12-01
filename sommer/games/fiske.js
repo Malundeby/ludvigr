@@ -134,7 +134,7 @@
       const a = this.api, vals = this.caught.map(k => KINDS[k].value), sum = vals.reduce((s, v) => s + v, 0);
       if (!vals.length) return a.finish({ stars: 0, coins: 0, text: 'INGEN FISK I DAG. PRØV IGJEN!' });
       let bonus = 0;
-      if (false) {
+      if (vals.length > 1) {
         const ok = await a.ask(`FISKEBUA KJØPER FISKEN:<br>${vals.join(' + ')} = ?`, sum, `Fiskebua kjøper fisken. ${vals.join(' pluss ')}. Hvor mye blir det til sammen?`);
         a.mathResult(ok); if (ok) bonus = 2;
       }
