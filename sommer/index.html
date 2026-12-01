@@ -120,6 +120,8 @@
   #bmLegend { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   #bmLegend button { border: 3px solid transparent; background: rgba(255,255,255,.15); color: #fff; font-family: inherit; font-weight: 900; font-size: 17px; padding: 6px 14px; border-radius: 999px; cursor: pointer; }
   #bmLegend button.on { background: #ffcf2e; color: #121736; border-color: #fff; }
+  #bmLegend button.act { box-shadow: 0 3px 0 rgba(0,0,0,.3); }
+  #bmClose { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 52px; height: 52px; border-radius: 50%; border: none; background: #fff; color: #121736; font-size: 26px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
   .top { width: 100%; border-collapse: collapse; font-weight: 900; font-size: 16px; color: #121736; }
   .top td { padding: 2px 6px; text-align: left; }
   .top td.n { width: 26px; color: #8a8fa3; text-align: right; }
@@ -236,6 +238,8 @@
   body.statOpen #stat { box-shadow: 0 0 0 3px #ffcf2e; }
   #stat .sc { background: #ffcf2e; color: #121736; border-radius: 999px; font-weight: 900; font-size: 17px; padding: 2px 10px 2px 3px; display: flex; align-items: center; gap: 5px; }
   #stat .sc .mkr { width: 20px; height: 20px; font-size: 11px; border-width: 1.5px; }
+  #stat .sp { background: #8fd3ff; color: #08324d; border-radius: 999px; font-weight: 900; font-size: 17px; padding: 2px 10px 2px 6px; display: flex; align-items: center; gap: 4px; }
+  #stat .sp.bump { animation: parkBump .6s ease-out; }
   #stat .sm { display: flex; align-items: center; gap: 3px; }
   #stat .sm i { font-style: normal; font-size: 13px; }
   #stat .sm div { width: 32px; height: 8px; border-radius: 4px; background: rgba(255,255,255,.2); overflow: hidden; }
@@ -351,7 +355,7 @@
 </div>
 
 <a id="home" class="hud pill" href="/">← Hjem</a>
-<button id="stat" class="hud" type="button" aria-label="Vis status"><span class="sc"><span class="mkr">M</span><span id="sCoins">0</span></span><span class="sm"><i>🍞</i><div><span id="sMat"></span></div></span><span class="sm"><i>💧</i><div><span id="sDrikke"></span></div></span><span class="sm"><i>🚽</i><div><span id="sBlaere"></span></div></span></button>
+<button id="stat" class="hud" type="button" aria-label="Vis status"><span class="sc"><span class="mkr">M</span><span id="sCoins">0</span></span><span class="sp" id="sParkBox">🏛️<span id="sPark">0</span></span><span class="sm"><i>🍞</i><div><span id="sMat"></span></div></span><span class="sm"><i>💧</i><div><span id="sDrikke"></span></div></span><span class="sm"><i>🚽</i><div><span id="sBlaere"></span></div></span></button>
 <div id="who" class="hud">
   <button id="me" class="pill" type="button" aria-label="Bytt spiller"><b id="meL">L</b>BYTT</button>
   <div id="wallet"><span class="mkr">M</span><span id="coins">0</span> KR</div>
@@ -380,14 +384,13 @@
   <div><div class="t1" id="nearPlace"></div><div class="t2" id="nearGame"></div></div>
   <button class="say" id="nearSay" type="button" aria-label="Les opp"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#08324d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#08324d"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
 </div>
-<div id="stick" class="hud"><div id="knob"></div></div>
 <button id="play" class="hud" type="button">SPILL!</button>
 <div id="fade"></div>
 <button id="hammer" class="hud" type="button"><b>🔨</b>BYGG</button>
 <div id="palette" class="hud"></div>
 <div id="bigmap"><h2>KART OVER MAIHAUGEN</h2><div id="bmGrid"></div>
-  <div id="bmLegend"><button type="button" data-c="spill">🎮 SPILL</button><button type="button" data-c="kiosk">🏪 KIOSK</button><button type="button" data-c="utedo">🚽 UTEDO</button><button type="button" data-c="spillere">👥 SPILLERE</button><button type="button" data-c="bygget">🔨 BYGGET</button></div>
-  <div id="bmBtns"><button class="big" id="bmGjem" type="button" style="background:#8fd3ff;color:#08324d;box-shadow:0 6px 0 #3b8ec2">🙈 GJEMSEL</button><button class="big" id="bmTop" type="button" style="background:#ffcf2e;color:#121736;box-shadow:0 6px 0 #a07c1c">🏆 TOPPLISTE</button><button class="big" id="bmClose" type="button">LUKK</button></div></div>
+  <div id="bmLegend"><button type="button" data-c="spill">🎮 SPILL</button><button type="button" data-c="kiosk">🏪 KIOSK</button><button type="button" data-c="utedo">🚽 UTEDO</button><button type="button" data-c="spillere">👥 SPILLERE</button><button type="button" data-c="bygget">🔨 BYGGET</button><button type="button" id="bmGjem" class="act" style="background:#8fd3ff;color:#08324d">🙈 GJEMSEL</button><button type="button" id="bmTop" class="act" style="background:#ffcf2e;color:#121736">🏆 TOPPLISTE</button></div>
+  <button id="bmClose" type="button" aria-label="Lukk kartet">✕</button></div>
 <div id="topModal" class="modal"><div class="box" id="topBox"><h2>🏆 TOPPLISTE</h2><div id="topGrid"></div><div class="row"><button class="big" id="topClose" type="button">LUKK</button></div></div></div>
 
 <div id="card" class="modal">
@@ -803,57 +806,34 @@
     startAudioOnce();
   });
   addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-  const stick = $('stick'), knob = $('knob');
-  let stickId = null, sx = 0, sy = 0, jx = 0, jy = 0;
-  const MAXR = 62;
-  function stickHome() {
-    stick.style.left = ''; stick.style.top = ''; stick.style.bottom = '';
-    knob.style.transform = ''; jx = jy = 0;
-  }
-  // små skjermer: ingen synlig styringsring. Trykk for å gå dit, eller hold og dra for å styre.
+  // --- styring med fingeren (ingen styrespak) ---
+  // Trykk: gutten går dit selv og finner veien. Hold fingeren nede: gutten går mot fingeren og følger den.
   const isSmall = () => Math.min(innerWidth, innerHeight) < 600;
   function sizeClass() { document.body.classList.toggle('small', isSmall()); }
   sizeClass(); addEventListener('resize', sizeClass);
-  let walkT = null, walkStuck = 0, downT = 0;
+  const HOLD_MS = 260, TAP_MOVE = 16;
+  let finger = null, walkT = null, walkStuck = 0;
   function setWalk(t) { if (t) stopAuto(); walkT = t; walkStuck = 0; const m = $('walkMark'); if (t) { m.style.display = 'block'; m.style.transform = `translate(${t.x}px,${t.y}px)`; } else m.style.display = 'none'; }
   view.addEventListener('pointerdown', e => {
     startAudioOnce();
-    if (stickId !== null || (e.clientX > innerWidth * 0.6 && !isSmall())) return;
-    stickId = e.pointerId; sx = e.clientX; sy = e.clientY; downT = performance.now();
-    stick.style.left = (sx - 85) + 'px'; stick.style.top = (sy - 85) + 'px'; stick.style.bottom = 'auto';
-    view.setPointerCapture(e.pointerId);
+    if (finger) return;
+    finger = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), hold: false };
+    try { view.setPointerCapture(e.pointerId); } catch (er) {}
   });
   view.addEventListener('pointermove', e => {
-    if (e.pointerId !== stickId) return;
-    let dx = e.clientX - sx, dy = e.clientY - sy; const d = Math.hypot(dx, dy);
-    if (d > MAXR) { dx *= MAXR / d; dy *= MAXR / d; }
-    knob.style.transform = `translate(${dx}px,${dy}px)`;
-    jx = dx / MAXR; jy = dy / MAXR;
-    if (d > 12) setWalk(null);
+    if (!finger || e.pointerId !== finger.id) return;
+    finger.x = e.clientX; finger.y = e.clientY;
+    if (!finger.hold && Math.hypot(finger.x - finger.sx, finger.y - finger.sy) > TAP_MOVE) finger.hold = true;
   });
-  const endStick = e => {
-    if (e.pointerId !== stickId) return;
-    if (e.type === 'pointerup' && isSmall() && performance.now() - downT < 400 && Math.hypot(e.clientX - sx, e.clientY - sy) < 12) {
-      const x = e.clientX / scale + camX, y = e.clientY / scale + camY;
-      setWalk({ map: S.map, x: Math.max(R, Math.min(W - R, x)), y: Math.max(R, Math.min(H - R, y)) });
-    }
-    stickId = null; stickHome();
+  const endFinger = e => {
+    if (!finger || e.pointerId !== finger.id) return;
+    const f = finger; finger = null;
+    if (e.type !== 'pointerup' || f.hold || performance.now() - f.t >= HOLD_MS) return;
+    if (paused() || gjLocked() || spectating()) return;
+    startRoute(S.map, e.clientX / scale + camX, e.clientY / scale + camY);
   };
-  view.addEventListener('pointerup', endStick);
-  // dobbelttrykk eller dobbeltklikk på kartet: gutten løper dit av seg selv
-  let tap1 = null;
-  view.addEventListener('pointerup', e => {
-    const now = performance.now();
-    if (tap1 && now - tap1.t < 400 && Math.hypot(e.clientX - tap1.x, e.clientY - tap1.y) < 40) {
-      tap1 = null;
-      if (paused() || gjLocked() || spectating()) return;
-      startRoute(S.map, e.clientX / scale + camX, e.clientY / scale + camY);
-      if (auto) { const m = $('walkMark'); m.style.display = 'block'; m.style.transform = `translate(${auto.x}px,${auto.y}px)`; }
-      return;
-    }
-    tap1 = { t: now, x: e.clientX, y: e.clientY };
-  });
-  view.addEventListener('pointercancel', endStick);
+  view.addEventListener('pointerup', endFinger);
+  view.addEventListener('pointercancel', endFinger);
 
   function input() {
     let x = 0, y = 0;
@@ -862,19 +842,22 @@
     if (keys['arrowup'] || keys['w']) y -= 1;
     if (keys['arrowdown'] || keys['s']) y += 1;
     if (x || y) { setWalk(null); stopAuto(); const d = Math.hypot(x, y); return [x / d, y / d]; }
-    const m = Math.hypot(jx, jy);
-    if (m >= 0.15) stopAuto();
-    if (m < 0.15 && auto) return autoDir();
-    if (m < 0.15) {
-      if (walkT && walkT.map === S.map) {
-        const dx = walkT.x - S.x, dy = walkT.y - S.y, d = Math.hypot(dx, dy);
-        if (d > 8) return [dx / d, dy / d];
-      }
-      if (walkT) setWalk(null);
-      return [0, 0];
+    if (finger && !finger.hold && performance.now() - finger.t >= HOLD_MS) finger.hold = true;
+    if (finger && finger.hold) {
+      // gutten går mot fingeren så lenge den holdes nede
+      stopAuto(); if (walkT) setWalk(null);
+      const tx = finger.x / scale + camX, ty = finger.y / scale + camY, dx = tx - S.x, dy = ty - S.y, d = Math.hypot(dx, dy);
+      if (d < 12) return [0, 0];
+      const k = Math.min(1, d / 60);
+      return [dx / d * k, dy / d * k];
     }
-    const k = Math.min(1, (m - 0.15) / 0.75) / m;
-    return [jx * k, jy * k];
+    if (auto) return autoDir();
+    if (walkT && walkT.map === S.map) {
+      const dx = walkT.x - S.x, dy = walkT.y - S.y, d = Math.hypot(dx, dy);
+      if (d > 8) return [dx / d, dy / d];
+    }
+    if (walkT) setWalk(null);
+    return [0, 0];
   }
 
   // --- bytte kart ved kanten ---
@@ -1522,9 +1505,9 @@
     g.classList.toggle('hl', !!c);
     g.querySelectorAll('.lit').forEach(e => e.classList.remove('lit'));
     if (c) g.querySelectorAll('.c-' + c).forEach(e => e.classList.add('lit'));
-    document.querySelectorAll('#bmLegend button').forEach(b => b.classList.toggle('on', b.dataset.c === c));
+    document.querySelectorAll('#bmLegend button[data-c]').forEach(b => b.classList.toggle('on', b.dataset.c === c));
   }
-  document.querySelectorAll('#bmLegend button').forEach(b => b.addEventListener('click', () => light(lit === b.dataset.c ? null : b.dataset.c)));
+  document.querySelectorAll('#bmLegend button[data-c]').forEach(b => b.addEventListener('click', () => light(lit === b.dataset.c ? null : b.dataset.c)));
   // enkelttrykk lukker kartet, dobbelttrykk sender gutten dit
   let bmTap = null, bmTimer = null;
   $('bmGrid').addEventListener('pointerup', e => {
@@ -1540,7 +1523,19 @@
     bmTap = { t: now, cx: e.clientX, cy: e.clientY, k, x, y };
     bmTimer = setTimeout(closeBigMap, 450);
   });
-  $('mini').addEventListener('click', () => { document.body.classList.remove('miniOpen'); openBigMap(); });
+  // minikartet: ett trykk åpner det store kartet, dobbelttrykk sender gutten dit
+  let miniTap = null, miniTimer = null;
+  $('mini').addEventListener('click', e => {
+    const cell = e.target.closest && e.target.closest('#mini > div'), now = performance.now();
+    if (miniTap && cell && now - miniTap.t < 400 && Math.hypot(e.clientX - miniTap.cx, e.clientY - miniTap.cy) < 30) {
+      clearTimeout(miniTimer); miniTap = null; document.body.classList.remove('miniOpen');
+      const r = cell.getBoundingClientRect(), k = cell.id.slice(5);
+      if (!paused() && !gjLocked() && !spectating()) startRoute(k, (e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H);
+      return;
+    }
+    clearTimeout(miniTimer); miniTap = { t: now, cx: e.clientX, cy: e.clientY };
+    miniTimer = setTimeout(() => { miniTap = null; document.body.classList.remove('miniOpen'); openBigMap(); }, 400);
+  });
   $('miniBtn').addEventListener('click', () => { document.body.classList.toggle('miniOpen'); sfx('tick'); });
   $('miniBtn').addEventListener('pointerdown', e => e.stopPropagation());
   $('mini').addEventListener('pointerdown', e => e.stopPropagation());

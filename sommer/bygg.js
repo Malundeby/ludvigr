@@ -216,7 +216,7 @@
 
     // --- meny ---
     function hud() {
-      $('parkSum').textContent = cash;
+      $('parkSum').textContent = cash; if ($('sPark')) $('sPark').textContent = cash;
       const can = BUILD_MAPS.includes(h.map());
       $('hammer').style.display = can && !active ? 'flex' : 'none';
       $('palette').style.display = active ? 'flex' : 'none';
@@ -298,7 +298,7 @@
         e.className = 'npcCoin'; e.textContent = `🪙 +${TRICKLE_KR}`; e.style.left = n.x + 'px'; e.style.top = (n.y - 30) + 'px';
         $('npcs').appendChild(e); setTimeout(() => e.remove(), 1800);
       }
-      const ps = $('park'); ps.classList.remove('bump'); void ps.offsetWidth; ps.classList.add('bump');
+      for (const id of ['park', 'sParkBox']) { const ps = $(id); if (ps) { ps.classList.remove('bump'); void ps.offsetWidth; ps.classList.add('bump'); } }
     }
     function updateNpcs(dt) {
       const box = $('npcs'), cur = h.map(), now = Date.now();
