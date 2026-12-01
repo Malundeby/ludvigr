@@ -1,0 +1,195 @@
+// Labyrint i eplehagen på Prestegarden: plukk alle eplene, pass deg for biene. Tre liv, tre baner.
+(() => {
+  const MAZES = [["#####################", "#H.......#.........H#", "#.##.###.#.###.###..#", "#.##.###.#.###.###.##", "#...................#", "#.##.#.#######.#.##.#", "#....#....B....#....#", "####.###.###.###.####", "#...................#", "#.##.###.#.#.###.##.#", "#H.#.....#P#.....#.H#", "##.................##", "#####################"], ["#####################", "#H....#.......#....H#", "#.###.#.#####.#.###.#", "#...#.....#.....#...#", "###.#.###.#.###.#.###", "#.....#...B...#.....#", "#.###.#.#####.#.###.#", "#...#.....P.....#...#", "#.#.###.#####.###.#.#", "#.#.....#...#.....#.#", "#.#####.#.#.#.#####.#", "#H........#........H#", "#####################"], ["#####################", "#H..#.....#.....#..H#", "#.#.#.###.#.###.#.#.#", "#.#...#.......#...#.#", "#.###.#.##.##.#.###.#", "#.....#...B...#.....#", "###.#.###.#.###.#.###", "#...#.....P.....#...#", "#.#.#.###.#.###.#.#.#", "#.#...#...#...#...#.#", "#.###.#.#.#.#.#.###.#", "#H......#...#......H#", "#####################"]];
+  const THEMES = [
+    { name: 'FRUKTHAGEN', ground: '#cfe6a8', wall: '#4f9a45', wall2: '#3f7f37', kind: 'hekk', bees: 2, bs: 3.0, chase: 0.55 },
+    { name: 'GÅRDEN', ground: '#e8d6a0', wall: '#a77a4a', wall2: '#6b4a2a', kind: 'gjerde', bees: 3, bs: 3.3, chase: 0.65 },
+    { name: 'SKOGEN', ground: '#b9d9a0', wall: '#2f6f3a', wall2: '#1f4f28', kind: 'skog', bees: 4, bs: 3.75, chase: 0.75 }
+  ];
+  const C = 50, OX = 20, OY = 110, SPEED = 5.0, SLEEP = 6;
+  const DIRS = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }, OPP = { u: 'd', d: 'u', l: 'r', r: 'l' };
+
+  MG.games.labyrint = {
+    title: 'Labyrint',
+    init(api) {
+      this.t = 0; this.lives = 3; this.level = 0; this.apples = 0; this.cleared = 0; this.state = 'intro'; this.flash = null;
+      this.loadLevel(0);
+      api.dialog('<div class="row2 sayrow"><h3>EPLEJAKTEN</h3></div><p>PLUKK ALLE EPLENE 🍎<br>PASS DEG FOR BIENE 🐝<br>HONNING 🍯 FÅR BIENE TIL Å SOVNE.<br>DU HAR 3 LIV.</p>',
+        [['START', 1]], { sayText: 'Eplejakten. Plukk alle eplene og pass deg for biene. Honning får biene til å sovne. Du har tre liv. Sveip eller bruk pilene for å gå.' })
+        .then(() => this.ready());
+    },
+    loadLevel(n) {
+      this.level = n; this.th = THEMES[n]; const rows = MAZES[n];
+      this.wall = rows.map(r => [...r].map(c => c === '#'));
+      this.apple = new Set(); this.honey = new Set();
+      rows.forEach((r, y) => [...r].forEach((c, x) => {
+        if (c === 'P') this.start = [x, y];
+        if (c === 'B') this.home = [x, y];
+        if (c === 'H') this.honey.add(x + ',' + y);
+        if (c === '.' && (x * 7 + y * 3) % 4 === 0) this.apple.add(x + ',' + y);
+      }));
+      this.total = this.apple.size; this.resetActors();
+    },
+    resetActors() {
+      this.p = { x: this.start[0], y: this.start[1], dir: null, want: null, phase: 0, ang: 0 };
+      this.bees = []; for (let i = 0; i < this.th.bees; i++) this.bees.push({ x: this.home[0], y: this.home[1], dir: null, wait: 1.5 + i * 2.2, sleep: 0 });
+      this.inv = 0;
+    },
+    ready() { this.state = 'count'; this.count = 2.2; this.api.say(this.th.name); },
+    open(x, y) { return y >= 0 && y < 13 && x >= 0 && x < 21 && !this.wall[y][x]; },
+    setDir(d) { if (this.state === 'play' || this.state === 'count') this.p.want = d; },
+    key(k, down) {
+      if (!down) return;
+      const m = { arrowup: 'u', w: 'u', arrowdown: 'd', s: 'd', arrowleft: 'l', a: 'l', arrowright: 'r', d: 'r' }[k.toLowerCase()];
+      if (m) this.setDir(m);
+    },
+    down(x, y) {
+      this.sw = [x, y];
+      // knappene nede til høyre
+      for (const b of this.pad()) if (Math.hypot(x - b.x, y - b.y) < 34) { this.setDir(b.d); this.sw = null; return; }
+    },
+    move(x, y) {
+      if (!this.sw) return; const dx = x - this.sw[0], dy = y - this.sw[1];
+      if (Math.hypot(dx, dy) > 28) { this.setDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'd' : 'u')); this.sw = [x, y]; }
+    },
+    up() { this.sw = null; },
+    pad() { return [{ d: 'u', x: 1132, y: 560 }, { d: 'd', x: 1132, y: 680 }, { d: 'l', x: 1098, y: 620 }, { d: 'r', x: 1166, y: 620 }]; },
+    // flytter en figur langs rutenettet; velger ny retning når den står midt i en rute
+    step(o, sp, dt, choose) {
+      let left = sp * dt;
+      while (left > 0) {
+        const cx = Math.round(o.x), cy = Math.round(o.y), at = Math.abs(o.x - cx) < 1e-6 && Math.abs(o.y - cy) < 1e-6;
+        if (at) {
+          o.x = cx; o.y = cy; const nd = choose(cx, cy);
+          if (!nd) { o.dir = null; return; }
+          o.dir = nd;
+        }
+        if (!o.dir) return;
+        const [dx, dy] = DIRS[o.dir];
+        // avstand til neste rutemidte i fartsretningen
+        const frac = dx ? (dx > 0 ? Math.ceil(o.x + 1e-9) - o.x : o.x - Math.floor(o.x - 1e-9)) : (dy > 0 ? Math.ceil(o.y + 1e-9) - o.y : o.y - Math.floor(o.y - 1e-9));
+        const d = Math.min(left, frac || 1);
+        o.x += dx * d; o.y += dy * d; left -= d;
+        if (Math.abs(o.x - Math.round(o.x)) < 1e-6) o.x = Math.round(o.x);
+        if (Math.abs(o.y - Math.round(o.y)) < 1e-6) o.y = Math.round(o.y);
+      }
+    },
+    update(dt) {
+      const a = this.api; this.t += dt;
+      if (this.flash) { this.flash.t -= dt; if (this.flash.t <= 0) this.flash = null; }
+      if (this.state === 'count') { this.count -= dt; if (this.count <= 0) this.state = 'play'; return; }
+      if (this.state !== 'play') return;
+      const p = this.p;
+      // gutten: snu med en gang hvis man vil tilbake
+      if (p.want && p.dir && p.want === OPP[p.dir]) p.dir = p.want;
+      const moved0 = [p.x, p.y];
+      this.step(p, SPEED, dt, (x, y) => {
+        if (p.want && this.open(x + DIRS[p.want][0], y + DIRS[p.want][1])) return p.want;
+        if (p.dir && this.open(x + DIRS[p.dir][0], y + DIRS[p.dir][1])) return p.dir;
+        return null;
+      });
+      if (p.x !== moved0[0] || p.y !== moved0[1]) { p.phase += dt * 12; const dd = DIRS[p.dir] || [p.x - moved0[0], p.y - moved0[1]]; p.ang = Math.atan2(dd[0], -dd[1]); }
+      const key = Math.round(p.x) + ',' + Math.round(p.y);
+      if (this.apple.has(key)) { this.apple.delete(key); this.apples++; a.sfx('pop'); a.fx.burst(OX + p.x * C + C / 2, OY + p.y * C + C / 2, { kind: 'spark', n: 5, speed: 90, colors: ['#ff8a70', '#fff'] }); }
+      if (this.honey.has(key)) { this.honey.delete(key); a.fx.burst(OX + p.x * C + C / 2, OY + p.y * C + C / 2, { kind: 'star', n: 10, speed: 200 }); for (const b of this.bees) b.sleep = SLEEP; a.sfx('good'); this.flash = { txt: 'BIENE SOVER! 💤', t: 1.5 }; a.say('Biene sover!'); }
+      if (this.inv > 0) this.inv -= dt;
+      // biene
+      for (const b of this.bees) {
+        if (b.wait > 0) { b.wait -= dt; continue; }
+        if (b.sleep > 0) { b.sleep -= dt; continue; }
+        this.step(b, this.th.bs, dt, (x, y) => {
+          const opts = Object.keys(DIRS).filter(d => this.open(x + DIRS[d][0], y + DIRS[d][1]) && d !== OPP[b.dir]);
+          const all = opts.length ? opts : Object.keys(DIRS).filter(d => this.open(x + DIRS[d][0], y + DIRS[d][1]));
+          if (Math.random() < this.th.chase) {
+            let best = all[0], bd = 1e9;
+            for (const d of all) { const dd = Math.hypot(x + DIRS[d][0] - p.x, y + DIRS[d][1] - p.y); if (dd < bd) { bd = dd; best = d; } }
+            return best;
+          }
+          return all[Math.floor(Math.random() * all.length)];
+        });
+        if (this.inv <= 0 && Math.hypot(b.x - p.x, b.y - p.y) < 0.65) return this.stung();
+      }
+      if (this.apple.size === 0) this.clear();
+    },
+    stung() {
+      const a = this.api; this.lives--; a.sfx('bad');
+      if (this.lives <= 0) { this.state = 'over'; a.say('Au! Du ble stukket.'); setTimeout(() => this.end(false), 1200); return; }
+      this.flash = { txt: 'AU! DU BLE STUKKET!', t: 1.6 }; a.say(`Au! Du har ${this.lives} ${this.lives === 1 ? 'liv' : 'liv'} igjen.`);
+      this.resetActors(); this.state = 'count'; this.count = 1.8;
+    },
+    async clear() {
+      const a = this.api; this.state = 'between'; this.cleared++; a.sfx('win');
+      if (this.level === 2) return this.end(true);
+      await a.dialog(`<div class="row2 sayrow"><h3>BANE ${this.level + 1} FERDIG!</h3></div><p>NESTE BANE: ${THEMES[this.level + 1].name}</p>`, [['VIDERE', 1]],
+        { sayText: `Bane ${this.level + 1} ferdig! Neste bane er ${THEMES[this.level + 1].name.toLowerCase()}.` });
+      this.loadLevel(this.level + 1); this.ready();
+    },
+    end(all) {
+      const n = this.apples, stars = this.cleared;
+      this.api.finish({ stars, coins: n, text: (all ? 'DU KLARTE ALLE TRE BANENE!<br>' : `DU KLARTE ${this.cleared} AV 3 BANER.<br>`) + `DU PLUKKET ${n} EPLER OG SOLGTE DEM FOR ${n} KR.` });
+    },
+    draw(g) {
+      const D = this.api.D, th = this.th;
+      g.fillStyle = '#121736'; g.fillRect(0, 0, 1200, 800);
+      // banen tegnes én gang til et bilde: bakke med sti og vegger med dybde
+      const wall = this.wall, W = 21 * C, H = 13 * C, isW = (x, y) => y >= 0 && y < 13 && x >= 0 && x < 21 && wall[y][x];
+      D.img(D.tex('lab' + this.level + th.name, W, H, (c, _w, _h, R) => {
+        c.fillStyle = th.ground; c.fillRect(0, 0, W, H);
+        for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(${R() < .5 ? '255,255,230' : '60,50,20'},${.05 + R() * .08})`; c.beginPath(); c.arc(R() * W, R() * H, 1 + R() * 3, 0, 7); c.fill(); }
+        // skygger fra veggene
+        c.fillStyle = 'rgba(30,40,10,.25)';
+        for (let y = 0; y < 13; y++) for (let x = 0; x < 21; x++) if (wall[y][x]) c.fillRect(x * C + 8, y * C + 10, C, C);
+        for (let y = 0; y < 13; y++) for (let x = 0; x < 21; x++) {
+          if (!wall[y][x]) continue;
+          const px = x * C, py = y * C;
+          if (th.kind === 'hekk') {
+            c.fillStyle = th.wall2; c.beginPath(); c.roundRect(px + (isW(x - 1, y) ? 0 : 3), py + (isW(x, y - 1) ? 0 : 3), C - (isW(x - 1, y) ? 0 : 3) - (isW(x + 1, y) ? 0 : 3), C - (isW(x, y - 1) ? 0 : 3) - (isW(x, y + 1) ? 0 : 3), 12); c.fill();
+            for (let k = 0; k < 7; k++) { c.fillStyle = k % 2 ? th.wall : '#5fae52'; c.beginPath(); c.arc(px + 10 + R() * 30, py + 8 + R() * 30, 8 + R() * 6, 0, 7); c.fill(); }
+            for (let k = 0; k < 6; k++) { c.fillStyle = 'rgba(230,255,190,.3)'; c.beginPath(); c.arc(px + 8 + R() * 34, py + 6 + R() * 30, 2 + R() * 3, 0, 7); c.fill(); }
+            if (R() < .15) { c.fillStyle = '#fff'; c.beginPath(); c.arc(px + 12 + R() * 26, py + 12 + R() * 26, 3, 0, 7); c.fill(); }
+          } else if (th.kind === 'gjerde') {
+            // stolpe med planker mot naboene
+            c.fillStyle = '#c9b27a'; c.fillRect(px, py, C, C);
+            c.strokeStyle = '#6b4a2a'; c.lineWidth = 7; c.lineCap = 'round';
+            const cx = px + C / 2, cy = py + C / 2;
+            for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) if (isW(x + dx, y + dy)) { c.strokeStyle = '#6b4a2a'; c.lineWidth = 9; c.beginPath(); c.moveTo(cx, cy - 6); c.lineTo(cx + dx * C / 2, cy + dy * C / 2 - 6); c.stroke(); c.strokeStyle = th.wall; c.lineWidth = 5; c.beginPath(); c.moveTo(cx, cy - 7); c.lineTo(cx + dx * C / 2, cy + dy * C / 2 - 7); c.stroke(); c.strokeStyle = '#6b4a2a'; c.lineWidth = 9; c.beginPath(); c.moveTo(cx, cy + 8); c.lineTo(cx + dx * C / 2, cy + dy * C / 2 + 8); c.stroke(); c.strokeStyle = th.wall; c.lineWidth = 5; c.beginPath(); c.moveTo(cx, cy + 7); c.lineTo(cx + dx * C / 2, cy + dy * C / 2 + 7); c.stroke(); }
+            c.fillStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.arc(cx + 3, cy + 4, 11, 0, 7); c.fill();
+            const pg = c.createRadialGradient(cx - 3, cy - 3, 2, cx, cy, 11); pg.addColorStop(0, '#e8c890'); pg.addColorStop(1, '#8a5a30'); c.fillStyle = pg; c.beginPath(); c.arc(cx, cy, 10, 0, 7); c.fill(); c.strokeStyle = '#4d2d18'; c.lineWidth = 2; c.stroke();
+            c.strokeStyle = 'rgba(77,45,24,.5)'; c.lineWidth = 1; c.beginPath(); c.arc(cx, cy, 5, 0, 7); c.stroke();
+            if (R() < .25) { c.fillStyle = '#6aa548'; for (let k = 0; k < 4; k++) { c.beginPath(); c.ellipse(px + 6 + k * 4, py + C - 4, 2, 7, (k - 1.5) * .3, 0, 7); c.fill(); } }
+          } else {
+            c.fillStyle = '#4f8a35'; c.fillRect(px, py, C, C);
+            for (let k = 0; k < 4; k++) { c.fillStyle = 'rgba(30,60,20,.3)'; c.beginPath(); c.arc(px + R() * C, py + R() * C, 3 + R() * 4, 0, 7); c.fill(); }
+            const cx = px + C / 2, cy = py + C / 2;
+            c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.arc(cx + 5, cy + 6, 21, 0, 7); c.fill();
+            for (let k = 0; k < 8; k++) { const an = k * .785; c.fillStyle = th.wall2; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(an - .3) * 23, cy + Math.sin(an - .3) * 23); c.lineTo(cx + Math.cos(an + .3) * 23, cy + Math.sin(an + .3) * 23); c.fill(); }
+            for (let k = 0; k < 8; k++) { const an = k * .785 + .39; c.fillStyle = th.wall; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(an - .3) * 17, cy + Math.sin(an - .3) * 17); c.lineTo(cx + Math.cos(an + .3) * 17, cy + Math.sin(an + .3) * 17); c.fill(); }
+            c.fillStyle = '#3f8a4a'; c.beginPath(); c.arc(cx, cy, 8, 0, 7); c.fill(); c.fillStyle = 'rgba(200,255,200,.3)'; c.beginPath(); c.arc(cx - 3, cy - 3, 4, 0, 7); c.fill();
+          }
+        }
+      }), OX, OY, W, H);
+      g.strokeStyle = 'rgba(255,255,255,.15)'; g.lineWidth = 4; g.strokeRect(OX - 2, OY - 2, W + 4, H + 4);
+      D.vignette(.15);
+      for (const k of this.apple) { const [x, y] = k.split(',').map(Number); const px = OX + x * C + C / 2, py = OY + y * C + C / 2; D.shadow(px + 2, py + 12, 9, 3, .25); const ag = g.createRadialGradient(px - 4, py - 2, 1, px, py + 2, 12); ag.addColorStop(0, '#ff8a70'); ag.addColorStop(1, '#c0281e'); D.circ(px, py + 2, 10, ag, '#8a1a14', 2); g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(px - 4, py - 2, 3, 2, -0.6, 0, 7); g.fill(); g.strokeStyle = '#5a3414'; g.lineWidth = 2; g.beginPath(); g.moveTo(px, py - 7); g.lineTo(px + 1, py - 12); g.stroke(); g.fillStyle = '#3e9a41'; g.beginPath(); g.ellipse(px + 6, py - 11, 6, 3, -0.5, 0, 7); g.fill(); }
+      for (const k of this.honey) { const [x, y] = k.split(',').map(Number); const px = OX + x * C + C / 2, py = OY + y * C + C / 2 + Math.sin(this.t * 4) * 3; const glow = g.createRadialGradient(px, py, 2, px, py, 30); glow.addColorStop(0, 'rgba(255,210,80,.6)'); glow.addColorStop(1, 'rgba(255,210,80,0)'); g.fillStyle = glow; g.beginPath(); g.arc(px, py, 30, 0, 7); g.fill(); D.rr(px - 13, py - 12, 26, 26, 6, '#f0a81c', '#a07c1c', 3); D.gloss(px - 12, py - 11, 24, 24, 5, .6); D.rr(px - 15, py - 17, 30, 8, 3, '#a77a4a'); }
+      const p = this.p;
+      if (!(this.inv > 0 && Math.floor(this.t * 10) % 2)) D.boy(OX + p.x * C + C / 2, OY + p.y * C + C / 2, p.ang, 0.85, this.api.shirt, p.phase);
+      for (const b of this.bees) {
+        const bx = OX + b.x * C + C / 2, by = OY + b.y * C + C / 2 + (b.sleep > 0 ? 0 : Math.sin(this.t * 12 + b.wait) * 3);
+        g.globalAlpha = b.wait > 0 ? 0.5 : 1;
+        g.fillStyle = 'rgba(255,255,255,.8)'; const fl = b.sleep > 0 ? 0 : Math.sin(this.t * 40) * 4;
+        g.beginPath(); g.ellipse(bx - 8, by - 12, 9, 6 + fl, -0.4, 0, 7); g.fill(); g.beginPath(); g.ellipse(bx + 8, by - 12, 9, 6 + fl, 0.4, 0, 7); g.fill();
+        g.fillStyle = '#ffcf2e'; g.beginPath(); g.ellipse(bx, by, 16, 12, 0, 0, 7); g.fill(); g.strokeStyle = '#121736'; g.lineWidth = 2; g.stroke();
+        g.save(); g.beginPath(); g.ellipse(bx, by, 16, 12, 0, 0, 7); g.clip(); g.fillStyle = '#121736'; g.fillRect(bx - 4, by - 12, 5, 24); g.fillRect(bx + 5, by - 12, 5, 24); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(bx - 2, by - 6, 10, 3, 0, 0, 7); g.fill(); g.restore(); g.fillStyle = '#121736'; g.beginPath(); g.moveTo(bx - 16, by); g.lineTo(bx - 24, by + 2); g.lineTo(bx - 15, by + 5); g.fill(); D.circ(bx + 13, by - 3, 3, '#fff'); D.circ(bx + 14, by - 3, 1.6, '#121736');
+        if (b.sleep > 0) D.text('z', bx + 18, by - 22 - (this.t * 20 % 10), 20, '#fff');
+        g.globalAlpha = 1;
+      }
+      // hud
+      D.rr(OX, 30, 540, 56, 28, 'rgba(255,255,255,.12)');
+      D.text(`${th.name}   🍎 ${this.total - this.apple.size} / ${this.total}   ${'❤️'.repeat(Math.max(0, this.lives))}`, OX + 270, 59, 26, '#fff');
+      g.globalAlpha = 0.55; for (const b of this.pad()) { D.circ(b.x, b.y, 32, '#fff'); D.text({ u: '▲', d: '▼', l: '◀', r: '▶' }[b.d], b.x, b.y + 2, 26, '#121736'); } g.globalAlpha = 1;
+      if (this.state === 'count') D.label(this.count > 1 ? 'KLAR...' : 'GÅ!', 600, OY + 6.5 * C, 60, '#121736', '#ffcf2e');
+      if (this.flash) D.label(this.flash.txt, 600, OY + 3 * C, 44, '#e0457b');
+    }
+  };
+})();
