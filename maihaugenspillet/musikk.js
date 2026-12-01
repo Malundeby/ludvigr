@@ -134,6 +134,19 @@ window.MUSIC = (() => {
     if (Math.random() < 0.25) { h.knock(t + MG.rnd(0, 0.8), 1500, 0.025); }
     return beat * 2;
   };
+  // Snøballkrigen: rask vinterpolka med bjeller
+  S.sno = (h, t, b) => {
+    const i = b % 4, e = 0.19, roots = [50, 55, 57, 50];
+    for (let k = 0; k < 8; k++) {
+      if (k % 4 === 0) h.kick(t + k * e, 0.22); else if (k % 4 === 2) h.snare(t + k * e, 0.04);
+      h.hat(t + k * e, k % 2 ? 0.012 : 0.03);
+      if (k % 2 === 0) h.note(m(roots[i] - 12 + (k % 4 ? 7 : 0)), t + k * e, 0.16, 'triangle', 0.07, 0.005);
+    }
+    const mel = [[74, 74, 74, null, 74, 74, 74, null], [74, 77, 70, 72, 74, null, null, null], [76, 76, 76, 76, 76, 74, 74, 74], [74, 72, 72, 74, 72, null, 77, null]];
+    seq(h, t, e, mel[i], { type: 'square', vol: 0.02, len: 0.15 });
+    seq(h, t, e, mel[i], { type: 'sine', vol: 0.02, len: 0.3, tr: 12 });
+    return e * 8;
+  };
   S.kiosk = S.butikk; S.billett = S.butikk;
   return S;
 })();

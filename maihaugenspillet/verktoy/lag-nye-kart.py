@@ -187,6 +187,24 @@ k.out.append(f'<polygon points="{cx},{cy - 14} {cx + 4},{cy - 4} {cx + 14},{cy -
 for s in [(250, 520, 16), (1150, 580, 14), (620, 860, 18), (980, 900, 15), (1480, 520, 13), (470, 1000, 12)]:
     k.stone(*s)
 scatter(k, 34, avoid + [slede, ener, [100, 620, 190, 140], [1300, 630, 200, 144], [150, 860, 160, 130], [1320, 860, 170, 130]])
+# Snøborgen (Snøballkrigen): mur av snøblokker, en haug med snøballer og tre blinker. Lagt til etter trærne,
+# så trærne står der de alltid har stått. Egen liten sti bort til plassen.
+fort = [340, 720, 210, 100]
+k.out.append(f'<path d="M545 778 C600 772 650 735 702 682" fill="none" stroke="{KANT}" stroke-width="40" stroke-linecap="round"/>'
+             f'<path d="M545 778 C600 772 650 735 702 682" fill="none" stroke="{STI}" stroke-width="34" stroke-linecap="round"/>')
+g = '<g>'
+g += '<ellipse cx="447" cy="778" rx="112" ry="52" fill="#000" opacity=".12"/>'
+for bx, by, bw, bh in [(356, 734, 40, 24), (398, 728, 40, 24), (440, 726, 40, 24), (482, 728, 40, 24), (520, 734, 30, 24),
+                       (352, 760, 24, 34), (528, 760, 24, 34), (352, 796, 24, 22), (528, 796, 24, 22)]:
+    g += f'<rect x="{bx + 3}" y="{by + 4}" width="{bw}" height="{bh}" rx="7" fill="#9fb3cc" opacity=".6"/><rect x="{bx}" y="{by}" width="{bw}" height="{bh}" rx="7" fill="#fbfdff" stroke="#9db4d3" stroke-width="2.5"/>'
+for i, (sx, sy) in enumerate([(430, 784), (446, 784), (462, 784), (438, 772), (454, 772), (446, 761)]):
+    g += f'<circle cx="{sx + 1}" cy="{sy + 2}" r="8" fill="#8ea6c4" opacity=".5"/><circle cx="{sx}" cy="{sy}" r="8" fill="#fbfdff" stroke="#8ea6c4" stroke-width="1.8"/>'
+for tx, ty in [(382, 694), (447, 684), (512, 694)]:
+    g += f'<rect x="{tx - 3}" y="{ty}" width="6" height="22" fill="#6b4a2a"/><circle cx="{tx + 2}" cy="{ty + 3}" r="15" fill="#000" opacity=".15"/>'
+    g += f'<circle cx="{tx}" cy="{ty}" r="15" fill="#e0453a" stroke="#6b2f22" stroke-width="2"/><circle cx="{tx}" cy="{ty}" r="10" fill="#fbfdff"/><circle cx="{tx}" cy="{ty}" r="5.5" fill="#e0453a"/>'
+g += '<rect x="372" y="808" width="150" height="26" rx="6" fill="#f4efe2" stroke="#3e2c1c" stroke-width="2.5"/><text x="447" y="827" text-anchor="middle" font-family="Trebuchet MS, sans-serif" font-weight="900" font-size="15" fill="#2f6fd6">SNØBALLKRIGEN</text>'
+k.out.append(g + '</g>')
+k.rects.append(fort)
 open('kart8.svg', 'w').write(k.svg())
 print('kart8', len(k.rects), 'hindringer')
 R8 = k.rects
