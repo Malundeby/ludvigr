@@ -8,16 +8,9 @@
     init(api) {
       this.t = 0; this.state = 'intro'; this.done = 0; this.misses = 0; this.first = 0; this.counts = [0, 0, 0];
       this.flash = null; this.fly = null; this.shake = 0; this.money = 0; this.streak = 0; this.drag = null; this.stars = [];
-      const lvl = api.math();
-      this.ranges = lvl >= 3;
-      if (this.ranges) {
-        const top = MG.MAX[lvl], step = Math.round(top / 3);
-        this.boxes = [[1, step - 1], [step, 2 * step - 1], [2 * step, top]];
-      } else {
-        const max = lvl <= 1 ? 20 : 100, set = new Set();
-        while (set.size < 3) set.add(MG.ri(1, max));
-        this.boxes = [...set].sort((a, b) => a - b).map(n => [n, n]);
-      }
+      // tre faste postkasser: 1–49, 50–99 og 100–149
+      this.ranges = true;
+      this.boxes = [[1, 49], [50, 99], [100, 149]];
       const rules = this.ranges ? 'HVER POSTKASSE TAR IMOT ET OMRÅDE MED HUSNUMMER.' : 'HVER POSTKASSE HAR SITT HUSNUMMER.';
       api.dialog(`<div class="row2 sayrow"><h3>SORTER BREVENE ✉️</h3></div><p>SE PÅ HUSNUMMERET PÅ BREVET.<br>${rules}<br>DRA BREVET TIL RIKTIG POSTKASSE!<br>PAKKER GIR 4 KR, OG 3 PÅ RAD GIR BONUS!</p>`,
         [['START', 1]], { sayText: 'Sorter brevene. Se på husnummeret på brevet, og dra det til postkassen der det skal. Pakker gir fire kroner, og tre riktige på rad gir bonus. ' + (this.ranges ? 'Hver postkasse tar imot et område med husnummer.' : 'Hver postkasse har sitt eget husnummer.') })
