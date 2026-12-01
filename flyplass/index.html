@@ -125,17 +125,18 @@ import * as THREE from './lib/three.module.js';
 import { OrbitControls } from './lib/OrbitControls.js';
 
 // ---------- Oppsett ----------
-const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });   // hindrer at bakken flimrer gjennom på lang avstand
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+const PR_MAX = Math.min(devicePixelRatio, 1.5);
+let pixelRatio = PR_MAX; renderer.setPixelRatio(pixelRatio);
 renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const HORIZON = 0xd6ecff;
 scene.background = new THREE.Color(HORIZON);
 scene.fog = new THREE.Fog(HORIZON, 300, 1500);
-const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 3000);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.15, 2500);
 camera.position.set(0, 12, 40);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.48; controls.minDistance = 4; controls.maxDistance = 80; controls.enablePan = false;
@@ -145,8 +146,8 @@ const hemi = new THREE.HemisphereLight(0xdff1ff, 0x6a7a4a, 0.9); scene.add(hemi)
 const SUN_OFF = new THREE.Vector3(40, 60, 30);
 const sun = new THREE.DirectionalLight(0xfff3df, 2.6);
 sun.position.copy(SUN_OFF); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; sun.shadow.radius = 3;
-Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 220 });
+sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; sun.shadow.radius = 3;
+Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 220 });
 scene.add(sun); scene.add(sun.target);
 
 // Himmel: fargeovergang fra blått til lys horisont, med en myk sol
@@ -171,6 +172,7 @@ sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(env, 0.03).texture; pm.dispose();
 })();
 
+const mergeGroups = [];
 const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, metalness: 0, envMapIntensity: 0.6 });
 const stdMat = o => new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0, envMapIntensity: 0.6, ...o });
 // Teksturer tegnet i kode (gress, asfalt, fliser)
@@ -220,7 +222,7 @@ function makeCar(col, x, z, rotY = Math.PI / 2) {
   }
   for (const s of [-1, 1]) { const hl = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfffbe0 })); hl.position.set(2.42, 0.95, s * 0.6); c.add(hl); }
   c.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  c.position.set(x, 0.1, z); c.rotation.y = rotY; scene.add(c); return c;
+  c.position.set(x, 0.1, z); c.rotation.y = rotY; scene.add(c); mergeGroups.push(c); return c;
 }
 [-30, -20, -10, 10, 20, 30].forEach((x, i) => makeCar([0xff5d73, 0x5b8cff, 0xffffff, 0x2fd3a6, 0xffb238, 0x444a55][i], x - 2.5, 19.5));
 
@@ -331,7 +333,7 @@ function makePlane(color, tailColor) {
   for (let x = -12; x < 11; x += 1.3) for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.6, 0.1), dark); w.position.set(x, 0.6, s * 1.97); g.add(w); }
   for (const s of [-1, 1]) { const cw = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.6, 0.1), dark); cw.position.set(17.2, 0.8, s * 1.3); cw.rotation.y = s * 0.5; g.add(cw); }
   // dør
-  const door = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 0.1), M(0xccccdd)); door.position.set(10, 0, 2.0); g.add(door); g.userData.door = door;
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 0.1), M(0xccccdd)); door.position.set(10, 0, 2.0); g.add(door); g.userData.door = door; door.userData.dyn = true;
   // vinger
   const wingShape = new THREE.Shape(); wingShape.moveTo(0, 0); wingShape.lineTo(-6, 17); wingShape.lineTo(-9, 17); wingShape.lineTo(-7, 0);
   const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.35, bevelEnabled: false });
@@ -345,7 +347,7 @@ function makePlane(color, tailColor) {
   // hjul
   const gear = [];
   [[13, 0], [1, -2], [1, 2]].forEach(([x, z]) => { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2), M(0x555555)); l.position.set(x, -2.5, z); g.add(l);
-    const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.5, 12), M(0x111111)); wh.rotation.x = Math.PI / 2; wh.position.set(x, -3.4, z); g.add(wh); gear.push(l, wh); });
+    const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.5, 12), M(0x111111)); wh.rotation.x = Math.PI / 2; wh.position.set(x, -3.4, z); g.add(wh); gear.push(l, wh); l.userData.dyn = wh.userData.dyn = true; });
   g.userData.gear = gear;
   // flaps bak på vingene
   const flaps = [];
@@ -356,7 +358,7 @@ function makePlane(color, tailColor) {
   for (const [z, c] of [[-17, 0xff2222], [17, 0x22ff55]]) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), new THREE.MeshBasicMaterial({ color: c })); n.position.set(-7.6, -1.3, z); g.add(n); }
   const strobe = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); strobe.position.set(-22, 8.2, 0); g.add(strobe); g.userData.strobe = strobe;
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  g.position.y = 4; scene.add(g); return g;
+  g.position.y = 4; scene.add(g); mergeGroups.push(g); return g;
 }
 const myPlane = makePlane(0xe0457b, 0x2b3a8c);       // døra ved x = -6 + 10 = 4
 myPlane.position.set(-6, 4, -26);
@@ -400,26 +402,36 @@ const GEO = {
 };
 const FACE = { eye: new THREE.MeshBasicMaterial({ color: 0x1a1a1a }), shine: new THREE.MeshBasicMaterial({ color: 0xffffff }), smile: M(0x7a2a2a), shoe: M(0x222222), cheek: new THREE.MeshBasicMaterial({ color: 0xff8a8a, transparent: true, opacity: 0.35 }) };
 function part(geo, mat, x, y, z, parent) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; }
+const faceMats = {}, skinMats = {}, colMats = {};
+const cM = c => colMats[c] || (colMats[c] = M(c));
+function faceMat(skin) {
+  if (faceMats[skin]) return faceMats[skin];
+  const cv = document.createElement("canvas"); cv.width = 256; cv.height = 128; const g = cv.getContext("2d");
+  g.fillStyle = hex(skin); g.fillRect(0, 0, 256, 128);
+  const fx = 64;                                   // forsiden av hodet (u = 0.25)
+  g.fillStyle = "#ff8a8a66"; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(fx + s * 20, 70, 7, 4, 0, 0, 7); g.fill(); }
+  for (const s of [-1, 1]) { g.fillStyle = "#1a1a1a"; g.beginPath(); g.ellipse(fx + s * 11, 56, 4, 6, 0, 0, 7); g.fill();
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(fx + s * 11 + 1.5, 53.5, 1.6, 0, 7); g.fill(); }
+  g.strokeStyle = "#7a2a2a"; g.lineWidth = 2.5; g.beginPath(); g.arc(fx, 70, 8, 0.25 * Math.PI, 0.75 * Math.PI); g.stroke();
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  return faceMats[skin] = stdMat({ map: t });
+}
+const people = [];
 function makePerson(skin, hair, shirt, pants = 0x333344, robber = false) {
-  const g = new THREE.Group(), skinM = M(skin), pantsM = M(pants);
+  const outer = new THREE.Group(), g = new THREE.Group(); outer.add(g); people.push(outer);
+  const skinM = skinMats[skin] || (skinMats[skin] = M(skin)), pantsM = cM(pants);
   const legL = part(GEO.leg, pantsM, -0.2, 0.9, 0, g), legR = part(GEO.leg, pantsM, 0.2, 0.9, 0, g);
-  [legL, legR].forEach(l => { const sh = part(GEO.shoe, FACE.shoe, 0, -0.82, 0.07, l); sh.scale.set(1, 0.6, 1.4); });
-  const sh = robber ? stripes() : (typeof shirt === "number" ? M(shirt) : shirt);
+  [legL, legR].forEach(l => { const sh = part(GEO.shoe, FACE.shoe, 0, -0.82, 0.07, l); sh.scale.set(1, 0.6, 1.4); sh.castShadow = false; });
+  const sh = robber ? stripes() : (typeof shirt === "number" ? cM(shirt) : shirt);
   const torso = part(GEO.torso, sh, 0, 1.42, 0, g); torso.scale.set(1, 0.95, 0.62);
   const armL = part(GEO.arm, sh, -0.56, 1.82, 0, g), armR = part(GEO.arm, sh, 0.56, 1.82, 0, g);
   armL.rotation.z = -0.08; armR.rotation.z = 0.08;
-  [armL, armR].forEach(a => part(GEO.hand, skinM, 0, -0.84, 0, a));
-  part(GEO.head, skinM, 0, 2.17, 0, g);
-  const hairM = part(GEO.hair, M(hair), 0, 2.21, -0.02, g); hairM.rotation.x = -0.25;
-  for (const s of [-1, 1]) {
-    part(GEO.eye, FACE.eye, s * 0.12, 2.22, 0.31, g).scale.set(1, 1.25, 0.6);
-    part(GEO.shine, FACE.shine, s * 0.12 + 0.02, 2.25, 0.35, g);
-    const ck = part(GEO.eye, FACE.cheek, s * 0.21, 2.1, 0.27, g); ck.scale.set(1.3, 0.8, 0.5); ck.castShadow = false;
-  }
-  const sm = part(GEO.smile, FACE.smile, 0, 2.08, 0.32, g); sm.rotation.z = Math.PI; sm.castShadow = false;
+  [armL, armR].forEach(a => { part(GEO.hand, skinM, 0, -0.84, 0, a).castShadow = false; a.castShadow = false; });
+  part(GEO.head, faceMat(skin), 0, 2.17, 0, g);
+  const hairM = part(GEO.hair, cM(hair), 0, 2.21, -0.02, g); hairM.rotation.x = -0.25; hairM.castShadow = false;
   if (robber) makeRobberGear(g);
-  g.userData = { legL, legR, armL, armR, phase: Math.random() * 6 };
-  scene.add(g); return g;
+  outer.userData = { legL, legR, armL, armR, body: g, phase: Math.random() * 6 };
+  scene.add(outer); return outer;
 }
 function animWalk(p, moving, dt) {
   const u = p.userData; if (moving) u.phase += dt * 10;
@@ -513,7 +525,7 @@ const pt = new THREE.Vector3();
   sign("BAGASJE 🧳", -22, 3.8, 4, 4.4, 0.9, "#2b3a8c");
   const bags = [];
   for (let i = 0; i < 9; i++) {
-    const b = box(0.8, 0.5, 0.55, pick([0xff5d73, 0x3ec6e0, 0x7ee081, 0xb36bff, 0xffb238, 0x5b8cff, 0x333333]), 0, 0.85, 0);
+    const b = box(0.8, 0.5, 0.55, pick([0xff5d73, 0x3ec6e0, 0x7ee081, 0xb36bff, 0xffb238, 0x5b8cff, 0x333333]), 0, 0.85, 0); b.userData.dyn = true;
     b.userData.a = i / 9 * Math.PI * 2; bags.push(b);
   }
   terminalTick.push(dt => bags.forEach(b => {
@@ -853,7 +865,7 @@ function enterCockpit() {
   if (phase !== "boardPlane") return;
   phase = "cockpit"; cockpit.visible = true; myPlane.userData.door.material.color.set(0xccccdd);
   walls.splice(walls.indexOf(planeWall), 1); plane3.visible = false; myPlane.rotation.order = "YZX";
-  scene.fog.near = 700; scene.fog.far = 3500; camera.far = 6000; camera.updateProjectionMatrix();
+  scene.fog.near = 700; scene.fog.far = 3500; camera.far = 4000; camera.updateProjectionMatrix();
   camToCockpit(); hud.style.display = "block"; fpad.style.display = "grid"; buildMapBg();
   buildCabin(); fogBase = { near: 700, far: 3500 }; const wa = rr(0, 6.28); wind.x = Math.cos(wa) * 2; wind.z = Math.sin(wa) * 2; applyWeather("sol"); fl.fuel = 20;
   document.getElementById("help").style.display = "none";
@@ -1041,7 +1053,7 @@ function flyStep(dt) {
   hud.innerHTML = `🎯 ${guideTo.name} <b>${(dist / 1000).toFixed(1)} km</b> <span style="display:inline-block;transform:rotate(${-Math.PI / 2 - rel}rad)">➜</span> &nbsp; 💨 ${windTxt()}`;
   if (alt > 30 && !wonMsg) { wonMsg = true; say(`🎉 Du flyr! Sett hjulene opp (L) og flaps til 0 (F). Fly til ${guideTo.name}, se kartet.`); }
   recordFrame(dt);
-  drawMap(); updateGuide();
+  if (frameN % 4 === 0) drawMap(); updateGuide();
 }
 
 // Kart
@@ -1568,6 +1580,7 @@ function buildCabin() {
     const c = { mesh: m, robber: p.robber, wish: null, sprite: null, state: "seated", seat: free.pop() }; sitPose(c); cabinPax.push(c);
   });
   cabin.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+  mergeIn(cabin);
 }
 function camToCabin() {
   if (!cabinBuilt || !["fly", "landed"].includes(phase)) return;
@@ -1725,7 +1738,7 @@ function simTick(dt) {
   }
   $("crack").style.display = fl.cracked && inCockpit && !inCabin && phase !== "replay" ? "block" : "none";
   const showI = cockpit.visible && phase !== "replay" && step >= CHECK.length;
-  instrC.style.display = showI ? "block" : "none"; if (showI) drawInstr();
+  instrC.style.display = showI ? "block" : "none"; if (showI && frameN % 3 === 0) drawInstr();
   if (!(cockpit.visible && ["fly", "landed"].includes(phase))) $("serve").style.display = "none";
 }
 document.getElementById("gearBtn").onclick = toggleGear;
@@ -1863,6 +1876,17 @@ function policeTick(dt) {
 const angDiff = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 const chase = { h: 0, p: 0 };
 
+// ---------- Jevn bildeflyt: senk oppløsningen litt hvis det hakker ----------
+let frameN = 0, perfT = 0, perfN = 0, perfLast = performance.now(), perfCalm = 0;
+function adaptQuality() {
+  const now = performance.now(), ms = now - perfLast; perfLast = now;
+  if (ms > 250) return;                         // fanen var i bakgrunnen
+  perfT += ms; perfN++;
+  if (perfT < 1500) return;
+  const avg = perfT / perfN; perfT = 0; perfN = 0;
+  if (avg > 21 && pixelRatio > 0.75) { pixelRatio = Math.max(0.75, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); perfCalm = 0; }
+  else if (avg < 15 && pixelRatio < PR_MAX && ++perfCalm >= 4) { pixelRatio = Math.min(PR_MAX, pixelRatio + 0.25); renderer.setPixelRatio(pixelRatio); perfCalm = 0; }
+}
 // ---------- Løkke ----------
 const clock = new THREE.Clock();
 const fwd = new THREE.Vector3(), right = new THREE.Vector3();
@@ -1959,15 +1983,63 @@ function loop() {
   if (inCockpit) { applyLook(); const sk = shake + turbAmt * 0.3; if (sk > 0) { camera.rotation.x += (Math.random() - 0.5) * 0.02 * sk; camera.rotation.y += (Math.random() - 0.5) * 0.02 * sk; } }
   const focus = cockpit.visible ? myPlane.position : player.position;
   sun.target.position.set(focus.x, 0, focus.z); sun.position.copy(sun.target.position).add(SUN_OFF);
+  // skygger: hver frame på bakken, sjelden i lufta (der ser du dem nesten ikke)
+  frameN++;
+  const high = cockpit.visible && myPlane.position.y > 60;
+  renderer.shadowMap.needsUpdate = high ? frameN % 20 === 0 : (cockpit.visible ? frameN % 2 === 0 : true);
+  // kamera: nærgrense som passer visningen gir skarpere dybde og mindre flimring
+  const wantNear = inCockpit ? 0.15 : cockpit.visible ? 1.5 : 0.15;
+  if (camera.near !== wantNear) { camera.near = wantNear; camera.updateProjectionMatrix(); }
+  adaptQuality();
+  // figurer langt unna er bare noen få piksler: skjul kroppen
+  if (frameN % 8 === 0) { const lim = cockpit.visible && !inCabin ? 110 : 160;
+    people.forEach(o => { if (!o.visible) return; o.getWorldPosition(pt); o.userData.body.visible = pt.distanceTo(camW) < lim; }); }
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
-if (location.hash === "#debug") window.__fp = { pressButton, btnMeshes, get inCockpit() { return inCockpit; }, myPlane, police, officers, policeCar, camera, player, wcam, controls, decide, startBoarding, get phase() { return phase; }, get current() { return current; }, passengers,
+if (location.hash === "#debug") window.__fp = { renderer, scene, pressButton, btnMeshes, get inCockpit() { return inCockpit; }, myPlane, police, officers, policeCar, camera, player, wcam, controls, decide, startBoarding, get phase() { return phase; }, get current() { return current; }, passengers,
   sim: { fl, enterPlane, enterCockpit, nextFlight, applyWeather, camToCabin, camToOutside, camToCockpit, startReplay, setTarget, startEmergency, cabinPax, atc, birds, rec, toggleGear,
     setPhase: v => phase = v, setStep: v => step = v, get inCabin() { return inCabin; } } };
 scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
   ms.forEach(m => { if (m.map && m.map.isCanvasTexture) { m.map.colorSpace = THREE.SRGBColorSpace; m.map.anisotropy = 4; m.map.needsUpdate = true; }
     if (m.isMeshBasicMaterial) m.toneMapped = false; }); });
+// Bakkelag får litt dybdeforskyvning, så de ikke flimrer oppå hverandre på avstand
+scene.children.forEach(o => {
+  if (!o.isMesh || !o.material || !o.material.isMeshStandardMaterial) return;
+  if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+  const bb = o.geometry.boundingBox, h = (bb.max.y - bb.min.y) * o.scale.y, w = Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z);
+  if (o === grass || (h < 0.25 && w > 15 && o.rotation.y === 0)) {
+    const top = o === grass ? 0 : o.position.y + h / 2;
+    Object.assign(o.material, { polygonOffset: true, polygonOffsetFactor: Math.round((1 - top) * 30), polygonOffsetUnits: Math.round((1 - top) * 30) });
+  }
+});
+function mergeIn(parent, cell = 0) {
+  const groups = new Map();
+  parent.children.forEach(o => {
+    if (!o.isMesh || o.isInstancedMesh || o.userData.dyn || o.children.length || !o.visible || !o.material || Array.isArray(o.material) || !o.material.isMeshStandardMaterial) return;
+    const m = o.material, cx = cell ? Math.floor(o.position.x / cell) : 0, cz = cell ? Math.floor(o.position.z / cell) : 0;
+    const key = [m.color.getHex(), m.map ? m.map.uuid : 0, m.roughness, m.metalness, m.envMapIntensity, m.transparent, m.opacity, m.side, m.depthWrite,
+      m.polygonOffset, m.polygonOffsetFactor, o.castShadow, o.receiveShadow, cx, cz].join("|");
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(o);
+  });
+  groups.forEach(list => {
+    if (list.length < 2) return;
+    let n = 0; const geos = list.map(o => { o.updateMatrix(); const ge = (o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone()).applyMatrix4(o.matrix); n += ge.attributes.position.count; return ge; });
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2); let off = 0;
+    geos.forEach(ge => { const c = ge.attributes.position.count; pos.set(ge.attributes.position.array, off * 3);
+      if (ge.attributes.normal) nor.set(ge.attributes.normal.array, off * 3); if (ge.attributes.uv) uv.set(ge.attributes.uv.array, off * 2); off += c; ge.dispose(); });
+    const mg = new THREE.BufferGeometry();
+    mg.setAttribute("position", new THREE.BufferAttribute(pos, 3)); mg.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); mg.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    mg.computeBoundingSphere();
+    const mesh = new THREE.Mesh(mg, list[0].material); mesh.castShadow = list[0].castShadow; mesh.receiveShadow = list[0].receiveShadow;
+    list.forEach(o => parent.remove(o)); parent.add(mesh);
+  });
+}
+mergeIn(scene, 120);
+mergeGroups.forEach(g => mergeIn(g));
+mergeIn(cockpit);
+scene.traverse(o => { if (o.isMesh && o.parent === scene && !o.userData.dyn) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
 document.getElementById("guideBtn").onclick = () => toggleGuide();
 document.getElementById("camBtn").onclick = () => inCockpit ? camToOutside() : camToCockpit();
 loop();
