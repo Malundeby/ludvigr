@@ -141,7 +141,7 @@
       D.rr(184, 224, 292, 182, 14, '#6b2f22');
       const lg = g.createRadialGradient(330, 300, 20, 330, 320, 180); lg.addColorStop(0, '#fff6d6'); lg.addColorStop(1, '#f0d58e');
       D.rr(190, 230, 280, 170, 12, lg, '#6b2f22', 5);
-      g.save(); g.beginPath(); g.roundRect(190, 230, 280, 170, 12); g.clip(); D.nils(330, 480, 0.85, { coat: this.api.shirt, hands: [395, 392] }); g.restore();
+      D.boy(330, 330, Math.PI, 1.3, this.api.shirt, 0);
       D.wood(176, 396, 308, 26, '#8a5a30', 'h', 26); g.strokeStyle = '#4d3420'; g.lineWidth = 3; g.strokeRect(176, 396, 308, 26);
       D.rr(390, 380, 60, 20, 4, '#ffcf2e', '#a07c1c', 2); D.text('🎟️', 420, 390, 14);
       D.label('🎟️ BILLETTER', 330, 196, 30, '#121736', '#ffcf2e');

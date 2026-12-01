@@ -42,8 +42,8 @@
         for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(255,255,255,${.3 + R() * .6})`; c.beginPath(); c.arc(R() * W, R() * H * .7, .8 + R() * 1.6, 0, 7); c.fill(); }
       }), 0, 0, 1200, 800);
       D.grass(0, 640, 1200, 160, '#5f9b3c', { flowers: false });
-      // Nils
-      D.nils(330, 700, 1.25, { coat: this.api.shirt });
+      // gutten
+      D.boy(330, 680, 0, 2.4, this.api.shirt, 0);
       // stort batteri med energi
       const bx = 700, by = 170, bw = 280, bh = 460, lvl = Math.max(0, Math.min(100, this.shown)) / 100;
       D.rr(bx + bw / 2 - 50, by - 34, 100, 40, 10, '#c9ccd6', '#121736', 5);
