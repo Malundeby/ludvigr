@@ -135,51 +135,88 @@
     const ok = id => o.all || own(id);
     s = s || 1; const P = d => new Path2D(d), t = o.t || 0;
     g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = 'round'; g.lineCap = 'round';
-    const ghost = d => { g.save(); g.setLineDash([10, 9]); g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke(P(d)); g.restore(); };
-    const fs = (id, d, fill, lw) => { if (!ok(id)) return ghost(d); const p = P(d); g.fillStyle = fill; g.fill(p); if (lw !== 0) { g.lineWidth = lw || 5; g.strokeStyle = K; g.stroke(p); } };
-    const body = ok('rod') ? '#c8302a' : '#b88a56', trim = ok('gull') ? '#f2c230' : '#7a5232';
+    const ghost = d => { g.save(); g.setLineDash([10, 9]); g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke(P(d)); g.fillStyle = 'rgba(255,255,255,.06)'; g.fill(P(d)); g.restore(); };
+    const fill = (d, f, lw) => { const p = P(d); g.fillStyle = f; g.fill(p); if (lw !== 0) { g.lineWidth = lw || 5; g.strokeStyle = K; g.stroke(p); } return p; };
+    const lin = (x0, y0, x1, y1, stops) => { const gr = g.createLinearGradient(x0, y0, x1, y1); stops.forEach((c, i) => gr.addColorStop(i / (stops.length - 1), c)); return gr; };
+    const red = ok('rod'), gold = ok('gull');
+    const bodyFill = red ? lin(0, -50, 0, 30, ['#f0604a', '#d23a2c', '#9c1f18']) : lin(0, -50, 0, 30, ['#d9ad74', '#b98a52', '#8c5f33']);
+    const trim = gold ? lin(0, -40, 0, 30, ['#fff1a8', '#f2c230', '#b8860b']) : '#6b4526';
+    const bodyDark = red ? '#8a1c15' : '#7a5230';
     // stjernestøv rundt sleden
-    if (ok('stov')) for (let i = 0; i < 12; i++) { const a = i * 0.52 + t * 0.8, rx = Math.cos(a) * (190 + (i % 3) * 18), ry = Math.sin(a * 1.3) * 60 - 70; g.fillStyle = `rgba(255,240,170,${.5 + .5 * Math.sin(t * 5 + i)})`; star(g, rx, ry, 6 + (i % 3) * 2); }
-    // venstre mei (bak) og høyre mei (foran)
-    const mei = 'M-200 40h330c40 0 60-20 62-50 1-18 14-24 22-14 10 14-2 74-80 84H-200c-14 0-14-20 0-20z';
-    g.save(); g.translate(-18, -12); g.globalAlpha = ok('meiV') ? 1 : 1; fs('meiV', mei, '#8a95a5', 4); g.restore();
-    // stivere ned til meiene
-    if (ok('setet')) { g.strokeStyle = K; g.lineWidth = 8; g.stroke(P('M-150 10v32M-40 10v32M70 10v32')); g.strokeStyle = trim; g.lineWidth = 4; g.stroke(P('M-150 10v32M-40 10v32M70 10v32')); }
-    // ryggstøet bak
-    fs('rygg', 'M-210 18v-150c0-20 14-30 34-30h18c14 0 20 10 20 22v158z', body);
-    if (ok('rygg') && ok('gull')) { g.strokeStyle = trim; g.lineWidth = 5; g.stroke(P('M-196 6v-128c0-10 6-16 16-16h12')); }
-    // setet (kassa)
-    fs('setet', 'M-190 18h250c10 0 16-6 16-16v-56h-266z', body);
-    if (ok('setet')) { g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(-188, -6, 248, 22); if (ok('gull')) { g.strokeStyle = trim; g.lineWidth = 5; g.stroke(P('M-180 -40h228M-180 6h228')); for (let i = 0; i < 5; i++) { D_circ(g, -150 + i * 50, -17, 6, trim, K); } } }
-    // fotbrettet og skjæra foran
-    fs('fot', 'M76 -10h70c12 0 18 8 14 18l-6 14H76z', '#8a5a2a');
-    fs('skjaera', 'M150 4c34-6 46-40 40-80-2-14 12-18 18-6 14 30 4 92-46 100z', body);
-    if (ok('skjaera') && ok('gull')) { g.strokeStyle = trim; g.lineWidth = 4; g.stroke(P('M166 -4c20-14 28-40 26-64')); }
-    // teppet og puta på setet
-    if (ok('puta')) { const p = P('M-160 -54c0-16 10-22 30-22h90c20 0 26 8 26 22z'); g.fillStyle = '#5b7fd6'; g.fill(p); g.lineWidth = 4; g.strokeStyle = K; g.stroke(p); }
-    if (ok('teppe')) { const p = P('M-90 -58h120l10 70h-140z'); g.fillStyle = '#2e7d32'; g.fill(p); g.lineWidth = 4; g.strokeStyle = K; g.stroke(p); g.strokeStyle = '#e0453a'; g.lineWidth = 6; g.stroke(P('M-74 -58l-12 70M-30 -58v70M14 -58l12 70M-96 -30h136')); }
-    // gavesekken bak på setet
-    if (ok('sekk')) { const p = P('M-200 -120c-20 40-10 80 30 84h50c40-4 40-50 16-84-10-12-24-14-30-6-8-10-22-12-30-6-14-6-28 0-36 12z'); g.fillStyle = '#8b5a2b'; g.fill(p); g.lineWidth = 4; g.strokeStyle = K; g.stroke(p); g.fillStyle = '#e0453a'; g.fillRect(-176, -124, 30, 22); g.fillStyle = '#ffcf2e'; g.fillRect(-150, -132, 26, 26); g.strokeStyle = K; g.lineWidth = 3; g.strokeRect(-176, -124, 30, 22); g.strokeRect(-150, -132, 26, 26); }
+    if (ok('stov')) for (let i = 0; i < 14; i++) { const a = i * 0.45 + t * 0.8, rx = Math.cos(a) * (200 + (i % 3) * 20), ry = Math.sin(a * 1.3) * 70 - 70; g.fillStyle = `rgba(255,240,170,${.45 + .5 * Math.sin(t * 5 + i)})`; star(g, rx, ry, 5 + (i % 3) * 2.5); }
+    // meiene: bånd av stål med krøll bak og en stor krøll foran
+    const MEI = 'M-232 40c-16 0-20-18-6-20 8-1 10 8 16 10h372c40 0 60-24 64-54 3-24-14-36-26-24-8 8-2 20 8 16 2 52-26 82-64 82H-218c-10 0-16-4-14-10z';
+    const runner = (id, dx, dy, dark) => {
+      g.save(); g.translate(dx, dy);
+      if (!ok(id)) { ghost(MEI); g.restore(); return; }
+      fill(MEI, lin(0, 20, 0, 54, dark ? ['#8f99a8', '#5d6776'] : ['#eef2f7', '#aab4c2', '#6f7a8a']), 4);
+      g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(-210, 37); g.lineTo(150, 37); g.stroke();
+      g.restore();
+    };
+    runner('meiV', -22, -14, true);
+    // stivere fra kassa ned til meiene
+    const struts = (dx, dy) => { for (const sx of [-150, -40, 70]) { g.save(); g.translate(dx, dy); fill(`M${sx - 7} 20c-4 8-4 14 0 20h14c4-6 4-12 0-20z`, trim, 3); g.restore(); } };
+    if (ok('setet')) struts(-22, -14);
+    // gavesekken bak i sleden, med gaver som stikker opp
+    if (ok('sekk')) {
+      fill('M-196 -60c-26-40-8-96 30-104 10-14 30-14 40 0 34 8 44 60 20 104z', lin(-200, -170, -100, -40, ['#b07a44', '#7d5128']), 4);
+      g.strokeStyle = '#5a3a1c'; g.lineWidth = 6; g.beginPath(); g.moveTo(-166, -160); g.quadraticCurveTo(-146, -150, -128, -162); g.stroke();
+      const box = (bx, by, w, h, c, rib) => { fill(`M${bx} ${by}h${w}v${h}h${-w}z`, c, 3); g.fillStyle = rib; g.fillRect(bx + w / 2 - 3, by, 6, h); g.fillRect(bx, by + h / 2 - 3, w, 6); };
+      box(-184, -188, 30, 30, '#2e7d32', '#ffcf2e'); box(-150, -200, 26, 38, '#e0453a', '#fff'); box(-128, -178, 24, 22, '#5b7fd6', '#ffcf2e');
+    }
+    // ryggstøet: høyt og buet, med en krøll øverst
+    const RYGG = 'M-200 -40c-18-74-10-140 40-150 30-6 46 18 34 36-8 12-26 10-26-2 0-8 8-10 12-6-2-14-18-16-30-8-26 18-26 70-14 130z';
+    if (ok('rygg')) { fill(RYGG, bodyFill); if (gold) { g.strokeStyle = trim; g.lineWidth = 5; g.stroke(P('M-188 -46c-12-60-6-112 30-126')); } g.fillStyle = 'rgba(255,255,255,.18)'; g.fill(P('M-190 -60c-10-50-4-100 20-116 4 4-14 40-12 116z')); }
+    else ghost(RYGG);
+    // puta på setet (med knapper)
+    if (ok('puta')) { fill('M-178 -44c-4-26 6-36 30-36h120c26 0 34 12 30 36z', lin(0, -80, 0, -44, ['#7fa2ee', '#4a6cc4']), 4); g.fillStyle = 'rgba(0,0,0,.25)'; for (const bx of [-140, -90, -40]) { g.beginPath(); g.arc(bx, -60, 3.5, 0, 7); g.fill(); } }
     // kartet rullet på setet
-    if (ok('kart')) { g.save(); g.translate(30, -66); g.rotate(-.2); const p = P('M-24 -8h48v16h-48z'); g.fillStyle = '#f3e2b4'; g.fill(p); g.lineWidth = 3; g.strokeStyle = K; g.stroke(p); D_circ(g, -24, 0, 8, '#e8d39e', K); g.restore(); }
-    // styrestanga og tømmene fram til reinsdyrene
-    fs('styre', 'M120 -20l40-90', 'none', 0); if (ok('styre')) { g.strokeStyle = K; g.lineWidth = 10; g.stroke(P('M120 -16l40-92')); g.strokeStyle = trim; g.lineWidth = 5; g.stroke(P('M120 -16l40-92')); D_circ(g, 160, -110, 9, trim, K); }
-    if (ok('tommer')) { g.strokeStyle = '#6b3a1e'; g.lineWidth = 5; g.beginPath(); g.moveTo(-20, -60); g.quadraticCurveTo(140, -40 + Math.sin(t * 3) * 6, o.reinsX || 300, o.reinsY || -60); g.stroke(); }
-    if (ok('sele')) { g.strokeStyle = '#6b3a1e'; g.lineWidth = 8; g.beginPath(); g.moveTo(190, -40); g.lineTo(o.reinsX || 300, (o.reinsY || -60) + 30); g.stroke(); }
-    // bjeller langs siden
-    if (ok('bjelleklang')) for (let i = 0; i < 5; i++) { const bx = -160 + i * 50, by = 22 + Math.sin(t * 6 + i) * 2; D_circ(g, bx, by, 9, '#f2c230', K); g.fillStyle = K; g.beginPath(); g.arc(bx, by + 4, 2.5, 0, 7); g.fill(); }
-    // reinsdyrbjella foran
-    if (ok('reinbjelle')) { const sw = Math.sin(t * 4) * .3; g.save(); g.translate(196, -64); g.rotate(sw); g.strokeStyle = K; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 14); g.stroke(); const p = P('M-12 32c0-14 4-20 12-20s12 6 12 20z'); g.fillStyle = '#d0d4dc'; g.fill(p); g.lineWidth = 3; g.stroke(p); g.restore(); }
-    // lykta på en stang
-    if (ok('lykt')) { g.strokeStyle = K; g.lineWidth = 6; g.stroke(P('M140 -40v-70h24')); const lx = 164, ly = -106; g.fillStyle = `rgba(255,214,90,${.3 + .15 * Math.sin(t * 6)})`; g.beginPath(); g.arc(lx, ly + 18, 26, 0, 7); g.fill(); g.fillStyle = '#ffdf6e'; g.fillRect(lx - 9, ly + 4, 18, 26); g.strokeStyle = K; g.lineWidth = 4; g.strokeRect(lx - 9, ly + 4, 18, 26); g.fillStyle = '#333'; g.fillRect(lx - 12, ly, 24, 6); }
-    // kompasset og nøkkelen foran på kassa
-    if (ok('kompass')) { D_circ(g, 40, -22, 14, '#f4f1ea', K); g.strokeStyle = '#e0453a'; g.lineWidth = 4; g.beginPath(); g.moveTo(40, -22); g.lineTo(40 + Math.cos(t * 2) * 9, -22 + Math.sin(t * 2) * 9); g.stroke(); }
-    if (ok('nokkel')) { D_circ(g, 6, -22, 8, '#f2c230', K); g.strokeStyle = K; g.lineWidth = 3; g.fillStyle = '#f2c230'; g.fillRect(12, -25, 18, 6); g.strokeRect(12, -25, 18, 6); }
+    if (ok('kart')) { g.save(); g.translate(40, -60); g.rotate(-.25); fill('M-26 -9h52v18h-52z', '#f3e2b4', 3); g.strokeStyle = '#c4a46a'; g.lineWidth = 2; g.beginPath(); g.moveTo(-14, -9); g.lineTo(-14, 9); g.moveTo(6, -9); g.lineTo(6, 9); g.stroke(); D_circ(g, -26, 0, 9, '#e8d39e', K); D_circ(g, -26, 0, 3, '#c4a46a', null); g.restore(); }
+    // selve sledekassa (setet)
+    const SETE = 'M-198 -44h312c10 0 16 8 13 18-8 28-30 50-64 52H-150c-30 0-48-24-48-56z';
+    if (ok('setet')) {
+      fill(SETE, bodyFill);
+      // pyntefelt på siden
+      if (gold) {
+        g.strokeStyle = trim; g.lineWidth = 4; g.stroke(P('M-180 -30h276c-6 20-22 36-50 38H-146c-20 0-32-16-34-38z'));
+        g.lineWidth = 3.5; g.stroke(P('M-120 -8c10-20 30-20 34-4 2 10-10 14-14 6M-40 -8c10-20 30-20 34-4 2 10-10 14-14 6M-80 -12c-10 14-30 14-34 2M2 -12c-10 14-30 14-34 2'));
+        for (const bx of [-160, 60]) { D_circ(g, bx, -10, 8, trim, K); }
+      } else { g.strokeStyle = bodyDark; g.lineWidth = 4; g.stroke(P('M-180 -30h276c-6 20-22 36-50 38H-146c-20 0-32-16-34-38z')); }
+      g.fillStyle = 'rgba(255,255,255,.2)'; g.fill(P('M-194 -40h300c4 0 6 3 5 6H-194z'));
+      if (!red) { g.strokeStyle = 'rgba(90,55,25,.35)'; g.lineWidth = 2; g.stroke(P('M-170 -20c60 4 140-4 250 2M-160 2c70 4 120-2 210 2')); }
+      fill('M-202 -50h320c6 0 8 8 2 10H-202c-6 0-6-10 0-10z', trim, 3);
+    } else ghost(SETE);
+    // teppet henger over kanten
+    if (ok('teppe')) { const p = fill('M-40 -60h76l6 56c-14 6-28 2-42 6-16 4-30-2-42-4z', '#2e7d32', 4); g.save(); g.clip(p); g.strokeStyle = '#e0453a'; g.lineWidth = 7; g.stroke(P('M-26 -64v80M2 -64v80M28 -64v80M-50 -38h100M-50 -14h100')); g.strokeStyle = '#ffcf2e'; g.lineWidth = 2; g.stroke(P('M-32 -64v80M-4 -64v80M22 -64v80M-50 -44h100M-50 -20h100')); g.restore(); g.strokeStyle = '#f4f1ea'; g.lineWidth = 3; for (let i = 0; i < 7; i++) { g.beginPath(); g.moveTo(-36 + i * 12, 2 - (i % 2) * 2); g.lineTo(-36 + i * 12, 12); g.stroke(); } }
+    // bjeller langs kassa
+    if (ok('bjelleklang')) { g.strokeStyle = '#6b3a1e'; g.lineWidth = 4; g.beginPath(); g.moveTo(-180, 2); g.quadraticCurveTo(-60, 22, 96, 2); g.stroke(); for (let i = 0; i < 6; i++) { const bx = -170 + i * 52, by = 10 + Math.sin(i / 5 * Math.PI) * 9 + Math.sin(t * 6 + i) * 1.5; D_circ(g, bx, by, 9, lin(bx, by - 9, bx, by + 9, ['#fff1a8', '#e0a81e']), K); g.fillStyle = K; g.beginPath(); g.arc(bx, by + 4, 2.5, 0, 7); g.fill(); } }
     // hornet på siden
-    if (ok('horn')) { const p = P('M-110 -10c20-4 40-12 50-26l8 30c-16 0-36 2-58 6z'); g.fillStyle = '#f2c230'; g.fill(p); g.lineWidth = 3; g.strokeStyle = K; g.stroke(p); }
+    if (ok('horn')) { g.save(); g.translate(-96, -24); g.scale(.8, .8); fill('M-40 4c24-2 46-14 56-30 4-6 12-4 12 4v34c-2 6-8 8-12 4-14-8-34-10-56-8z', lin(0, -30, 0, 20, ['#fff1a8', '#e0a81e']), 3); D_circ(g, -42, 6, 5, '#c08a12', K); g.restore(); }
+    // høyre mei foran, med stivere
+    runner('meiH', 0, 0, false);
+    if (ok('setet')) struts(0, 0);
+    // fotbrettet
+    const FOT = 'M110 -12h64c10 0 14 8 10 16l-8 16H104z';
+    if (ok('fot')) { fill(FOT, lin(0, -12, 0, 20, ['#a06c3a', '#6e4520'])); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 2; g.stroke(P('M116 0h60')); } else ghost(FOT);
+    // skjæra: framstykket som bøyer seg opp i en krøll
+    const SKJ = 'M160 22c42-10 58-56 46-102-4-16 10-26 22-18 14 10 8 30-6 26 12 52-6 96-56 108z';
+    if (ok('skjaera')) { fill(SKJ, bodyFill); if (gold) { g.strokeStyle = trim; g.lineWidth = 4; g.stroke(P('M172 8c26-14 38-46 32-84')); D_circ(g, 214, -92, 5, trim, K); } }
+    else ghost(SKJ);
+    // styrestanga
+    if (ok('styre')) { g.strokeStyle = K; g.lineWidth = 11; g.stroke(P('M124 -16l34-88')); g.strokeStyle = gold ? '#f2c230' : '#8a5a2a'; g.lineWidth = 6; g.stroke(P('M124 -16l34-88')); D_circ(g, 159, -108, 10, '#e0453a', K); }
+    // kompasset og nøkkelen på fronten
+    if (ok('kompass')) { D_circ(g, 94, -24, 15, trim, K); D_circ(g, 94, -24, 10, '#f4f1ea', null); g.save(); g.translate(94, -24); g.rotate(Math.sin(t * 2) * .6); g.fillStyle = '#e0453a'; g.beginPath(); g.moveTo(0, -9); g.lineTo(3, 0); g.lineTo(-3, 0); g.fill(); g.fillStyle = '#121736'; g.beginPath(); g.moveTo(0, 9); g.lineTo(3, 0); g.lineTo(-3, 0); g.fill(); g.restore(); }
+    if (ok('nokkel')) { g.save(); g.translate(150, -30); g.rotate(-.2); g.fillStyle = '#f2c230'; g.strokeStyle = K; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fill(); g.stroke(); g.fillStyle = K; g.beginPath(); g.arc(0, 0, 3, 0, 7); g.fill(); g.fillStyle = '#f2c230'; g.fillRect(8, -3, 24, 6); g.strokeRect(8, -3, 24, 6); g.fillRect(24, 2, 4, 7); g.fillRect(30, 2, 3, 5); g.restore(); }
+    // tømmene og seletøyet fram til reinsdyrene
+    if (ok('tommer')) { g.strokeStyle = '#6b3a1e'; g.lineWidth = 5; g.beginPath(); g.moveTo(-20, -60); g.quadraticCurveTo(140, -40 + Math.sin(t * 3) * 6, o.reinsX || 300, o.reinsY || -60); g.stroke(); }
+    if (ok('sele')) { g.strokeStyle = '#5a2e14'; g.lineWidth = 9; g.beginPath(); g.moveTo(200, -30); g.lineTo(o.reinsX || 300, (o.reinsY || -60) + 30); g.stroke(); g.strokeStyle = '#f2c230'; g.lineWidth = 2; g.setLineDash([4, 10]); g.stroke(); g.setLineDash([]); }
+    // reinsdyrbjella henger i krølla foran
+    if (ok('reinbjelle')) { const sw = Math.sin(t * 4) * .3; g.save(); g.translate(222, -88); g.rotate(sw); g.strokeStyle = '#e0453a'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, 14); g.stroke(); fill('M-12 34c0-16 4-22 12-22s12 6 12 22z', lin(0, 12, 0, 34, ['#ffffff', '#a8b0bc']), 3); D_circ(g, 0, 36, 3, K, null); g.restore(); }
+    // lykta på en buet stang
+    if (ok('lykt')) { g.strokeStyle = K; g.lineWidth = 6; g.stroke(P('M142 -34c0-50 10-70 34-74')); const lx = 178, ly = -104; g.fillStyle = `rgba(255,214,90,${.28 + .14 * Math.sin(t * 6)})`; g.beginPath(); g.arc(lx, ly + 20, 30, 0, 7); g.fill(); fill(`M${lx - 10} ${ly + 6}h20v26h-20z`, '#ffdf6e', 4); fill(`M${lx - 13} ${ly}h26l-4 7h-18z`, '#333', 3); fill(`M${lx - 12} ${ly + 32}h24v5h-24z`, '#333', 3); }
     // flagget og julestjerna bak
-    if (ok('flagg')) { g.strokeStyle = K; g.lineWidth = 5; g.stroke(P('M-186 -132v-80')); const w = Math.sin(t * 5) * 6; const p = P(`M-186 -212c20 ${-6 + w} 40 ${6 - w} 58 0v34c-18 ${6 - w} -38 ${-6 + w} -58 0z`); g.fillStyle = '#e0453a'; g.fill(p); g.lineWidth = 3; g.stroke(p); }
-    if (ok('stjerne')) { g.fillStyle = '#ffe36b'; g.strokeStyle = K; g.lineWidth = 3; star(g, -186 + (ok('flagg') ? 0 : 0), ok('flagg') ? -222 : -150, 18, true); }
+    if (ok('flagg')) { g.strokeStyle = K; g.lineWidth = 5; g.stroke(P('M-204 -150v-90')); const w = Math.sin(t * 5) * 6; fill(`M-204 -240c20 ${-6 + w} 40 ${6 - w} 58 0v34c-18 ${6 - w} -38 ${-6 + w} -58 0z`, '#e0453a', 3); }
+    if (ok('stjerne')) { g.fillStyle = `rgba(255,240,150,${.3 + .2 * Math.sin(t * 4)})`; g.beginPath(); g.arc(-204, ok('flagg') ? -250 : -196, 30, 0, 7); g.fill(); g.fillStyle = '#ffe36b'; g.strokeStyle = K; g.lineWidth = 3; star(g, -204, ok('flagg') ? -250 : -196, 20, true); }
     g.restore();
   }
   function star(g, x, y, r, stroke) {
@@ -328,15 +365,15 @@
       if (sc <= 3 || sc >= 5) D.img(village(D, 1200, 800, 1), 0, 0, 1200, 800);
       if (sc === 1) {
         // et lys og bjeller på himmelen
-        const k = Math.min(1, st / 1.4), lx = 1250 - st * 260, ly = 150 + Math.sin(st * 2) * 20;
+        const k = Math.min(1, st / 1.4), lx = -50 + st * 260, ly = 270 + Math.sin(st * 2) * 20;
         const gr = g.createRadialGradient(lx, ly, 2, lx, ly, 80); gr.addColorStop(0, `rgba(255,240,180,${k})`); gr.addColorStop(1, 'rgba(255,240,180,0)'); g.fillStyle = gr; g.fillRect(lx - 80, ly - 80, 160, 160);
-        if (st > 1.2) team(g, 1300 - (st - 1.2) * 420, 200, .38, t, { wave: true });
+        if (st > 1.2) team(g, -300 + (st - 1.2) * 420, 300, .38, t, { wave: true });
       }
       if (sc === 2) {
         // sleden suser over takene, slingrer og hikster
-        const x = 1100 - st * 330, y = 260 + Math.sin(st * 9) * 26 + st * 10, a = Math.sin(st * 11) * .18;
+        const x = 100 + st * 330, y = 260 + Math.sin(st * 9) * 26 + st * 10, a = Math.sin(st * 11) * .18;
         g.save(); g.translate(x, y); g.rotate(a); team(g, 0, 0, .42, t); g.restore();
-        if (st > 1.8) { g.save(); g.translate(x - 40, y + 20); D.label('KNAKK!', 0, 0, 46, '#e0453a'); g.restore(); }
+        if (st > 1.8) { g.save(); g.translate(x + 40, y + 20); D.label('KNAKK!', 0, 0, 46, '#e0453a'); g.restore(); }
       }
       if (sc === 3) {
         // sleden stuper mot bakken
@@ -601,7 +638,7 @@
       const s = Math.max(w / 1200, h / 800);
       g.setTransform(dpr * s, 0, 0, dpr * s, dpr * (w - 1200 * s) / 2, dpr * (h - 800 * s) / 2);
       g.drawImage(nightSky(D, 1200, 800, true), 0, 0);
-      const x = 1400 - ((t * 120) % 1900), y = 190 + Math.sin(t * 1.2) * 30;
+      const x = -500 + ((t * 120) % 1900), y = 190 + Math.sin(t * 1.2) * 30;
       team(g, x, y, .32, t);
       g.drawImage(village(D, 1200, 800, 2), 0, 0);
       snowStep(snow, dt, t, 0); snowDraw(g, snow);
