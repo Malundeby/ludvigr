@@ -13,7 +13,15 @@
         [['START', 1]], { sayText: `Fang hønene. Hønene har løpt ut av hønsehuset! Trykk på hønene for å fange dem. Du har ${TIME} sekunder, så fang så mange du rekker. Hanen er raskest, men gir tre kroner ekstra.` })
         .then(() => { this.state = 'play'; });
     },
-    newHen(door) { if (door) return { x: 860, y: HOUSE.y + 200, vx: -220, vy: MG.rnd(-60, 120), turn: 0.8, ph: MG.rnd(0, 6), fly: null, white: Math.random() < 0.5 }; return { x: MG.rnd(120, 820), y: MG.rnd(300, 720), vx: 0, vy: 0, turn: 0, ph: MG.rnd(0, 6), fly: null, white: Math.random() < 0.5 }; },
+    newHen(door) { if (door) {
+        // nye høner kommer fra et tilfeldig sted: døra, gjerdet, venstre kant, nederst eller midt i gården
+        const w = Math.random() < 0.5, spot = MG.ri(0, 4), q = { turn: 0.8, ph: MG.rnd(0, 6), fly: null, white: w, pop: 0.4 };
+        if (spot === 0) return Object.assign(q, { x: 860, y: MG.rnd(500, 560), vx: -220, vy: MG.rnd(-60, 120) });
+        if (spot === 1) return Object.assign(q, { x: MG.rnd(120, 820), y: 275, vx: MG.rnd(-80, 80), vy: 220 });
+        if (spot === 2) return Object.assign(q, { x: 75, y: MG.rnd(320, 720), vx: 220, vy: MG.rnd(-80, 80) });
+        if (spot === 3) return Object.assign(q, { x: MG.rnd(120, 820), y: 735, vx: MG.rnd(-80, 80), vy: -220 });
+        const a = MG.rnd(0, 6.28); return Object.assign(q, { x: MG.rnd(200, 760), y: MG.rnd(340, 680), vx: Math.cos(a) * 200, vy: Math.sin(a) * 200 });
+      } return { x: MG.rnd(120, 820), y: MG.rnd(300, 720), vx: 0, vy: 0, turn: 0, ph: MG.rnd(0, 6), fly: null, white: Math.random() < 0.5 }; },
     down(x, y) {
       if (this.state !== 'play') return;
       let best = null, bd = 70;
@@ -55,6 +63,7 @@
           continue;
         }
         h.turn -= dt;
+        if (h.pop > 0) h.pop -= dt;
         const sp = h.rooster ? sp0 * 1.5 : sp0; if (h.crow > 0) h.crow -= dt;
         if (h.turn <= 0) { const a = MG.rnd(0, 6.28), s = Math.random() < 0.3 ? 0 : sp; h.vx = Math.cos(a) * s; h.vy = Math.sin(a) * s; h.turn = MG.rnd(0.6, 1.8); }
         h.x += h.vx * dt; h.y += h.vy * dt;
@@ -156,7 +165,7 @@
       // de som er hjemme titter ut av vinduet
       for (let i = 0; i < Math.min(home, 2); i++) { const hx = H.x + 66 + i * 20; g.fillStyle = '#fff'; g.beginPath(); g.arc(hx, H.y + 50, 9, Math.PI, 0); g.fill(); D.circ(hx + 2, H.y + 46, 1.6, '#121736'); g.fillStyle = '#e0453a'; g.beginPath(); g.arc(hx, H.y + 40, 4, 0, 7); g.fill(); }
       const order = this.hens.filter(h => !h.home).sort((p, q) => p.y - q.y);
-      for (const h of order) this.hen(g, h);
+      for (const h of order) { if (h.pop > 0) { g.fillStyle = `rgba(255,250,230,${h.pop * 1.6})`; for (let i = 0; i < 6; i++) { const a = i * 1.05 + h.ph; g.beginPath(); g.arc(h.x + Math.cos(a) * (50 - h.pop * 60), h.y + 20 + Math.sin(a) * (24 - h.pop * 30), 14 * h.pop / 0.4 + 4, 0, 7); g.fill(); } } this.hen(g, h); }
       for (const f of this.feathers) { g.save(); g.translate(f.x, f.y); g.rotate(f.t * 5); g.fillStyle = `rgba(255,255,255,${1 - f.t})`; g.beginPath(); g.ellipse(0, 0, 10, 4, 0, 0, 7); g.fill(); g.strokeStyle = `rgba(150,140,120,${1 - f.t})`; g.lineWidth = 1; g.beginPath(); g.moveTo(-10, 0); g.lineTo(10, 0); g.stroke(); g.restore(); }
       if (this.flash) D.label(this.flash.txt, 520, 100, 34, this.flash.good ? '#3e9a41' : '#e0457b');
       else if (this.state === 'play') D.label('TRYKK PÅ HØNENE FOR Å FANGE DEM!', 520, 100, 26);
