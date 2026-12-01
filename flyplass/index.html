@@ -76,6 +76,7 @@
 </head>
 <body>
 <a href="/" class="home">← Hjem</a>
+<button class="b green" id="quickBtn" style="display:none;position:fixed;top:56px;left:10px;z-index:12;font-size:17px;padding:10px 16px">✈ Rett til rullebanen</button>
 <div id="msg">Gå inn på flyplassen!</div>
 <div id="score">⭐ 0 poeng · ✔ 0 · ✖ 0 · 🚓 0</div>
 <div id="streak"></div>
@@ -108,7 +109,7 @@
   <button class="b fb" id="gearBtn">HJUL: NEDE (L)</button><button class="b fb" id="flapBtn">FLAPS: 0 (F)</button>
   <button class="b fb" id="guideBtn">PIL: AV (G)</button><button class="b fb" id="camBtn">KAMERA (C)</button>
   <button class="b fb" id="cabinBtn">KABIN (K)</button><button class="b fb" id="wxBtn">VÆR: SOL ☀️ (V)</button>
-  <button class="b fb" id="tiltBtn">VIPP: AV 📱</button>
+  <button class="b fb" id="tiltBtn">VIPP: AV 📱</button><button class="b red fb" id="restartBtn">🔄 TIL START (R)</button>
 </div>
 <canvas id="instr" width="660" height="140" style="display:none;position:fixed;left:50%;bottom:8px;transform:translateX(-50%);width:min(56vw,660px);z-index:10;border-radius:14px;box-shadow:0 4px 14px #0007"></canvas>
 <div id="warn"></div>
@@ -1051,7 +1052,7 @@ function flyStep(dt) {
   const gt = guideTarget(P), lx = gt.x - P.x, lz = gt.z - P.z;
   const rel = Math.atan2(-lz, lx) - fl.h;
   hud.innerHTML = `🎯 ${guideTo.name} <b>${(dist / 1000).toFixed(1)} km</b> <span style="display:inline-block;transform:rotate(${-Math.PI / 2 - rel}rad)">➜</span> &nbsp; 💨 ${windTxt()}`;
-  if (alt > 30 && !wonMsg) { wonMsg = true; say(`🎉 Du flyr! Sett hjulene opp (L) og flaps til 0 (F). Fly til ${guideTo.name}, se kartet.`); }
+  if (alt > 30 && !wonMsg) { try { localStorage.setItem(flownKey, "1"); } catch (e) {} wonMsg = true; say(`🎉 Du flyr! Sett hjulene opp (L) og flaps til 0 (F). Fly til ${guideTo.name}, se kartet.`); }
   recordFrame(dt);
   if (frameN % 4 === 0) drawMap(); updateGuide();
 }
@@ -1998,7 +1999,7 @@ function loop() {
   requestAnimationFrame(loop);
 }
 if (location.hash === "#debug") window.__fp = { renderer, scene, pressButton, btnMeshes, get inCockpit() { return inCockpit; }, myPlane, police, officers, policeCar, camera, player, wcam, controls, decide, startBoarding, get phase() { return phase; }, get current() { return current; }, passengers,
-  sim: { fl, enterPlane, enterCockpit, nextFlight, applyWeather, camToCabin, camToOutside, camToCockpit, startReplay, setTarget, startEmergency, cabinPax, atc, birds, rec, toggleGear,
+  sim: { quickFly, backToStart, fl, enterPlane, enterCockpit, nextFlight, applyWeather, camToCabin, camToOutside, camToCockpit, startReplay, setTarget, startEmergency, cabinPax, atc, birds, rec, toggleGear,
     setPhase: v => phase = v, setStep: v => step = v, get inCabin() { return inCabin; } } };
 scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
   ms.forEach(m => { if (m.map && m.map.isCanvasTexture) { m.map.colorSpace = THREE.SRGBColorSpace; m.map.anisotropy = 4; m.map.needsUpdate = true; }
@@ -2040,6 +2041,25 @@ mergeIn(scene, 120);
 mergeGroups.forEach(g => mergeIn(g));
 mergeIn(cockpit);
 scene.traverse(o => { if (o.isMesh && o.parent === scene && !o.userData.dyn) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
+// ---------- Snarvei: rett til rullebanen når du har flydd før ----------
+const flownKey = "flyplass_har_flydd";
+const hasFlown = () => { try { return localStorage.getItem(flownKey) === "1"; } catch (e) { return false; } };
+const quickBtn = document.getElementById("quickBtn");
+if (hasFlown()) quickBtn.style.display = "block";
+function quickFly() {
+  if (phase !== "walk") return;
+  quickBtn.style.display = "none"; act.style.display = "none"; check.style.display = "none"; closeBtn.style.display = "none";
+  player.visible = false; phase = "boardPlane"; enterCockpit();
+  step = CHECK.length; btnMeshes.forEach(m => { if (m.userData.key) m.userData.on = true; });
+  fl.from = HOME; nextFlight();
+}
+quickBtn.onclick = quickFly;
+function backToStart() {
+  if (!["fly", "landed", "crashed"].includes(phase)) return;
+  act.style.display = "none"; nextFlight(); say("🔄 Tilbake på starten av rullebanen. Vent på klarering fra tårnet...");
+}
+document.getElementById("restartBtn").onclick = backToStart;
+addEventListener("keydown", e => { if (e.key.toLowerCase() === "r" && cockpit.visible) backToStart(); });
 document.getElementById("guideBtn").onclick = () => toggleGuide();
 document.getElementById("camBtn").onclick = () => inCockpit ? camToOutside() : camToCockpit();
 loop();
