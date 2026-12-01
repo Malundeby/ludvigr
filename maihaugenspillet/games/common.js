@@ -238,6 +238,9 @@
     const stars = r.stars || 0, coins = (r.coins || 0) + (r.park || 0);
     host.sfx(stars > 0 ? 'win' : 'bad');
     if (coins) { host.addCoins(coins); refreshCoins(); }
+    // egen rekord lagres per spill (høyere poeng er bedre)
+    const dat = host.opts && host.opts.data;
+    if (dat && r.score > 0 && r.score > (dat.best || 0)) dat.best = Math.round(r.score);
     const txt = r.text || '';
     // topplista for denne leken vises når spillet er over
     let topHtml = '', topSay = '';
@@ -576,7 +579,14 @@
       panel: el => { dlgOpen = true; ui.innerHTML = ''; ui.appendChild(el); }, layer: el => { ui.innerHTML = ''; ui.appendChild(el); }, clearPanel: () => { ui.innerHTML = ''; dlgOpen = false; }, say: h.say, sfx: (k, ...rest) => { autoFx(k); return h.sfx(k, ...rest); }, refreshCoins,
       coins: () => h.getCoins(), addCoins: n => { h.addCoins(n); refreshCoins(); },
       math: () => h.getMath(), mathResult: ok => { if (!h.noMath) h.mathResult(ok); }, apply: eff => h.apply(eff),
-      shirt: h.shirt, opts: h.opts || {}, close
+      shirt: h.shirt, opts: h.opts || {}, close,
+      // egen rekord og antall stjerner fra før: spillene blir litt vanskeligere for hver stjerne
+      best: () => ((h.opts || {}).data || {}).best || 0, level: () => Math.min(3, (h.opts || {}).stars || 0),
+      bestBadge(x, y, score) {
+        const b = ((h.opts || {}).data || {}).best || 0; if (!b) return;
+        const ny = score > b, t = ny ? '🏆 NY REKORD!' : `🏆 REKORD ${b} · ${b - score + 1} IGJEN`;
+        D.label(t, x, y, 20, ny ? '#ffcf2e' : 'rgba(18,23,54,.8)', ny ? '#121736' : '#fff');
+      }
     };
     game.api = api; MG.cur = game; FX.clear();
     api.fx = FX;

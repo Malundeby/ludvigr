@@ -18,9 +18,9 @@
       this.t = 0; this.queue = []; this.gone = []; this.served = 0; this.misses = 0; this.people = 0; this.earned = 0; this.flash = null;
       this.total = 8 + Math.min(8, Math.max(0, api.opts.extra || 0)); this.spawned = 0; this.nextIn = 0.5; this.state = 'intro';
       api.dialog(`<div class="row2 sayrow"><h3>BILLETTLUKA 🎟️</h3></div>
-        <div class="vis" style="font-size:26px"><span>🧑 20</span><span>🧒 10</span><span>👴 15</span><span>👶 0</span></div>
+        <div class="vis" style="font-size:26px"><span>🧑 20</span><span>🧒 10</span><span>👴 15</span><span>👶 0</span><span>👨‍👩‍👧‍👦 50</span></div>
         <p>REGN UT HVA BILLETTENE KOSTER.<br>PENGENE GÅR TIL PARKKASSA 🏛️</p>`, [['ÅPNE LUKA', 1]],
-        { sayText: 'Billettluka. Voksen koster 20 kroner, barn 10, honnør 15, og barn under tre år går gratis. Regn ut hva billettene koster. Pengene går til parkkassa.' })
+        { sayText: 'Billettluka. Voksen koster 20 kroner, barn 10, honnør 15, og barn under tre år går gratis. Familiebillett for to voksne og to barn koster 50 kroner. Regn ut hva billettene koster. Pengene går til parkkassa.' })
         .then(() => { this.state = 'open'; this.loop(); });
     },
     makeGroup() {
@@ -29,7 +29,10 @@
       if (lvl <= 1) { const k = pick(['v', 'b']); for (let i = 0; i < n; i++) m.push(k); }
       else { m.push(pick(['v', 'v', 'h'])); for (let i = 1; i < n; i++) m.push(pick(lvl >= 3 ? ['v', 'b', 'b', 'h', 's'] : ['v', 'b', 'b'])); }
       m.sort((a, b) => 'vhbs'.indexOf(a) - 'vhbs'.indexOf(b));
-      return { m, x: 1300, cl: m.map(() => pick(CLOTH)), hr: m.map(() => pick(HAIR)) };
+      // familiebillett: to voksne og to barn koster 50 kr i stedet for 60
+      if (lvl >= 2 && Math.random() < 0.25) { m.length = 0; m.push('v', 'v', 'b', 'b'); }
+      const fam = m.join('') === 'vvbb' && lvl >= 2;
+      return { m, fam, x: 1300, cl: m.map(() => pick(CLOTH)), hr: m.map(() => pick(HAIR)) };
     },
     async loop() {
       const a = this.api;
@@ -39,9 +42,9 @@
         this.cur = g;
         const counts = {}; for (const k of g.m) counts[k] = (counts[k] || 0) + 1;
         const say = Object.keys(counts).map(k => `${counts[k]} ${counts[k] === 1 ? T[k].name.toLowerCase() : T[k].many.toLowerCase()}`).join(' og ');
-        const sum = g.m.reduce((s, k) => s + T[k].price, 0);
-        const vis = g.m.map(k => `<span>${T[k].em}<div style="font-size:18px">${T[k].price} KR</div></span>`).join('<span class="op">+</span>') + '<span class="op">=</span><span class="q">?</span>';
-        const r1 = await a.ask(`${Object.keys(counts).map(k => `${counts[k]} ${counts[k] === 1 ? T[k].name : T[k].many}`).join(' + ')}<br>HVA KOSTER DET?`, sum, `Hei! Vi vil ha billett til ${say}. Hva koster det?`, vis);
+        const sum = g.fam ? 50 : g.m.reduce((s, k) => s + T[k].price, 0);
+        const vis = g.fam ? `<span>👨‍👩‍👧‍👦<div style="font-size:18px">FAMILIE</div></span><span class="op">=</span><span class="q">?</span>` : g.m.map(k => `<span>${T[k].em}<div style="font-size:18px">${T[k].price} KR</div></span>`).join('<span class="op">+</span>') + '<span class="op">=</span><span class="q">?</span>';
+        const r1 = g.fam ? await a.ask('FAMILIEBILLETT: 2 VOKSNE + 2 BARN<br>HVA KOSTER DET?', sum, 'Hei! Vi er en familie med to voksne og to barn. Hva koster familiebilletten?', vis) : await a.ask(`${Object.keys(counts).map(k => `${counts[k]} ${counts[k] === 1 ? T[k].name : T[k].many}`).join(' + ')}<br>HVA KOSTER DET?`, sum, `Hei! Vi vil ha billett til ${say}. Hva koster det?`, vis);
         if (this.dead) return;
         if (r1 === null) continue;
         a.mathResult(r1); if (!r1 || !a.firstTry()) this.misses++;

@@ -9,7 +9,7 @@
     init(api) {
       this.t = 0; this.left = TIME; this.state = 'intro'; this.pieces = 0; this.logs = 0;
       this.data = api.opts.data || {}; this.data.biter = this.data.biter || 0;
-      this.mx = 0; this.mdir = 1; this.speed = 0.9; this.zone = 0.3; this.swing = 0; this.stuck = 0; this.flyers = []; this.flash = null;
+      this.mx = 0; this.mdir = 1; this.speed = 0.9 + api.level() * 0.1; this.zone = 0.3 - api.level() * 0.03; this.combo = 0; this.comboKr = 0; this.swing = 0; this.stuck = 0; this.flyers = []; this.flash = null;
       this.newLog();
       const extra = this.data.biter ? ` Du har ${this.data.biter} biter fra sist.` : '';
       api.dialog('<div class="row2 sayrow"><h3>HOGG VED</h3></div><p>TRYKK NÅR PILEN ER PÅ DET GRØNNE.<br>BOMMER DU, SITTER ØKSA FAST. DA MÅ DU TRYKKE FORT!<br>10 BITER = 1 SEKK.</p>',
@@ -43,8 +43,10 @@
             this.split = 0.45; a.sfx('chop'); this.pieces += 2; this.logs++;
             for (const s of [-1, 1]) this.flyers.push({ x: 600 + s * 30, y: 420, vx: s * rnd(250, 380), vy: -rnd(450, 650), r: 0, vr: s * 9, t: 0, w: this.logW / 2, h: this.logH });
             this.speed = Math.min(2.1, this.speed + 0.07); this.zone = Math.max(0.13, this.zone - 0.012);
+            // treff på rad: hver femte gir 1 kr ekstra
+            this.combo++; if (this.combo % 5 === 0) { this.comboKr++; a.sfx('coin'); this.flash = { txt: `${this.combo} PÅ RAD! +1 KR 🔥`, t: 1.2 }; }
           } else {
-            this.stuck = 5 + Math.floor(this.logs / 5); a.sfx('bad'); this.flash = { txt: 'ØKSA SITTER FAST! TRYKK FORT!', t: 1.6 }; a.say('Øksa sitter fast! Trykk fort!');
+            this.stuck = 5 + Math.floor(this.logs / 5); this.combo = 0; a.sfx('bad'); this.flash = { txt: 'ØKSA SITTER FAST! TRYKK FORT!', t: 1.6 }; a.say('Øksa sitter fast! Trykk fort!');
           }
         }
       }
@@ -56,7 +58,7 @@
       const sacks = Math.floor(this.data.biter / PER_SACK);
       this.data.biter -= sacks * PER_SACK;
       const stars = sacks >= 4 ? 3 : sacks >= 2 ? 2 : sacks >= 1 ? 1 : 0;
-      if (!sacks) return a.finish({ stars: 0, text: `DU HOGG ${this.pieces} BITER. DU TRENGER 10 FOR EN SEKK. BITENE TAS VARE PÅ TIL NESTE GANG!` });
+      if (!sacks) return a.finish({ stars: 0, coins: this.comboKr, score: this.logs, text: `DU HOGG ${this.pieces} BITER. DU TRENGER 10 FOR EN SEKK. BITENE TAS VARE PÅ TIL NESTE GANG!` });
       await a.dialog(`<div class="row2 sayrow"><h3>DU FYLTE ${sacks} ${sacks === 1 ? 'SEKK' : 'SEKKER'}!</h3></div><p style="font-size:44px">${'🪵'.repeat(Math.min(sacks, 8))}</p><p>NÅ KOMMER KUNDENE.</p>`,
         [['SELG', 1]], { sayText: `Du fylte ${sacks} ${sacks === 1 ? 'sekk' : 'sekker'}. Nå kommer kundene.` });
       let left = sacks, earned = 0, unsold = 0;
@@ -72,7 +74,7 @@
       this.data.biter += unsold * PER_SACK;
       let text = `DU SOLGTE VED FOR ${earned} KR.`;
       if (unsold) text += `<br>${unsold} ${unsold === 1 ? 'SEKK' : 'SEKKER'} BLE IKKE SOLGT. DE TAS VARE PÅ TIL NESTE GANG.`;
-      a.finish({ stars, coins: earned, text });
+      a.finish({ stars, coins: earned + this.comboKr, score: this.logs, text: text + (this.comboKr ? `<br>+${this.comboKr} KR FOR TREFF PÅ RAD 🔥` : '') });
     },
     draw(g) {
       const D = this.api.D;
@@ -136,6 +138,7 @@
       D.rr(20, 20, 330, 56, 28, 'rgba(18,23,54,.85)');
       const total = (this.data.biter || 0) + this.pieces;
       D.text(`⏱ ${Math.ceil(this.left)}   🪵 ${total} BITER`, 185, 49, 26, '#fff');
+      if (this.state === 'play') { if (this.combo >= 2) D.label(`🔥 ${this.combo} PÅ RAD`, 600, 100, 24, '#e0763a'); this.api.bestBadge(600, 40, this.logs); }
       // sekk-måler
       D.rr(20, 90, 330, 30, 15, 'rgba(18,23,54,.6)'); D.rr(24, 94, 322 * ((total % PER_SACK) / PER_SACK), 22, 11, '#ffcf2e');
       D.text(`SEKKER: ${Math.floor(total / PER_SACK)}`, 185, 106, 18, '#fff');

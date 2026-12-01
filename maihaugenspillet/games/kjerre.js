@@ -4,6 +4,8 @@
   const rnd = (a, b) => a + Math.random() * (b - a);
   const COLS = ['#e0453a', '#2f6fd6', '#ffcf2e', '#8e4fd6', '#ff8a1e', '#3e9a41'];
   const HAIR = ['#7a4a1e', '#f2d16b', '#2b1a10', '#b5523b', '#9a9a9a'];
+  // steder gjestene kan ville til: navn, lengde, pris og veisving
+  const DEST = [{ n: 'STAVKIRKA', em: '⛪', len: 4200, fare: 10, amp: 0.7 }, { n: 'BREISJØEN', em: '🏞️', len: 5700, fare: 15, amp: 0.85 }, { n: 'SETRA', em: '🛖', len: 7200, fare: 20, amp: 1 }];
 
   MG.games.kjerre = {
     snow: true, title: 'Hest og kjerre',
@@ -16,10 +18,14 @@
     },
     async choose() {
       const a = this.api, n = 2 + Math.floor(Math.random() * 3);
-      const v = await a.dialog(`<div class="row2 sayrow"><h3>${n} GJESTER VENTER!</h3></div><p>${'🧑'.repeat(n)}</p><p>KJØR FORSIKTIG I SVINGENE OG UNNGÅ STEINER OG SØLEPYTTER.<br>STYR MED FINGEREN. HOLD «FORT» FOR Å KJØRE FORTERE.</p>`,
-        [['KORT TUR · 10 KR', 1], ['LANG TUR · 20 KR', 2, 'alt']],
-        { sayText: `${n} gjester venter. Kort tur koster 10 kroner, lang tur koster 20 kroner. Kjør forsiktig i svingene, og unngå steiner og sølepytter. Styr med fingeren, og hold fort for å kjøre fortere.` });
-      this.fare = v === 2 ? 20 : 10; this.len = v === 2 ? 7200 : 4200; this.amp = v === 2 ? 1 : 0.7;
+      // gjestene sier hvor de vil. Kjører du dit de vil, får du 3 kr i drikkepenger.
+      const want = MG.ri(0, DEST.length - 1), W = DEST[want];
+      const v = await a.dialog(`<div class="row2 sayrow"><h3>${n} GJESTER VENTER!</h3></div><p>${'🧑'.repeat(n)}</p><p>«VI VIL TIL ${W.n} ${W.em}!»<br>VELG HVOR DU KJØRER. KJØR FORSIKTIG OG UNNGÅ STEINER OG SØLEPYTTER.<br>STYR MED FINGEREN. HOLD «FORT» FOR Å KJØRE FORTERE.</p>`,
+        DEST.map((d, i) => [`${d.em} ${d.n} · ${d.fare} KR`, i, i === want ? '' : 'alt']),
+        { sayText: `${n} gjester venter. De sier: Vi vil til ${W.n.toLowerCase()}! Velg hvor du kjører. Kjør forsiktig, og unngå steiner og sølepytter.` });
+      this.dest = DEST[v] || DEST[0]; this.wanted = v === want;
+      if (!this.wanted) a.say(`Hmm, gjestene ville egentlig til ${W.n.toLowerCase()}.`);
+      this.fare = this.dest.fare; this.len = this.dest.len; this.amp = this.dest.amp;
       this.guests = Array.from({ length: n }, (_, i) => ({ n: 0, tol: rnd(0.8, 1.25), sick: false, col: COLS[(i * 2 + n) % COLS.length], hair: HAIR[(i + n) % HAIR.length] }));
       this.obs = [];
       for (let s = 500; s < this.len - 300; s += rnd(330, 560)) this.obs.push({ s, off: rnd(-90, 90), type: Math.random() < 0.45 ? 'stein' : Math.random() < 0.6 ? 'pytt' : 'hump', hit: false });
@@ -91,9 +97,9 @@
         a.mathResult(ok2);
       }
       if (ok1 && ok2) bonus = 2;
-      const net = (n - sick) * F, stars = sick === 0 ? 3 : sick === 1 ? 2 : 1;
+      const tip = this.wanted && sick < n ? 3 : 0, net = (n - sick) * F + tip, stars = sick === 0 ? 3 : sick === 1 ? 2 : 1;
       // poeng: tid fram til mål pluss 3 sekunder for hvert treff på en hindring (lavest er best), i tideler
-      a.finish({ stars, coins: net + bonus, score: Math.round((this.time + 3 * (this.hits || 0)) * 10), text: (sick ? `${sick} AV ${n} GJESTER BLE KVALME.` : 'INGEN BLE KVALME. FLOTT KJØRT!') + `<br>DU TJENTE ${net} KR.` + (bonus ? '<br>+2 KR FOR RIKTIG REGNING!' : '') });
+      a.finish({ stars, coins: net + bonus, score: Math.round((this.time + 3 * (this.hits || 0)) * 10), text: (sick ? `${sick} AV ${n} GJESTER BLE KVALME.` : 'INGEN BLE KVALME. FLOTT KJØRT!') + (tip ? `<br>DU KJØRTE DIT GJESTENE VILLE! +3 KR I DRIKKEPENGER` : '') + `<br>DU TJENTE ${net} KR.` + (bonus ? '<br>+2 KR FOR RIKTIG REGNING!' : '') });
     },
     face(g, x, y, r, gst) {
       const D = this.api.D, n = gst.n, sick = gst.sick;
@@ -131,7 +137,7 @@
       g.strokeStyle = 'rgba(255,240,200,.25)'; g.lineWidth = 3;
       for (const o of [-40, 50]) { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x + o, y) : g.moveTo(x + o, y)); g.stroke(); }
       // mål
-      if (this.len) { const fy = CART_Y - (this.len - s); if (fy > -40 && fy < 840) { const fx = this.cx(this.len); for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#fff' : '#121736'; g.fillRect(fx - ROAD_W / 2 + i * ROAD_W / 10, fy - 10, ROAD_W / 10, 20); } D.label('BJØRNSTAD', fx, fy - 40, 26, '#3e9a41'); } }
+      if (this.len) { const fy = CART_Y - (this.len - s); if (fy > -40 && fy < 840) { const fx = this.cx(this.len); for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#fff' : '#121736'; g.fillRect(fx - ROAD_W / 2 + i * ROAD_W / 10, fy - 10, ROAD_W / 10, 20); } D.label(`${(this.dest || DEST[0]).em} ${(this.dest || DEST[0]).n}`, fx, fy - 40, 26, '#3e9a41'); } }
       // hindringer
       for (const o of this.obs || []) {
         const y = CART_Y - (o.s - s); if (y < -40 || y > 840) continue; const x = this.cx(o.s) + o.off;

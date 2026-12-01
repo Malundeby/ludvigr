@@ -5,7 +5,8 @@
   const KINDS = {
     abbor: { name: 'ABBOR', value: 5, col: '#6f8f3a', len: 34, win: 0.9 },
     orret: { name: 'ØRRET', value: 12, col: '#8a7a6a', len: 46, win: 0.75 },
-    gull:  { name: 'GULLFISK', value: 30, col: '#f0a81c', len: 40, win: 0.6 }
+    gull:  { name: 'GULLFISK', value: 30, col: '#f0a81c', len: 40, win: 0.6 },
+    gjedde: { name: 'STORGJEDDA', value: 60, col: '#4f6a2a', len: 72, win: 0.45 }
   };
   const ISLANDS = [[760, 560, 110], [1620, 980, 140], [1500, 420, 70]];
   const DOCK = { x: 1200, y: 1480 };
@@ -30,18 +31,22 @@
     pauseOnDialog: true,
     init(api) {
       this.t = 0; this.state = 'intro'; this.x = DOCK.x; this.y = DOCK.y - 90; this.a = 0; this.v = 0; this.w = 0;
-      this.oar = [0, 0]; this.target = null; this.trail = []; this.caught = []; this.flash = null; this.fishing = null; this.keys = {};
+      this.oar = [0, 0]; this.target = null; this.trail = []; this.caught = []; this.flash = null; this.fishing = null; this.keys = {}; this.extra = 0; this.jobs = 0;
+      this.bottle = null; this.bottleT = 4; this.guest = null; this.guestT = 8;
       this.schools = []; for (let i = 0; i < 5; i++) this.schools.push(this.newSchool());
-      api.dialog('<div class="row2 sayrow"><h3>RO PÅ VANNET 🚣</h3></div><p>RO FRITT RUNDT PÅ BREISJØEN.<br>TRYKK VENSTRE OG HØYRE ÅRE OM HVERANDRE, ELLER TRYKK PÅ VANNET DER DU VIL RO.<br>SER DU FISK, KAN DU FISKE 🎣<br>TRYKK FERDIG NÅR DU VIL RO I LAND.</p>',
-        [['RO UT!', 1]], { sayText: 'Ro på vannet. Trykk venstre og høyre åre om hverandre, eller trykk på vannet der du vil ro. Ser du fisk, kan du fiske. Trykk ferdig når du vil ro i land.' })
+      api.dialog('<div class="row2 sayrow"><h3>RO PÅ VANNET 🚣</h3></div><p>RO FRITT RUNDT PÅ BREISJØEN.<br>TRYKK VENSTRE OG HØYRE ÅRE OM HVERANDRE, ELLER TRYKK PÅ VANNET DER DU VIL RO.<br>SER DU FISK, KAN DU FISKE 🎣<br>ABBOR PÅ GRUNNA I NORD, ØRRET PÅ DYPET I SØR, GULLFISK MIDT UTE. KANSKJE FINNER DU STORGJEDDA!<br>HENT FLASKEPOST 🍾 OG RO GJESTER OVER SJØEN 🧑 FOR PENGER.<br>TRYKK FERDIG NÅR DU VIL RO I LAND.</p>',
+        [['RO UT!', 1]], { sayText: 'Ro på vannet. Trykk venstre og høyre åre om hverandre, eller trykk på vannet der du vil ro. Ser du fisk, kan du fiske. Abbor er det mest av på grunna i nord, ørret på dypet i sør, og gullfisk midt ute. Kanskje finner du storgjedda! Du kan også hente flaskepost og ro gjester over sjøen for penger. Trykk ferdig når du vil ro i land.' })
         .then(() => { this.state = 'row'; });
     },
     newSchool() {
       let x, y, n = 0;
       do { x = rnd(200, WW - 200); y = rnd(200, WH - 200); n++; } while (n < 50 && (!inLake(x, y, 90) || Math.hypot(x - (this.x || 0), y - (this.y || 0)) < 400));
-      const far = Math.hypot((x - CX) / RX, (y - CY) / RY) < 0.45, r = Math.random();
-      const kind = r < (far ? 0.18 : 0.05) ? 'gull' : r < (far ? 0.6 : 0.35) ? 'orret' : 'abbor';
-      return { x, y, kind, ph: rnd(0, 6), n: kind === 'gull' ? 2 : 4, vx: rnd(-14, 14), vy: rnd(-10, 10), alpha: 0 };
+      // ulike steder gir ulike fisker: abbor på grunna i nord, ørret på dypet i sør, gullfisk midt ute.
+      // Storgjedda er sjelden og kan bare være én av gangen.
+      const far = Math.hypot((x - CX) / RX, (y - CY) / RY) < 0.45, north = y < CY - 120, south = y > CY + 120, r = Math.random();
+      const hasG = (this.schools || []).some(q => q.kind === 'gjedde');
+      const kind = !hasG && r < 0.05 ? 'gjedde' : far ? (r < 0.3 ? 'gull' : r < 0.65 ? 'orret' : 'abbor') : north ? (r < 0.8 ? 'abbor' : 'orret') : south ? (r < 0.75 ? 'orret' : 'abbor') : (r < 0.5 ? 'orret' : 'abbor');
+      return { x, y, kind, ph: rnd(0, 6), n: kind === 'gjedde' ? 1 : kind === 'gull' ? 2 : 4, vx: rnd(-14, 14), vy: rnd(-10, 10), alpha: 0 };
     },
     // knappene nederst
     btns() { return { l: { x: 30, y: 650, w: 250, h: 120 }, r: { x: 920, y: 650, w: 250, h: 120 }, fish: { x: 470, y: 650, w: 260, h: 120 }, done: { x: 1000, y: 96, w: 180, h: 60 } }; },
@@ -91,9 +96,38 @@
           const K = KINDS[f.s.kind]; this.caught.push(f.s.kind); this.api.sfx('coin');
           this.shown = { kind: f.s.kind, t: 2.2 }; this.api.fx.burst(600, 330, { kind: 'confetti', n: 28, speed: 360, up: 180 });
           this.api.say(`Du fikk en ${K.name.toLowerCase()}! Den er verdt ${K.value} kroner.`);
+          if (f.s.kind === 'gjedde') { const d = this.api.opts.data || {}; d.gjedde = (d.gjedde || 0) + 1; this.flash = { txt: `STORGJEDDA! 🏆 DU HAR FANGET ${d.gjedde} I SOMMER`, t: 2.6 }; this.api.say('Wow! Du fanget storgjedda!'); }
           const i = this.schools.indexOf(f.s); this.schools[i] = this.newSchool();
           this.stopFish();
         }
+      }
+    },
+    lakeSpot(minD) {
+      let x, y, n = 0;
+      do { x = rnd(200, WW - 200); y = rnd(200, WH - 200); n++; } while (n < 80 && (!inLake(x, y, 90) || Math.hypot(x - this.x, y - this.y) < (minD || 500)));
+      return { x, y };
+    },
+    shoreSpot(minD, from) {
+      // et sted like innenfor strandkanten
+      for (let n = 0; n < 80; n++) {
+        const th = Math.random() * Math.PI * 2, e = edge(th) * 0.86, x = CX + Math.cos(th) * RX * e, y = CY + Math.sin(th) * RY * e;
+        const f = from || this;
+        if (inLake(x, y, 40) && Math.hypot(x - f.x, y - f.y) > minD) return { x, y };
+      }
+      return this.lakeSpot(minD);
+    },
+    missions(dt) {
+      if (this.state !== 'row' && this.state !== 'fish') return;
+      if (!this.bottle) { this.bottleT -= dt; if (this.bottleT <= 0) { this.bottle = this.lakeSpot(600); this.flash = { txt: 'FLASKEPOST I VANNET! 🍾', t: 1.6 }; } }
+      else if (Math.hypot(this.bottle.x - this.x, this.bottle.y - this.y) < 80) {
+        this.bottle = null; this.bottleT = 20; this.extra += 5; this.jobs++; this.api.sfx('coin');
+        this.flash = { txt: 'FLASKEPOST! ' + MG.pick(['ET SKATTEKART!', 'EN HILSEN FRA ØYA!', 'ET GAMMELT BREV!']) + ' +5 KR', t: 2.2 }; this.api.say('Du fant flaskepost! Fem kroner.');
+      }
+      if (!this.guest) { this.guestT -= dt; if (this.guestT <= 0) { const at = this.shoreSpot(500); this.guest = { x: at.x, y: at.y, on: false }; this.flash = { txt: 'EN GJEST VIL OVER SJØEN! 🧑', t: 1.6 }; } }
+      else if (!this.guest.on && Math.hypot(this.guest.x - this.x, this.guest.y - this.y) < 120) {
+        this.guest.on = true; this.guest.to = this.shoreSpot(900, this.guest); this.api.sfx('good'); this.api.say('Takk! Kan du ro meg til flagget?'); this.flash = { txt: 'RO GJESTEN TIL FLAGGET 🚩', t: 1.8 };
+      } else if (this.guest.on && Math.hypot(this.guest.to.x - this.x, this.guest.to.y - this.y) < 120) {
+        this.guest = null; this.guestT = 10; this.extra += 8; this.jobs++; this.api.sfx('coin'); this.flash = { txt: 'GJESTEN BETALTE 8 KR! 🪙', t: 1.8 }; this.api.say('Tusen takk for turen! Her er åtte kroner.');
       }
     },
     scare(s) { s.vx = (s.x - this.x) * 0.6; s.vy = (s.y - this.y) * 0.6; s.flee = 2; },
@@ -102,8 +136,9 @@
       if (this.state === 'done' || this.state === 'intro') return;
       this.state = 'done'; this.fishing = null;
       const vals = this.caught.map(k => KINDS[k].value), sum = vals.reduce((s, v) => s + v, 0), n = vals.length;
-      this.api.finish({ stars: n >= 5 ? 3 : n >= 2 ? 2 : 1, coins: sum, score: sum,
-        text: n ? `DU FIKK ${n} FISK OG SOLGTE DEM FOR ${sum} KR.` : 'EN FIN TUR PÅ VANNET, MEN INGEN FISK I DAG.',
+      const ex = this.extra || 0;
+      this.api.finish({ stars: n + this.jobs >= 5 ? 3 : n + this.jobs >= 2 ? 2 : 1, coins: sum + ex, score: sum + ex,
+        text: (n ? `DU FIKK ${n} FISK OG SOLGTE DEM FOR ${sum} KR.` : 'EN FIN TUR PÅ VANNET, MEN INGEN FISK I DAG.') + (ex ? `<br>OPPDRAG: +${ex} KR` : ''),
         sayText: n ? `Du fikk ${n} fisk og solgte dem for ${sum} kroner.` : 'En fin tur på vannet, men ingen fisk i dag.' });
     },
     update(dt) {
@@ -145,6 +180,8 @@
       else this.v = 0;
       if (this.v > 40 && (!this.trail.length || Math.hypot(this.trail[this.trail.length - 1][0] - this.x, this.trail[this.trail.length - 1][1] - this.y) > 14)) this.trail.push([this.x - Math.sin(this.a) * 60, this.y + Math.cos(this.a) * 60, 0]);
       this.trail = this.trail.filter(p => (p[2] += dt) < 1.6);
+      // flaskepost og gjester som skal over sjøen
+      this.missions(dt);
       // kamera følger båten
       this.camX = Math.max(0, Math.min(WW - 1200, this.x - 600)); this.camY = Math.max(0, Math.min(WH - 800, this.y - 430));
     },
@@ -204,7 +241,7 @@
           const hd = Math.atan2(s.vy || 0.01, s.vx || 0.01), ox = ((k % 2) * 2 - 1) * 22 + Math.sin(s.ph * 2 + k) * 4, oy = (k - (s.n - 1) / 2) * 26;
           const fx = s.x + Math.cos(hd) * oy * 0.6 - Math.sin(hd) * ox, fy = s.y + Math.sin(hd) * oy * 0.6 + Math.cos(hd) * ox;
           g.save(); g.translate(fx, fy); g.rotate(hd + Math.PI / 2 + Math.sin(t * 6 + k) * 0.12); g.globalAlpha = s.alpha * 0.55;
-          g.fillStyle = s.kind === 'gull' ? 'rgba(240,168,28,.85)' : 'rgba(15,40,70,.8)';
+          g.fillStyle = s.kind === 'gull' ? 'rgba(240,168,28,.85)' : s.kind === 'gjedde' ? 'rgba(40,60,20,.9)' : 'rgba(15,40,70,.8)';
           g.beginPath(); g.ellipse(0, 0, K.len / 5, K.len / 2, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(0, K.len / 2 - 4); g.lineTo(-9, K.len / 2 + 10 + Math.sin(t * 8 + k) * 3); g.lineTo(9, K.len / 2 + 10 - Math.sin(t * 8 + k) * 3); g.closePath(); g.fill();
           g.restore();
         }
@@ -216,7 +253,16 @@
       for (const [px, py, pt] of this.trail) { g.strokeStyle = `rgba(255,255,255,${0.5 * (1 - pt / 1.6)})`; g.lineWidth = 3; g.beginPath(); g.ellipse(px, py, 10 + pt * 26, 4 + pt * 10, this.a, 0, 7); g.stroke(); }
       // mål når man har trykket på vannet
       if (this.target) { g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.arc(this.target.x, this.target.y, 18 + Math.sin(t * 6) * 4, 0, 7); g.stroke(); }
+      // flaskepost
+      if (this.bottle) { const b = this.bottle, bob = Math.sin(t * 3) * 4; g.save(); g.translate(b.x, b.y + bob); g.rotate(0.5 + Math.sin(t * 2) * 0.15);
+        g.strokeStyle = `rgba(255,255,255,${0.5 + Math.sin(t * 4) * 0.3})`; g.lineWidth = 3; g.beginPath(); g.ellipse(0, 10, 40, 14, 0, 0, 7); g.stroke();
+        D.rr(-12, -30, 24, 50, 8, 'rgba(120,200,140,.85)', '#121736', 3); D.rr(-6, -40, 12, 12, 3, '#a77a4a', '#121736', 2); D.rr(-7, -18, 14, 22, 2, '#fff6dc'); g.restore();
+        D.label('FLASKEPOST', b.x, b.y - 60, 18, '#2f6fd6'); }
+      // gjest som venter, og flagget den skal til
+      if (this.guest && !this.guest.on) { MG.emo(g, '🧑', this.guest.x, this.guest.y - 10, 60); D.label('HENT MEG!', this.guest.x, this.guest.y - 60, 18, '#e0457b'); }
+      if (this.guest && this.guest.on) { const q = this.guest.to; g.strokeStyle = '#fff'; g.lineWidth = 4; g.beginPath(); g.arc(q.x, q.y, 60 + Math.sin(t * 5) * 6, 0, 7); g.stroke(); MG.emo(g, '🚩', q.x, q.y - 10, 60); }
       this.boat(g);
+      if (this.guest && this.guest.on) MG.emo(g, '🧑', this.x - Math.sin(this.a) * 40, this.y + Math.cos(this.a) * 40, 44);
       // snøre og dupp
       if (this.fishing) {
         const f = this.fishing, tx = this.x + Math.cos(this.a) * 46, ty = this.y + Math.sin(this.a) * 46;
@@ -231,11 +277,13 @@
       D.rr(mx - 8, my - 8, 196, WH * ms + 16, 14, 'rgba(18,23,54,.7)');
       g.save(); g.translate(mx, my); g.scale(ms, ms); lakePath(g); g.fillStyle = '#4f9fd6'; g.fill();
       for (const [ix, iy, ir] of ISLANDS) { g.fillStyle = '#7cb955'; g.beginPath(); g.arc(ix, iy, ir, 0, 7); g.fill(); }
-      for (const s of this.schools) if (s.alpha > 0.5) { g.fillStyle = s.kind === 'gull' ? '#ffcf2e' : '#121736'; g.beginPath(); g.arc(s.x, s.y, 40, 0, 7); g.fill(); }
+      for (const s of this.schools) if (s.alpha > 0.5) { g.fillStyle = s.kind === 'gull' ? '#ffcf2e' : s.kind === 'gjedde' ? '#e0453a' : '#121736'; g.beginPath(); g.arc(s.x, s.y, s.kind === 'gjedde' ? 55 : 40, 0, 7); g.fill(); }
+      if (this.bottle) { g.fillStyle = '#7ee081'; g.beginPath(); g.arc(this.bottle.x, this.bottle.y, 50, 0, 7); g.fill(); }
+      if (this.guest) { const q = this.guest.on ? this.guest.to : this.guest; g.fillStyle = '#fff'; g.beginPath(); g.arc(q.x, q.y, 55, 0, 7); g.fill(); }
       g.fillStyle = '#e0457b'; g.beginPath(); g.arc(this.x, this.y, 60, 0, 7); g.fill(); g.restore();
       // topplinje
       const sum = this.caught.reduce((s, k) => s + KINDS[k].value, 0);
-      D.rr(20, 20, 300, 56, 28, 'rgba(18,23,54,.85)'); D.text(`🐟 ${this.caught.length}   ${sum} KR`, 170, 49, 26, '#fff');
+      D.rr(20, 20, 300, 56, 28, 'rgba(18,23,54,.85)'); D.text(`🐟 ${this.caught.length}   ${sum + (this.extra || 0)} KR`, 170, 49, 26, '#fff');
       const B = this.btns();
       if (this.state !== 'intro' && this.state !== 'done') { D.rr(B.done.x, B.done.y + 5, B.done.w, B.done.h, 30, '#3b8ec2'); D.rr(B.done.x, B.done.y, B.done.w, B.done.h, 30, '#8fd3ff'); D.text('FERDIG ⚓', B.done.x + B.done.w / 2, B.done.y + 31, 24, '#08324d'); }
       // åreknapper og fiskeknapp

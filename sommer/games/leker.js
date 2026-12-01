@@ -7,6 +7,9 @@
   const SPOTS = [[190, 468, 58], [360, 474, 58], [630, 592, 54], [730, 600, 54], [955, 372, 50], [1080, 430, 54],
     [148, 618, 50], [300, 222, 40], [560, 735, 44], [1000, 668, 50], [800, 318, 40], [480, 604, 54], [150, 222, 40]];
 
+  // skap og skuffer man kan åpne: av og til ligger en leke gjemt inni
+  const BOXES = { kiste: { k: 'kiste', x: 420, y: 605, w: 120, h: 80, name: 'KISTA' }, skuff: { k: 'skuff', x: 860, y: 596, w: 220, h: 50, name: 'SKUFFEN' } };
+
   MG.games.leker = {
     title: 'Finn lekene',
     init(api) {
@@ -14,13 +17,23 @@
       const lvl = api.math(), n = lvl <= 1 ? 8 : lvl <= 2 ? 9 : lvl <= 3 ? 10 : 12;
       const spots = SPOTS.slice().sort(() => Math.random() - 0.5).slice(0, n), toys = TOYS.slice().sort(() => Math.random() - 0.5);
       this.toys = spots.map((s, i) => ({ x: s[0] + MG.rnd(-6, 6), y: s[1], s: s[2], e: toys[i % toys.length], found: false }));
-      this.n = n; this.found = 0;
-      api.dialog(`<div class="row2 sayrow"><h3>FINN LEKENE 🧸</h3></div><p>DRONNING SONJA HAR GJEMT ${n} LEKER I ROMMET.<br>TRYKK PÅ LEKENE NÅR DU SER DEM!</p>`,
-        [['START', 1]], { sayText: `Finn lekene. Dronning Sonja har gjemt ${n} leker i rommet. Trykk på lekene når du ser dem!` })
+      this.n = n; this.found = 0; this.open = {};
+      // en eller to av lekene gjemmes i kista eller skuffen
+      const hid = this.toys.slice().sort(() => Math.random() - 0.5).slice(0, MG.ri(1, 2));
+      hid.forEach((t, i) => this.hide(t, i ? 'skuff' : 'kiste'));
+      api.dialog(`<div class="row2 sayrow"><h3>FINN LEKENE 🧸</h3></div><p>DRONNING SONJA HAR GJEMT ${n} LEKER I ROMMET.<br>TRYKK PÅ LEKENE NÅR DU SER DEM!<br>NOEN LIGGER I KISTA ELLER I SKUFFEN 🧰</p>`,
+        [['START', 1]], { sayText: `Finn lekene. Dronning Sonja har gjemt ${n} leker i rommet. Trykk på lekene når du ser dem! Noen leker kan ligge i kista eller i skuffen under senga.` })
         .then(() => { this.state = 'play'; });
     },
+    hide(t, k) { const b = BOXES[k]; t.box = k; t.x = b.x + b.w / 2; t.y = b.y + b.h / 2; t.s = 54; },
     down(x, y) {
       if (this.state !== 'play') return;
+      // åpne og lukke kista og skuffen
+      for (const b of Object.values(BOXES)) if (x > b.x && x < b.x + b.w && y > b.y - 10 && y < b.y + b.h + 30) {
+        const t = this.toys.find(q => !q.found && q.box === b.k && !q.out);
+        if (t) { this.open[b.k] = 1; t.out = true; t.y = b.y - 30; this.api.sfx('pop'); this.api.say(`Det lå noe i ${b.name.toLowerCase()}!`); this.idle = 0; return; }
+        if (!this.toys.some(q => q.out && !q.found && Math.hypot(x - q.x, y - q.y) < q.s * 0.85)) { this.open[b.k] = this.open[b.k] ? 0 : 1; this.api.sfx('tick'); if (this.open[b.k]) this.api.say(`${b.name[0] + b.name.slice(1).toLowerCase()} er tom.`); return; }
+      }
       let best = null, bd = 1e9;
       for (const t of this.toys) if (!t.found) { const d = Math.hypot(x - t.x, y - t.y); if (d < t.s * 0.85 && d < bd) { bd = d; best = t; } }
       if (!best) return;
@@ -84,7 +97,7 @@
       // leker (før møblene som skjuler dem)
       const hint = this.state === 'play' && this.idle > 15 ? this.toys.find(t => !t.found) : null;
       if (hint) { g.strokeStyle = '#ffcf2e'; g.lineWidth = 6; g.globalAlpha = 0.5 + 0.5 * Math.sin(this.t * 6); g.beginPath(); g.arc(hint.x, hint.y, hint.s * 0.9, 0, 7); g.stroke(); g.globalAlpha = 1; }
-      for (const t of this.toys) if (!t.found) MG.emo(g, t.e, t.x, t.y, t.s);
+      for (const t of this.toys) if (!t.found && !t.box) MG.emo(g, t.e, t.x, t.y, t.s);
       // gardin
       g.fillStyle = '#8a5a30'; g.fillRect(720, 42, 400, 10); D.circ(720, 47, 9, '#6b4422'); D.circ(1120, 47, 9, '#6b4422');
       const cur = (x0, w) => { const cg = g.createLinearGradient(x0, 0, x0 + w, 0); for (let k = 0; k <= 4; k++) { cg.addColorStop(k / 4, k % 2 ? '#c03668' : '#f0609a'); } return cg; };
@@ -119,6 +132,12 @@
       g.fillStyle = '#6b2f22'; g.fillRect(420, 620, 120, 6); g.fillStyle = '#ffcf2e'; g.fillRect(470, 630, 20, 14); g.strokeStyle = '#a07c1c'; g.lineWidth = 2; g.strokeRect(470, 630, 20, 14); D.circ(480, 637, 2, '#6b4e00');
       // potteplante
       MG.emo(g, '🌿', 92, 610, 90); D.shadow(92, 720, 44, 8, .25); const pg = g.createLinearGradient(55, 0, 130, 0); pg.addColorStop(0, '#d8794a'); pg.addColorStop(1, '#9a4a28'); D.rr(55, 640, 75, 80, 10, pg, '#7a3a20', 4); D.rr(50, 636, 85, 16, 6, '#c0653a', '#7a3a20', 3);
+      // åpen kiste og skuff, og leker som har kommet fram
+      if (this.open && this.open.kiste) { const b = BOXES.kiste; g.fillStyle = '#3a1a12'; g.fillRect(b.x + 6, b.y + 4, b.w - 12, 20); D.wood(b.x - 4, b.y - 70, b.w + 8, 64, '#c8664c', 'h', 16); g.strokeStyle = '#6b2f22'; g.lineWidth = 4; g.strokeRect(b.x - 4, b.y - 70, b.w + 8, 64); }
+      if (this.open && this.open.skuff) { const b = BOXES.skuff; D.wood(b.x - 10, b.y + 40, b.w + 20, 60, '#b07a48', 'h', 30); g.strokeStyle = '#5a3a1a'; g.lineWidth = 4; g.strokeRect(b.x - 10, b.y + 40, b.w + 20, 60); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(b.x, b.y + 40, b.w, 12); D.circ(b.x + b.w / 2, b.y + 74, 6, '#ffcf2e', '#6b4e00', 2); }
+      else { const b = BOXES.skuff; D.circ(b.x + b.w / 2, b.y + 22, 6, '#ffcf2e', '#6b4e00', 2); }
+      for (const t of this.toys) if (!t.found && t.out) { const by = Math.sin(this.t * 5) * 4; MG.emo(g, t.e, t.x, t.y + by, t.s); }
+      if (hint && hint.box && !hint.out) { const b = BOXES[hint.box]; g.strokeStyle = '#ffcf2e'; g.lineWidth = 6; g.globalAlpha = 0.5 + 0.5 * Math.sin(this.t * 6); g.strokeRect(b.x - 6, b.y - 6, b.w + 12, b.h + 12); g.globalAlpha = 1; }
       // poppende leker
       for (const p of this.pops) { if (!p.fx) { p.fx = 1; this.api.fx.burst(p.x, p.y, { kind: 'confetti', n: 16, speed: 260, up: 150 }); this.api.fx.ring(p.x, p.y, '#ffcf2e', 70); } g.globalAlpha = 1 - p.t; MG.emo(g, p.e, p.x, p.y - p.t * 90, 60 + p.t * 40); D.label(p.n, p.x, p.y - 60 - p.t * 90, 22, '#e0457b'); g.globalAlpha = 1; }
       // lekene som er funnet, vises øverst

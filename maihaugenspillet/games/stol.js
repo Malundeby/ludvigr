@@ -10,11 +10,12 @@
       this.t = 0; this.state = 'intro'; this.chair = 0; this.misses = 0; this.coins = 0; this.sold = 0;
       this.flash = null; this.lastX = null; this.sawX = 0; this.chips = [];
       this.reset();
-      api.dialog('<div class="row2 sayrow"><h3>LAG EN STOL 🛠️</h3></div><p>DRA SAGA FRAM OG TILBAKE FOR Å SAGE FIRE BEIN.<br>SÅ REGNER DU, MALER STOLEN MED FINGEREN OG SELGER DEN.</p>',
-        [['START', 1]], { sayText: 'Lag en stol. Dra saga fram og tilbake for å sage fire bein. Så skal du regne, male og selge stolen.' })
-        .then(() => { this.state = 'saw'; this.api.say('Dra saga fram og tilbake!'); });
+      api.dialog('<div class="row2 sayrow"><h3>LAG EN STOL 🛠️</h3></div><p>DRA SAGA FRAM OG TILBAKE FOR Å SAGE FIRE BEIN.<br>SÅ REGNER DU, MALER STOLEN MED FINGEREN OG SELGER DEN.<br>MAL STOLEN I FARGEN KUNDEN BESTILTE, SÅ FÅR DU 3 KR EKSTRA!</p>',
+        [['START', 1]], { sayText: 'Lag en stol. Dra saga fram og tilbake for å sage fire bein. Så skal du regne, male og selge stolen. Mal stolen i fargen kunden bestilte, så får du tre kroner ekstra.' })
+        .then(() => { this.state = 'saw'; this.api.say(`Kunden vil ha en ${PAINT[this.order][1].toLowerCase()} stol. Dra saga fram og tilbake!`); });
     },
-    reset() { this.legs = 0; this.work = 0; this.color = null; this.spiler = 0; this.coat = 0; this.brush = null; },
+    // hver kunde bestiller en farge. Riktig farge gir 3 kr ekstra.
+    reset() { this.legs = 0; this.work = 0; this.color = null; this.spiler = 0; this.coat = 0; this.brush = null; this.order = MG.ri(0, PAINT.length - 1); this.who = MG.pick(['👩', '👨', '👵', '👴', '🧑']); },
     down(x, y) {
       if (this.state === 'saw') this.lastX = x;
       if (this.state === 'paint') {
@@ -59,7 +60,9 @@
     },
     pick(i) { this.color = PAINT[i][0]; this.api.sfx('pop'); this.api.say(PAINT[i][1].toLowerCase() + '. Mal stolen!'); },
     paint() {
-      this.state = 'busy'; this.api.sfx('win'); this.api.say('Så fin stol!'); this.flash = { txt: 'FERDIG MALT! ✨', t: 1.2 };
+      this.state = 'busy'; this.api.sfx('win');
+      if (this.color === PAINT[this.order][0]) { this.coins += 3; this.api.sfx('coin'); this.api.say('Akkurat den fargen kunden ville ha! Tre kroner ekstra.'); this.flash = { txt: 'RIKTIG FARGE! +3 KR ✨', t: 1.4 }; }
+      else { this.api.say(`Fin stol! Men kunden ville ha en ${PAINT[this.order][1].toLowerCase()} stol.`); this.flash = { txt: `KUNDEN VILLE HA ${PAINT[this.order][1]}`, t: 1.4 }; }
       setTimeout(() => { if (!this.dead) this.sell(); }, 900);
     },
     async sell() {
@@ -79,7 +82,7 @@
       this.chair++;
       if (this.chair >= CHAIRS) return this.end();
       await a.dialog(`<div class="row2 sayrow"><h3>STOLEN ER SOLGT! 🎉</h3></div><p>NÅ LAGER VI STOL NUMMER ${this.chair + 1}.</p>`, [['VIDERE', 1]], { sayText: `Stolen er solgt! Nå lager vi stol nummer ${this.chair + 1}.` });
-      this.reset(); this.state = 'saw';
+      this.reset(); this.state = 'saw'; a.say(`Ny kunde! Hun vil ha en ${PAINT[this.order][1].toLowerCase()} stol.`);
     },
     end() {
       this.state = 'done';
@@ -165,6 +168,7 @@
       D.rr(20, 20, 280, 50, 25, 'rgba(18,23,54,.85)'); D.text(`🛠️ STOL ${Math.min(CHAIRS, this.chair + 1)} AV ${CHAIRS}`, 160, 46, 24, '#fff');
       if (this.state === 'paint') D.label(this.color ? 'MAL STOLEN MED FINGEREN!' : 'VELG EN FARGE TIL HØYRE!', 600, 760, 28, '#e0457b');
       D.vignette(.2);
+      if (this.state !== 'intro' && this.state !== 'done') { const o = PAINT[this.order]; D.rr(20, 690, 330, 90, 24, 'rgba(18,23,54,.85)'); MG.emo(g, this.who, 70, 735, 60); D.text('BESTILLING:', 200, 715, 20, '#fff'); D.rr(120, 735, 180, 34, 17, o[0], '#fff', 3); D.text(`${o[1]} STOL`, 210, 753, 20, o[0] === '#ffcf2e' ? '#121736' : '#fff'); }
       if (this.flash) D.label(this.flash.txt, 600, 260, 38, '#3e9a41');
       else if (this.state === 'saw') D.label('DRA SAGA FRAM OG TILBAKE!', 600, 760, 26);
     }

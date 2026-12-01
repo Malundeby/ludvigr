@@ -70,6 +70,13 @@
       const sp = t.op === '+' ? `På taket legger du ${t.a} torv på den ene siden og ${t.b} på den andre. Hvor mange blir det til sammen?` : `Du hadde ${t.a} torv og la ${t.b} på taket. Hvor mange har du igjen?`;
       const ok = await a.ask(q, t.ans, sp, `<span>${t.a}</span><span class="op">${t.op}</span><span>${t.b}</span><span class="op">=</span><span class="q">?</span>`);
       a.mathResult(ok); if (!ok || !a.firstTry()) this.qmiss++; if (ok) this.correct++;
+      // velg farge på døra. Hytta blir stående i hyttegrenda til neste gang.
+      const cols = { '#e0453a': 'RØD', '#2f6fd6': 'BLÅ', '#3e9a41': 'GRØNN', '#ffcf2e': 'GUL' };
+      const col = await a.dialog('<div class="row2 sayrow"><h3>HVILKEN FARGE SKAL DØRA HA? 🚪</h3></div><p>HYTTA BLIR STÅENDE I HYTTEGRENDA.</p>', Object.keys(cols).map(c => [cols[c], c]), { sayText: 'Hvilken farge skal døra ha? Hytta blir stående i hyttegrenda.' });
+      if (this.dead) return;
+      this.doorCol = col || '#6b4a2a'; a.sfx('good');
+      const d = a.opts.data || {}; d.cabins = (d.cabins || []).concat([this.doorCol]).slice(-6);
+      await new Promise(r => setTimeout(r, 900)); if (this.dead) return;
       const coins = this.stack.length * 2 + this.correct * 3 + this.perfect;
       a.finish({ stars: MG.starsFor(this.qmiss + Math.floor(this.rolled / 2)), coins, text: `HYTTA ER FERDIG! 🏡<br>${this.perfect ? `${this.perfect} PERFEKTE STOKKER! ` : ''}${this.rolled ? `${this.rolled} RULLET AV. ` : ''}DU TJENTE ${coins} KR.` });
     },
@@ -96,6 +103,15 @@
       g.save(); g.translate(this.shakeT > 0 ? Math.sin(this.t * 90) * 4 : 0, this.cam);
       D.mountains(300, 430, ['#a9c0d8', '#7aa76f', '#5f8f4a'], 11);
       D.grass(0, BASE + LH / 2, 1200, 400, '#86c45e');
+      // hyttene du har bygget før står i lia
+      (this.api.opts.data && this.api.opts.data.cabins || []).forEach((c, i) => {
+        const hx = [90, 1110, 270, 940, 180, 1030][i], hy = 445 + (i % 2) * 20 + (i > 3 ? 40 : 0), k = 0.32;
+        g.save(); g.translate(hx, hy); g.scale(k * 2.6, k * 2.6);
+        g.fillStyle = '#8a5a30'; g.fillRect(-30, -24, 60, 24); g.strokeStyle = '#4a2e18'; g.lineWidth = 1.5; for (let r = 0; r < 4; r++) { g.beginPath(); g.moveTo(-30, -24 + r * 6); g.lineTo(30, -24 + r * 6); g.stroke(); }
+        g.fillStyle = '#5a7a3a'; g.beginPath(); g.moveTo(-36, -22); g.lineTo(0, -44); g.lineTo(36, -22); g.closePath(); g.fill();
+        g.fillStyle = c; g.fillRect(-22, -16, 10, 16); g.fillStyle = '#d8f1ff'; g.fillRect(6, -18, 12, 9);
+        g.restore();
+      });
       D.tree(120, BASE + LH / 2 + 10, 1.2, 'gran'); D.tree(240, BASE + LH / 2 + 4, .9, 'gran'); D.tree(1040, BASE + LH / 2 + 10, 1.1); D.tree(1140, BASE + LH / 2 + 2, .8, 'gran');
       // stabel med tømmer ved siden av
       for (let r = 0; r < 3; r++) for (let c = 0; c < 4 - r; c++) { const lx = 900 + c * 34 + r * 17, ly = BASE + 6 - r * 28; D.circ(lx, ly, 15, '#e8c890', '#8a5a30', 2); D.circ(lx, ly, 6, null, 'rgba(138,90,48,.6)', 1.2); }
@@ -105,7 +121,7 @@
       // veggen
       this.stack.forEach((o, i) => this.log(g, 600 + o, BASE - i * LH, LW, 0));
       // dør og vindu når veggen er høy nok
-      if (this.stack.length >= 4) { D.wood(470, BASE - 3 * LH - 20, 70, 3 * LH + 40, '#6b4a2a', 'v', 23); g.strokeStyle = '#3e2c1c'; g.lineWidth = 4; g.strokeRect(470, BASE - 3 * LH - 20, 70, 3 * LH + 40); D.circ(526, BASE - LH, 5, '#ffcf2e', '#7a5a14', 2); }
+      if (this.stack.length >= 4) { D.wood(470, BASE - 3 * LH - 20, 70, 3 * LH + 40, this.doorCol || '#6b4a2a', 'v', 23); g.strokeStyle = '#3e2c1c'; g.lineWidth = 4; g.strokeRect(470, BASE - 3 * LH - 20, 70, 3 * LH + 40); D.circ(526, BASE - LH, 5, '#ffcf2e', '#7a5a14', 2); }
       if (this.stack.length >= 6) { const wy = BASE - 5 * LH; D.rr(632, wy - 8, 106, 86, 6, '#f4efe2', '#6b4a2a', 3); const wg = g.createLinearGradient(640, wy, 730, wy + 70); wg.addColorStop(0, '#d8f1ff'); wg.addColorStop(1, '#7cc0e8'); D.rr(640, wy, 90, 70, 4, wg); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.moveTo(648, wy + 6); g.lineTo(672, wy + 6); g.lineTo(650, wy + 40); g.closePath(); g.fill(); g.strokeStyle = '#f4efe2'; g.lineWidth = 6; g.beginPath(); g.moveTo(685, wy); g.lineTo(685, wy + 70); g.moveTo(640, wy + 35); g.lineTo(730, wy + 35); g.stroke(); MG.emo(g, '🌺', 646, wy + 82, 22); MG.emo(g, '🌼', 722, wy + 82, 22); }
       // tak
       if (this.roof > 0) {

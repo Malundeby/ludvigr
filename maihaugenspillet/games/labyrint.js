@@ -104,7 +104,7 @@
       for (const b of this.bees) {
         if (b.wait > 0) { b.wait -= dt; continue; }
         if (b.sleep > 0) { b.sleep -= dt; continue; }
-        this.step(b, this.th.bs, dt, (x, y) => {
+        this.step(b, this.th.bs * (1 + 0.1 * this.api.level() + Math.min(0.3, this.time / 150)), dt, (x, y) => {
           const opts = Object.keys(DIRS).filter(d => this.open(x + DIRS[d][0], y + DIRS[d][1]) && d !== OPP[b.dir]);
           const all = opts.length ? opts : Object.keys(DIRS).filter(d => this.open(x + DIRS[d][0], y + DIRS[d][1]));
           if (Math.random() < this.th.chase) {
@@ -198,7 +198,7 @@
       }
       // hud
       D.rr(OX, 30, 540, 56, 28, 'rgba(255,255,255,.12)');
-      D.text(`🍎 ${this.apples}   ⏱ ${Math.floor(this.time)}   ${'❤️'.repeat(Math.max(0, this.lives))}   ${this.score(false)} P`, OX + 270, 59, 26, '#fff');
+      D.text(`🍎 ${this.apples}   ⏱ ${Math.floor(this.time)}   ${'❤️'.repeat(Math.max(0, this.lives))}   ${this.score(false)} P`, OX + 270, 59, 26, '#fff'); if (this.state === 'play') this.api.bestBadge(OX + 720, 59, this.score(false));
       g.globalAlpha = 0.55; for (const b of this.pad()) { D.circ(b.x, b.y, 32, '#fff'); D.text({ u: '▲', d: '▼', l: '◀', r: '▶' }[b.d], b.x, b.y + 2, 26, '#121736'); } g.globalAlpha = 1;
       if (this.state === 'count') D.label(this.count > 1 ? 'KLAR...' : 'GÅ!', 600, OY + 6.5 * C, 60, '#121736', '#ffcf2e');
       if (this.flash) D.label(this.flash.txt, 600, OY + 3 * C, 44, '#e0457b');

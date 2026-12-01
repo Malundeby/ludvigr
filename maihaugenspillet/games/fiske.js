@@ -3,7 +3,8 @@
   const KINDS = {
     abbor: { name: 'ABBOR', value: 5, len: 34, col: '#6f8f3a', win: 0.85, fight: 0.25, pull: 0.75 },
     orret: { name: 'ØRRET', value: 12, len: 50, col: '#8a7a6a', win: 0.7, fight: 0.5, pull: 1.0 },
-    gull:  { name: 'GULLFISK', value: 30, len: 40, col: '#f0a81c', win: 0.55, fight: 0.8, pull: 1.25 }
+    gull:  { name: 'GULLFISK', value: 30, len: 40, col: '#f0a81c', win: 0.55, fight: 0.8, pull: 1.25 },
+    gjedde: { name: 'STORGJEDDA', value: 50, len: 70, col: '#4f6a2a', win: 0.45, fight: 0.9, pull: 1.4 }
   };
   const DOCK_Y = 650, ROD = { x: 600, y: 690 }, CASTS = 5;
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -21,7 +22,7 @@
     },
     newFish() {
       const y = rnd(110, 560), far = 1 - (y - 110) / 450, r = Math.random();
-      const kind = r < 0.06 + far * 0.1 ? 'gull' : r < 0.25 + far * 0.45 ? 'orret' : 'abbor';
+      const kind = r < 0.025 && !(this.fish || []).some(f => f.kind === 'gjedde') ? 'gjedde' : r < 0.06 + far * 0.1 ? 'gull' : r < 0.25 + far * 0.45 ? 'orret' : 'abbor';
       const dir = Math.random() < 0.5 ? -1 : 1;
       return { kind, x: rnd(40, 1160), y, vx: dir * rnd(25, 55), wig: rnd(0, 6), mode: 'swim' };
     },
@@ -123,7 +124,7 @@
         } else if (b.y >= DOCK_Y - 20) {
           this.caught.push(f.kind); this.cast++; this.state = 'show'; this.showT = 2;
           const i = this.fish.indexOf(f); this.fish[i] = Object.assign(this.newFish(), { x: Math.random() < 0.5 ? -40 : 1240 });
-          a.sfx('coin'); a.say(`Du fikk en ${K.name.toLowerCase()}! Den er verdt ${K.value} kroner.`); this.hint = ''; this.shown = f.kind;
+          a.sfx('coin'); a.say(`Du fikk en ${K.name.toLowerCase()}! Den er verdt ${K.value} kroner.`); this.hint = ''; this.shown = f.kind; if (f.kind === 'gjedde') { const d = a.opts.data || {}; d.gjedde = (d.gjedde || 0) + 1; this.flash = { txt: `STORGJEDDA! 🏆 NR. ${d.gjedde} TOTALT`, t: 2.4 }; }
         }
       } else if (this.state === 'show') {
         this.showT -= dt; if (this.showT <= 0) this.toAim();

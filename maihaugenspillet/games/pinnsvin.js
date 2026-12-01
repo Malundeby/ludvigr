@@ -15,7 +15,7 @@
         .then(() => { this.state = 'play'; });
     },
     // hvor mange epler kan være i lufta samtidig, og hvor fort faller de
-    level() { const c = this.caught; return { max: c < 8 ? 1 : c < 20 ? 2 : c < 40 ? 3 : 4, v: Math.min(560, 210 + c * 7) }; },
+    level() { const c = this.caught; return { max: c < 8 ? 1 : c < 20 ? 2 : c < 40 ? 3 : 4, v: Math.min(580, 210 + this.api.level() * 25 + c * 7) }; },
     spawn() {
       const r = Math.random(), kind = this.caught >= 5 && r < 0.07 ? 'gold' : this.caught >= 3 && r < 0.22 ? 'rot' : 'red';
       let x, tries = 0;
@@ -249,7 +249,7 @@
       // liv og telling
       D.rr(20, 20, 330, 60, 30, 'rgba(18,23,54,.85)');
       for (let i = 0; i < LIVES; i++) { g.globalAlpha = i < this.lives ? 1 : 0.25; this.apple(g, 60 + i * 60, 50, 'red', 0.8); g.globalAlpha = 1; }
-      D.rr(900, 20, 280, 60, 30, '#ffcf2e'); D.text(`🍎 ${this.caught}`, 1040, 51, 32, '#121736');
+      D.rr(900, 20, 280, 60, 30, '#ffcf2e'); D.text(`🍎 ${this.caught}`, 1040, 51, 32, '#121736'); if (this.state === 'play') this.api.bestBadge(600, 50, this.caught);
       D.vignette(.2);
       if (this.state === 'play' && this.t < 6) D.label('DRA MED FINGEREN!', 600, 780, 24);
     }

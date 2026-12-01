@@ -12,8 +12,8 @@
       this.ranges = true;
       this.boxes = [[1, 49], [50, 99], [100, 149]];
       const rules = this.ranges ? 'HVER POSTKASSE TAR IMOT ET OMRÅDE MED HUSNUMMER.' : 'HVER POSTKASSE HAR SITT HUSNUMMER.';
-      api.dialog(`<div class="row2 sayrow"><h3>SORTER BREVENE ✉️</h3></div><p>SE PÅ HUSNUMMERET PÅ BREVET.<br>${rules}<br>DRA BREVET TIL RIKTIG POSTKASSE!<br>⏱ DU HAR 45 SEKUNDER. SORTER SÅ MANGE DU RAKKER!<br>PAKKER GIR 4 KR, OG 3 PÅ RAD GIR BONUS!</p>`,
-        [['START', 1]], { sayText: 'Sorter brevene. Se på husnummeret på brevet, og dra det til postkassen der det skal. Du har 45 sekunder, så sorter så mange du rekker. Pakker gir fire kroner, og tre riktige på rad gir bonus. ' + (this.ranges ? 'Hver postkasse tar imot et område med husnummer.' : 'Hver postkasse har sitt eget husnummer.') })
+      api.dialog(`<div class="row2 sayrow"><h3>SORTER BREVENE ✉️</h3></div><p>SE PÅ HUSNUMMERET PÅ BREVET.<br>${rules}<br>DRA BREVET TIL RIKTIG POSTKASSE!<br>⏱ DU HAR 45 SEKUNDER. SORTER SÅ MANGE DU RAKKER!<br>PAKKER GIR 4 KR, REGNEBREV 3 KR, OG 3 PÅ RAD GIR BONUS!</p>`,
+        [['START', 1]], { sayText: 'Sorter brevene. Se på husnummeret på brevet, og dra det til postkassen der det skal. Du har 45 sekunder, så sorter så mange du rekker. Pakker gir fire kroner, regnebrev tre kroner, og tre riktige på rad gir bonus. ' + (this.ranges ? 'Hver postkasse tar imot et område med husnummer.' : 'Hver postkasse har sitt eget husnummer.') })
         .then(() => { this.state = 'play'; this.newLetter(); });
     },
     label(i) { const [a, b] = this.boxes[i]; return a === b ? String(a) : `${a}–${b}`; },
@@ -22,7 +22,10 @@
       const i = MG.ri(0, 2), [a, b] = this.boxes[i];
       const pk = this.done % 4 === 3;
       this.letter = { n: MG.ri(a, b), box: i, x: 600, y: -120, ty: 230, wrong: false, pk };
-      this.api.say(pk ? `En pakke! Husnummer ${this.letter.n}.` : `Husnummer ${this.letter.n}.`);
+      // etter hvert kommer brev der husnummeret er skrevet som et regnestykke (tidligere jo flere stjerner man har)
+      const L = this.letter, from = 6 - this.api.level() * 2;
+      if (!pk && this.done >= from && this.done % 3 === 1 && L.n >= 10) { const t = L.n >= 30 ? MG.ri(1, 4) * 10 : MG.ri(1, Math.floor(L.n / 2)); L.sum = [t, L.n - t]; }
+      this.api.say(L.sum ? `Regnebrev! Husnummer ${L.sum[0]} pluss ${L.sum[1]}.` : pk ? `En pakke! Husnummer ${L.n}.` : `Husnummer ${L.n}.`);
     },
     boxAt(x, y) { for (let i = 0; i < 3; i++) if (Math.abs(x - BOX_X[i]) < 130 && y > BOX_Y - 170 && y < BOX_Y + 200) return i; return -1; },
     down(x, y) {
@@ -45,7 +48,7 @@
       if (i === L.box) {
         a.sfx('coin');
         if (!L.wrong) {
-          this.first++; this.money += L.pk ? 4 : 2; this.streak++;
+          this.first++; this.money += L.pk ? 4 : L.sum ? 3 : 2; this.streak++;
           if (this.streak % 3 === 0) { this.money++; this.flash = { txt: `${this.streak} PÅ RAD! +1 KR ⭐`, t: 1.4, good: true }; a.sfx('win'); }
         } else this.streak = 0;
         for (let k = 0; k < 8; k++) this.stars.push({ x: BOX_X[i], y: BOX_Y - 100, vx: MG.rnd(-200, 200), vy: MG.rnd(-380, -150), t: 0 });
@@ -143,11 +146,11 @@
           g.strokeStyle = 'rgba(18,23,54,.5)'; g.lineWidth = 2; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(40, -66 + k * 10); g.quadraticCurveTo(60, -72 + k * 10, 82, -66 + k * 10); g.stroke(); }
         }
         D.text('HUSNUMMER', 0, 30, 20, '#6b6f80');
-        D.text(String(L.n), 0, 68, 50, '#121736');
+        if (L.sum) { D.text(`${L.sum[0]} + ${L.sum[1]}`, 0, 68, 44, '#2f6fd6'); D.label('REGNEBREV +3 KR', 0, -60, 18, '#2f6fd6'); } else D.text(String(L.n), 0, 68, 50, '#121736');
         g.restore();
       }
       for (const s of this.stars) { if (!s.fx) { s.fx = 1; this.api.fx.burst(s.x, s.y, { kind: 'star', n: 3, speed: 140 }); } g.globalAlpha = 1 - s.t / 0.9; MG.emo(g, '⭐', s.x, s.y, 28); g.globalAlpha = 1; }
-      D.rr(20, 75, 250, 50, 25, this.left <= 10 && this.state === 'play' ? '#e0457b' : 'rgba(18,23,54,.85)'); D.text(`⏱ ${Math.ceil(this.left)}   ✉ ${this.done}`, 145, 101, 26, '#fff');
+      D.rr(20, 75, 250, 50, 25, this.left <= 10 && this.state === 'play' ? '#e0457b' : 'rgba(18,23,54,.85)'); D.text(`⏱ ${Math.ceil(this.left)}   ✉ ${this.done}`, 145, 101, 26, '#fff'); if (this.state === 'play') this.api.bestBadge(600, 30, this.done);
       D.rr(930, 75, 250, 50, 25, '#ffcf2e'); D.text(`${this.money} KR`, 1055, 101, 26, '#121736');
       if (this.streak >= 2 && !this.flash) D.text('🔥'.repeat(Math.min(5, this.streak)), 1055, 145, 24);
       if (this.flash) D.label(this.flash.txt, 600, 410, 34, this.flash.good ? '#3e9a41' : '#e0457b');

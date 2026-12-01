@@ -8,12 +8,12 @@
       this.t = 0; this.state = 'intro'; this.misses = 0; this.correct = 0; this.caught = 0; this.flash = null; this.feathers = [];
       const lvl = api.math(); this.n = lvl <= 1 ? 5 : lvl <= 3 ? 6 : 8;
       this.hens = Array.from({ length: this.n }, () => this.newHen());
-      this.hens[0].rooster = true; this.roosterT = 0;
+      this.hens[0].rooster = true; this.hens[0].gold = false; this.roosterT = 0;
       api.dialog(`<div class="row2 sayrow"><h3>FANG HØNENE 🐔</h3></div><p>${this.n} HØNER HAR LØPT UT AV HØNSEHUSET!<br>TRYKK PÅ HØNENE FOR Å FANGE DEM.<br>HANEN ER RASKEST, MEN GIR 3 KR EKSTRA 🐓</p>`,
         [['START', 1]], { sayText: `Fang hønene. ${this.n} høner har løpt ut av hønsehuset! Trykk på hønene for å fange dem. Hanen er raskest, men gir tre kroner ekstra.` })
         .then(() => { this.state = 'play'; });
     },
-    newHen() { return { x: MG.rnd(120, 820), y: MG.rnd(300, 720), vx: 0, vy: 0, turn: 0, ph: MG.rnd(0, 6), fly: null, white: Math.random() < 0.5 }; },
+    newHen() { return { x: MG.rnd(120, 820), y: MG.rnd(300, 720), vx: 0, vy: 0, turn: 0, ph: MG.rnd(0, 6), fly: null, white: Math.random() < 0.5, gold: Math.random() < 0.12 }; },
     down(x, y) {
       if (this.state !== 'play') return;
       let best = null, bd = 70;
@@ -22,6 +22,7 @@
         best.fly = { t: 0, x0: best.x, y0: best.y }; this.api.sfx('good'); this.caught++;
         for (let i = 0; i < 6; i++) this.feathers.push({ x: best.x, y: best.y, vx: MG.rnd(-150, 150), vy: MG.rnd(-200, -50), t: 0 });
         if (best.rooster) { this.flash = { txt: 'DU FANGET HANEN! +3 KR 🐓', t: 1.6, good: true }; this.api.sfx('coin'); this.api.say('Kykeliky! Du fanget hanen!'); }
+        else if (best.gold) { this.bonus = (this.bonus || 0) + 5; this.flash = { txt: 'GULLHØNA! +5 KR ✨', t: 1.6, good: true }; this.api.sfx('coin'); this.api.say('Wow! Du fanget gullhøna!'); this.api.fx.burst(best.x, best.y, { kind: 'star', n: 14, speed: 260, colors: ['#ffcf2e', '#fff'] }); }
         else this.api.say(MG.pick(['Tok den!', 'Fanget!', 'Inn i hønsehuset!']));
         return;
       }
@@ -46,7 +47,7 @@
           continue;
         }
         h.turn -= dt;
-        const sp = h.rooster ? sp0 * 1.5 : sp0; if (h.crow > 0) h.crow -= dt;
+        const sp = (h.rooster ? sp0 * 1.5 : h.gold ? sp0 * 1.35 : sp0) * (1 + 0.12 * this.api.level()) * (this.left != null && this.left <= 10 ? 1.35 : 1); if (h.crow > 0) h.crow -= dt;
         if (h.turn <= 0) { const a = MG.rnd(0, 6.28), s = Math.random() < 0.3 ? 0 : sp; h.vx = Math.cos(a) * s; h.vy = Math.sin(a) * s; h.turn = MG.rnd(0.6, 1.8); }
         h.x += h.vx * dt; h.y += h.vy * dt;
         if (h.x < 70 || h.x > 880) { h.vx *= -1; h.x = Math.max(70, Math.min(880, h.x)); }
@@ -72,12 +73,13 @@
           `Kunden kjøper ${k} av de ${sum} eggene. Hvor mange egg har du igjen?`, `<span>${sum}</span><span class="op">−</span><span>${k}</span><span class="op">=</span><span class="q">?</span>`);
         a.mathResult(ok2); if (!ok2 || !a.firstTry()) this.misses++; if (ok2) this.correct++;
       }
-      const coins = this.n + sold + this.correct * 2 + 3;
+      const coins = this.n + sold + this.correct * 2 + 3 + (this.bonus || 0);
       a.finish({ stars: MG.starsFor(this.misses), coins, text: `DU FANGET ${this.n} HØNER OG SOLGTE EGG.<br>DU TJENTE ${coins} KR.` });
     },
     hen(g, h) {
       const D = this.api.D, moving = h.vx || h.vy || h.fly, x = h.x, y = h.y - Math.abs(Math.sin(h.ph)) * (moving ? 6 : 1), dir = h.vx < 0 ? -1 : 1;
-      const base = h.rooster ? '#c0453a' : h.white ? '#ffffff' : '#b5703a', dark = h.rooster ? '#7a2a22' : h.white ? '#d9d4c8' : '#7d4a22';
+      const base = h.rooster ? '#c0453a' : h.gold ? '#ffcf2e' : h.white ? '#ffffff' : '#b5703a', dark = h.rooster ? '#7a2a22' : h.gold ? '#c48a10' : h.white ? '#d9d4c8' : '#7d4a22';
+      if (h.gold && !h.fly && Math.random() < .3) this.api.fx.burst(x + MG.rnd(-30, 30), y + MG.rnd(-40, 20), { kind: 'star', n: 1, speed: 20, colors: ['#fff6b0'], life: .5 });
       // støv når den løper
       if (moving && Math.random() < .25) this.api.fx.burst(x - dir * 20, h.y + 34, { kind: 'puff', n: 1, speed: 30, colors: ['#e3d2a4'], life: .5 });
       g.save(); g.translate(x, y); g.scale(dir, 1);

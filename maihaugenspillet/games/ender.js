@@ -8,8 +8,8 @@
     init(api) {
       this.t = 0; this.state = 'intro'; this.round = 0; this.misses = 0; this.correct = 0; this.fed = 0;
       this.ducks = []; this.breads = []; this.bag = 0; this.flash = null; this.ripples = []; this.gold = 0; this.fish = null;
-      api.dialog('<div class="row2 sayrow"><h3>MAT ENDENE 🦆</h3></div><p>HVER AND VIL HA ET BESTEMT ANTALL BRØDBITER.<br>TRYKK PÅ ANDA FOR Å KASTE BRØD.<br>IKKE GI FOR MYE, DA BLIR DEN METT!<br>GULLANDA MED KRONE GIR 3 KR 👑</p>',
-        [['START', 1]], { sayText: 'Mat endene. Hver and vil ha et bestemt antall brødbiter. Trykk på anda for å kaste brød. Ikke gi for mye, da blir den mett! Gullanda med krone gir tre kroner.' })
+      api.dialog('<div class="row2 sayrow"><h3>MAT ENDENE 🦆</h3></div><p>HVER AND VIL HA ET BESTEMT ANTALL BRØDBITER.<br>TRYKK PÅ ANDA FOR Å KASTE BRØD.<br>IKKE GI FOR MYE, DA BLIR DEN METT!<br>GULLANDA MED KRONE GIR 3 KR 👑<br>ER DU TREG, KOMMER GÅSA OG STJELER BRØD. TRYKK PÅ DEN! 🪿</p>',
+        [['START', 1]], { sayText: 'Mat endene. Hver and vil ha et bestemt antall brødbiter. Trykk på anda for å kaste brød. Ikke gi for mye, da blir den mett! Gullanda med krone gir tre kroner. Er du treg, kommer en hissig gås og stjeler brød. Trykk på den for å jage den vekk.' })
         .then(() => this.newRound());
     },
     async newRound() {
@@ -29,6 +29,9 @@
     },
     down(x, y) {
       if (this.state !== 'play') return;
+      this.idle = 0;
+      // trykk på gåsa for å jage den vekk
+      if (this.goose && !this.goose.leave && Math.hypot(x - this.goose.x, y - this.goose.y) < 90) { this.goose.leave = 1; this.shoo = (this.shoo || 0) + 1; this.api.sfx('good'); this.flash = { txt: 'DU JAGET VEKK GÅSA! 🪿', t: 1.2, good: true }; this.api.say('Hysj! Gåsa svømte vekk.'); return; }
       let best = null, bd = 90;
       for (const d of this.ducks) if (!d.leave) { const dd = Math.hypot(x - d.x, y - d.y); if (dd < bd) { bd = dd; best = d; } }
       if (!best) return;
@@ -43,6 +46,19 @@
       this.ripples = this.ripples.filter(r => (r.t += dt) < 1);
       if (!this.fish && Math.random() < dt * 0.25) this.fish = { x: MG.rnd(200, 1000), y: MG.rnd(250, 520), t: 0 };
       if (this.fish && (this.fish.t += dt) > 1) { this.ripples.push({ x: this.fish.x + 60, y: this.fish.y, t: 0 }); this.fish = null; }
+      // den hissige gåsa: kommer når man er treg, og stjeler en brødbit hvis den når fram
+      if (this.state === 'play') {
+        this.idle = (this.idle || 0) + dt;
+        if (!this.goose && this.idle > 6 - this.api.level() && this.bag > 0) { const side = Math.random() < 0.5 ? -1 : 1; this.goose = { x: side < 0 ? -80 : 1280, y: 600, dir: -side, t: 0, leave: 0 }; this.api.sfx('bad'); this.api.say('Å nei, der kommer gåsa!'); }
+      }
+      if (this.goose) {
+        const G = this.goose; G.t += dt;
+        if (G.leave) { G.x -= G.dir * 380 * dt; if (G.x < -150 || G.x > 1350) this.goose = null; }
+        else {
+          G.x += G.dir * 120 * dt;
+          if (Math.abs(G.x - THROW.x) < 40) { if (this.bag > 0) { this.bag--; this.stolen = (this.stolen || 0) + 1; this.flash = { txt: 'GÅSA STJAL EN BRØDBIT! 🪿', t: 1.4 }; this.api.say('Gåsa stjal en brødbit!'); this.api.sfx('bad'); } G.leave = 1; G.dir = -G.dir; this.idle = 0; }
+        }
+      }
       for (const d of this.ducks) {
         d.ph += dt * 3; if (d.hop > 0) d.hop -= dt;
         if (d.leave) { d.x += d.leave * 260 * dt; continue; }
@@ -76,7 +92,7 @@
     },
     end() {
       this.state = 'done';
-      const coins = ROUNDS * 3 + this.correct * 2 + this.gold * 3;
+      const coins = ROUNDS * 3 + this.correct * 2 + this.gold * 3 + (this.shoo || 0);
       this.api.finish({ stars: MG.starsFor(this.misses), coins, score: Math.max(0, this.fed - this.misses), text: `DU MATET ${this.fed} ENDER!<br>DU TJENTE ${coins} KR.` });
     },
     duck(g, d) {
@@ -174,6 +190,20 @@
         D.circ(16, -3, 2.5, '#121736'); g.restore();
       }
       for (const d of this.ducks) this.duck(g, d);
+      if (this.goose) {
+        const G = this.goose, D = this.api.D, f = G.leave ? -G.dir : G.dir, bob = Math.sin(this.t * 6) * 3;
+        g.save(); g.translate(G.x, G.y + bob); g.scale(f, 1);
+        g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(0, 26, 62, 10, 0, 0, 7); g.fill();
+        g.strokeStyle = '#121736'; g.lineWidth = 3;
+        g.fillStyle = '#9aa0a8'; g.beginPath(); g.ellipse(0, 6, 52, 26, 0, 0, 7); g.fill(); g.stroke();
+        g.fillStyle = '#c9ced6'; g.beginPath(); g.ellipse(-6, 0, 30, 14, -0.2, 0, 7); g.fill();
+        g.strokeStyle = '#1b1b22'; g.lineWidth = 14; g.lineCap = 'round'; g.beginPath(); g.moveTo(34, -4); g.quadraticCurveTo(46, -40, 40, -62); g.stroke();
+        D.circ(42, -66, 14, '#1b1b22'); g.fillStyle = '#fff'; g.beginPath(); g.ellipse(38, -60, 7, 4, 0.4, 0, 7); g.fill();
+        g.fillStyle = '#ff8a1e'; g.strokeStyle = '#121736'; g.lineWidth = 2; g.beginPath(); g.moveTo(52, -70); g.lineTo(76, -64 + (G.leave ? 0 : Math.sin(this.t * 14) * 3)); g.lineTo(52, -60); g.closePath(); g.fill(); g.stroke();
+        D.circ(46, -70, 3, '#fff'); D.circ(47, -70, 1.6, '#121736');
+        g.restore();
+        if (!G.leave) D.label('HONK!', G.x, G.y - 110, 20, '#e0453a');
+      }
       for (const b of this.breads) {
         const x = b.x0 + (b.d.x - b.x0) * b.t, y = b.y0 + (b.d.y - b.y0) * b.t - Math.sin(b.t * Math.PI) * 160;
         if (b.t > 0.93 && !b.sp) { b.sp = 1; this.api.fx.burst(b.d.x, b.d.y + 10, { kind: 'splash', n: 8, speed: 140, up: 100 }); this.api.fx.burst(b.d.x, b.d.y, { kind: 'crumb', n: 5, speed: 90 }); }

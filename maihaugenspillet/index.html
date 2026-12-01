@@ -1475,7 +1475,7 @@
     setSong(name);
     const res = await MG.open(name, {
       title: s.game, shirt: KOFTE, say, sfx,
-      opts: { station: s.n, data: (G.data[name] = G.data[name] || {}), extra: Math.min(8, Math.floor(BY.houseCount() / 3)), energy: () => G.energi, addEnergy,
+      opts: { station: s.n, stars: G.stars[s.n] || 0, data: (G.data[name] = G.data[name] || {}), extra: Math.min(8, Math.floor(BY.houseCount() / 3)), energy: () => G.energi, addEnergy,
         duel: name === 'bil' ? { me: P, joinId: typeof joinId === 'string' ? joinId : null, list: () => Object.keys(others), shirt: p => SHIRT[p] || '#999', cur: () => mpCur, now: sNow,
           invite: pl => mpSend('invite', { kind: 'bil', players: [P].concat(pl) }), set: (id, v) => mpSend('set', { id, v }), start: id => mpSend('set', { id, v: {}, st: 'play' }), leave: id => mpSend('leave', { id }) }
         : name === 'regn' ? { me: P, joinId: typeof joinId === 'string' ? joinId : null, list: () => Object.keys(others), shirt: p => SHIRT[p] || '#999', cur: () => mpCur,

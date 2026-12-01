@@ -102,6 +102,7 @@
   body.small.miniOpen #mini { display: grid; }
   body.small.miniOpen #miniBtn { background: #ffcf2e; }
   body.small #stick { display: none; }
+  #bflies .bf { position: absolute; left: 0; top: 0; font-size: 26px; pointer-events: none; will-change: transform; filter: drop-shadow(0 3px 2px rgba(0,0,0,.25)); }
   #walkMark { position: absolute; left: 0; top: 0; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 0 0 3px #e0457b; display: none; pointer-events: none; animation: blink 1s ease-in-out infinite; }
   #bigmap { position: fixed; top:0;right:0;bottom:0;left:0; z-index: 25; background: rgba(18,23,54,.92); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 12px; }
   #bigmap h2 { color: #ffcf2e; font-size: 30px; font-weight: 900; }
@@ -333,6 +334,7 @@
     <div id="walkMark"></div>
     <div id="labels"></div>
     <div id="npcs"></div>
+    <div id="bflies"></div>
     <div id="ghost"></div>
     <div id="others"></div>
     <div id="boy">
@@ -427,6 +429,7 @@
 <script src="games/kiosk.js"></script>
 <script src="games/billett.js"></script>
 <script src="games/post.js"></script>
+<script src="games/sekk.js"></script>
 <script src="games/stol.js"></script>
 <script src="games/leker.js"></script>
 <script src="games/hytte.js"></script>
@@ -482,7 +485,7 @@
   }
   const PLAYERS = ['L', 'K', 'Ø', 'M', 'V'];
   const SHIRT = { L: '#2f6fd6', K: '#e0453a', 'Ø': '#3e9a41', M: '#8e4fd6', V: '#ff8a1e' };
-  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 2: 'kiosk', 15: 'kiosk', 7: 'kiosk', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 13: 'regn', 9: 'pinnsvin', 5: 'bil' };
+  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 2: 'kiosk', 15: 'kiosk', 7: 'kiosk', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 13: 'regn', 9: 'pinnsvin', 5: 'bil', 20: 'sekk' };
   const RENAME = { 2: 'Kiosk', 15: 'Kiosk', 7: 'Kiosk', 14: 'Eplejakten', 19: 'Hest og kjerre', 17: 'Ro og fisk' };
   const SAYNAME = { 2: 'handle i kiosken', 15: 'handle i kiosken', 7: 'handle i kiosken', 14: 'plukke epler og passe deg for biene', 19: 'kjøre hest og kjerre', 17: 'ro rundt og fiske' };
   for (const k in D) for (const st of D[k].stations) if (RENAME[st.n]) { st.game = RENAME[st.n]; st.say = SAYNAME[st.n]; }
@@ -675,12 +678,14 @@
   const UD_SVG = '<svg viewBox="0 0 50 60" width="50" height="60"><rect x="5" y="8" width="46" height="56" rx="3" fill="#000" opacity=".2"/><rect x="0" y="0" width="50" height="34" fill="#6d5136" stroke="#3e2c1c" stroke-width="3"/><line x1="0" y1="17" x2="50" y2="17" stroke="#3e2c1c" stroke-width="3"/><rect x="2" y="32" width="46" height="27" fill="#b5523b" stroke="#6b2f22" stroke-width="2.5"/><rect x="16" y="35" width="18" height="24" fill="#8a3e2c" stroke="#5a2418" stroke-width="2"/><path d="M25 41 c-3-3-7 0-4 3 l4 4 l4-4 c3-3-1-6-4-3z" fill="#ffcf2e"/></svg>';
   const starStr = n => { const k = (G && G.stars[n]) || 0; return k ? '★'.repeat(k) + '☆'.repeat(3 - k) : ''; };
   function totalStars() { let t = 0; for (const k in G.stars) t += G.stars[k]; return t; }
+  const BATH = { map: 'kart2', x: 700, y: 800 }; let bathT = 0;
   function buildLabels() {
     const m = D[S.map]; let h = '';
     for (const a of m.areas) h += `<div class="ar" style="left:${a[0]}px;top:${a[1]}px">${a[2]}</div>`;
     for (const n of m.names) h += `<div class="nm" style="left:${n[0]}px;top:${n[1]}px">${n[2].toUpperCase()}</div>`;
     for (const s of m.signs) h += `<div class="sg" style="left:${s[0]}px;top:${s[1]}px">${s[2].toUpperCase()}</div>`;
     for (const s of m.stations) h += `<div class="st${visited.has(s.n) ? ' done' : ''}${GAMES[s.n] ? ' game' : ' soon'}" style="left:${s.lx}px;top:${s.ly}px"><b>${visited.has(s.n) ? '✓' : s.n}</b>${s.place.toUpperCase()}${GAMES[s.n] ? ' 🎮' : ''}${starStr(s.n) ? `<i>${starStr(s.n)}</i>` : ''}</div>`;
+    if (S.map === BATH.map) h += `<div class="nm" style="left:${BATH.x - 50}px;top:${BATH.y - 50}px">🏊 BADEPLASS</div>`;
     if (UTEDO[S.map]) { const [ux, uy] = UTEDO[S.map]; h += `<div class="ud" style="left:${ux}px;top:${uy}px">${UD_SVG}</div><div class="nm" style="left:${ux - 6}px;top:${uy + 62}px">UTEDO</div>`; }
     if (S.map === 'kart1') h += `<div class="ud" style="left:${BOOTH[0]}px;top:${BOOTH[1]}px;width:60px;height:60px"><svg viewBox="0 0 60 60" width="60" height="60"><rect x="5" y="7" width="58" height="56" rx="4" fill="#000" opacity=".2"/><rect x="0" y="0" width="60" height="36" fill="#6d5136" stroke="#3e2c1c" stroke-width="3"/><rect x="2" y="34" width="56" height="25" fill="#b5523b" stroke="#6b2f22" stroke-width="2.5"/><rect x="10" y="38" width="40" height="14" fill="#fff6d6" stroke="#6b2f22" stroke-width="2"/><text x="30" y="49" text-anchor="middle" font-size="11">🎟️</text></svg></div>`;
     $('labels').innerHTML = h;
@@ -902,6 +907,32 @@
   // --- kamera og tegning ---
   let scale = 1, camX = 0, camY = 0, lastDot = null, dotL = -1, dotT = -1;
   let lastWorld = '';
+  // badeplass ved Breisjøen: gå bort til stranda, så tar gutten et bad
+  function bathCheck(dt) {
+    if (bathT > 0) bathT -= dt;
+    if (S.map !== BATH.map || bathT > 0 || Math.hypot(S.x - BATH.x, S.y - BATH.y) > 70) return;
+    bathT = 20; G.data.bad = (G.data.bad || 0) + 1; markDirty();
+    sfx('splash'); toast(`🏊 DEILIG BAD I BREISJØEN!<br>DU HAR BADET ${G.data.bad} ${G.data.bad === 1 ? 'GANG' : 'GANGER'} I SOMMER`, 2600);
+  }
+  // sommerfugler som flagrer rundt på kartet og flyr unna gutten
+  const BF = { map: null, list: [] };
+  function butterflies(dt) {
+    const box = $('bflies'); if (!box) return;
+    if (BF.map !== S.map) {
+      BF.map = S.map; box.innerHTML = '';
+      BF.list = Array.from({ length: LETT ? 3 : 6 }, (_, i) => { const el = document.createElement('div'); el.className = 'bf'; el.textContent = '🦋'; el.style.filter = `hue-rotate(${i * 60}deg) drop-shadow(0 3px 2px rgba(0,0,0,.25))`; box.appendChild(el); return { el, x: Math.random() * W, y: Math.random() * H, tx: Math.random() * W, ty: Math.random() * H, ph: Math.random() * 6 }; });
+    }
+    for (const b of BF.list) {
+      b.ph += dt * 14;
+      const dbx = b.x - S.x, dby = b.y - S.y, db = Math.hypot(dbx, dby);
+      if (db < 90) { b.tx = b.x + dbx / db * 260; b.ty = b.y + dby / db * 260; }
+      else if (Math.hypot(b.tx - b.x, b.ty - b.y) < 20 || Math.random() < dt * 0.15) { b.tx = Math.random() * W; b.ty = Math.random() * H; }
+      b.tx = Math.max(20, Math.min(W - 20, b.tx)); b.ty = Math.max(20, Math.min(H - 20, b.ty));
+      const dx = b.tx - b.x, dy = b.ty - b.y, d = Math.hypot(dx, dy) || 1, sp = db < 90 ? 220 : 70;
+      b.x += dx / d * sp * dt + Math.sin(b.ph * 0.3) * 20 * dt; b.y += dy / d * sp * dt + Math.cos(b.ph * 0.23) * 20 * dt;
+      b.el.style.transform = `translate(${b.x - 13}px,${b.y - 13 - Math.abs(Math.sin(b.ph * 0.5)) * 6}px) scaleX(${0.55 + 0.45 * Math.abs(Math.sin(b.ph))})`;
+    }
+  }
   function place() {
     const vw = innerWidth, vh = innerHeight, bc = window.BY && BY.camera();
     let cx, cy;
@@ -970,7 +1001,7 @@
     footL.setAttribute('cy', 32 - sw); footR.setAttribute('cy', 32 + sw);
     armL.setAttribute('cy', 34 + sw * 0.6); armR.setAttribute('cy', 34 - sw * 0.6);
     if (!pz) needs(dt, mag > 0);
-    moveOthers(dt); netTick(); if (window.BY) BY.updateNpcs(dt);
+    moveOthers(dt); netTick(); if (window.BY) BY.updateNpcs(dt); butterflies(dt); bathCheck(dt);
     place(); updateNear(false);
     saveT += dt; if (saveT > 2 && G && !netFrame) { saveT = 0; store.set('mh-p-' + P, snapshot()); if (mag > 0 || G.x !== Math.round(S.x)) { G.ts = Date.now(); dirty = true; } }
     netFrame = false;
@@ -1014,8 +1045,8 @@
   $('nearSay').addEventListener('click', () => { if (nearSt) say(`${nearSt.place}. Her kan du ${nearSt.say}.`); });
 
   // --- toppliste: topp 10 per lek, skår er kronene man tjente i runden ---
-  const TOP_NAMES = { fiske: 'FISKE', ved: 'HOGG VED', labyrint: 'EPLEJAKTEN', kjerre: 'HEST OG KJERRE', billett: 'BILLETTLUKA', post: 'SORTER BREVENE', stol: 'LAG EN STOL', leker: 'FINN LEKENE', hytte: 'BYGG EN HYTTE', ender: 'MAT ENDENE', ro: 'RO OG FISK', honer: 'FANG HØNENE', pinnsvin: 'PINNSVINET OG EPLENE' };
-  const TOP_UNIT = { pinnsvin: 'EPLER' };
+  const TOP_NAMES = { fiske: 'FISKE', ved: 'HOGG VED', labyrint: 'EPLEJAKTEN', kjerre: 'HEST OG KJERRE', billett: 'BILLETTLUKA', post: 'SORTER BREVENE', stol: 'LAG EN STOL', leker: 'FINN LEKENE', hytte: 'BYGG EN HYTTE', ender: 'MAT ENDENE', ro: 'RO OG FISK', honer: 'FANG HØNENE', pinnsvin: 'PINNSVINET OG EPLENE', bil: 'BILRACE, BESTE RUNDE' };
+  const TOP_UNIT = { pinnsvin: 'EPLER', bil: 'KM/T' };
   let TOP = store.get('mh-top', {}), topAt = 0;
   const MONTHS = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
   const topDate = t => { const d = new Date(t); return d.getDate() + '. ' + MONTHS[d.getMonth()]; };
@@ -1310,7 +1341,7 @@
     setSong(name);
     const res = await MG.open(name, {
       title: s.game, shirt: SHIRT[P], say, sfx,
-      opts: { station: s.n, data: (G.data[name] = G.data[name] || {}), extra: Math.min(8, Math.floor(BY.houseCount() / 3)),
+      opts: { station: s.n, stars: G.stars[s.n] || 0, data: (G.data[name] = G.data[name] || {}), extra: Math.min(8, Math.floor(BY.houseCount() / 3)),
         duel: name === 'bil' ? { me: P, joinId: typeof joinId === 'string' ? joinId : null, list: () => Object.keys(others), shirt: p => SHIRT[p] || '#999', cur: () => mpCur, now: sNow,
           invite: pl => mpSend('invite', { kind: 'bil', players: [P].concat(pl) }), set: (id, v) => mpSend('set', { id, v }), start: id => mpSend('set', { id, v: {}, st: 'play' }), leave: id => mpSend('leave', { id }) }
         : name === 'regn' ? { me: P, joinId: typeof joinId === 'string' ? joinId : null, list: () => Object.keys(others), shirt: p => SHIRT[p] || '#999', cur: () => mpCur,
@@ -1475,7 +1506,7 @@
 
   window.MH = { S, get G() { return G; }, get others() { return others; }, buildLabels: () => { buildLabels(); place(); } };
   // --- stort kart ---
-  const ICON = { fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', kiosk: '🏪', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮', pinnsvin: '🦔', bil: '🏎️' };
+  const ICON = { fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', kiosk: '🏪', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮', pinnsvin: '🦔', bil: '🏎️', sekk: '🇳🇴' };
   function openBigMap() {
     const vw = innerWidth - 24, vh = innerHeight - 150, cw = Math.min(vw / 2 - 6, (vh / 3 - 6) * W / H), ch = cw * H / W;
     let h = '';

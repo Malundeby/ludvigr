@@ -18,6 +18,11 @@
   }
   for (let i = 1; i <= PTS.length; i++) { const a = PTS[i - 1], b = PTS[i % PTS.length]; CUM.push(CUM[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
   const N = PTS.length, LEN = CUM[N];
+  // boostfelt og oljeflekker langs banen (andel av banen og sideveis plass)
+  const PADS = [[0.18, 'boost', -26], [0.33, 'oil', 24], [0.5, 'boost', 22], [0.64, 'oil', -24], [0.8, 'boost', -20], [0.92, 'oil', 20]].map(([f, kind, side]) => {
+    const i = Math.floor(f * N), p = PTS[i], q = PTS[(i + 1) % N], a = Math.atan2(q[1] - p[1], q[0] - p[0]);
+    return { kind, a, x: p[0] - Math.sin(a) * side, y: p[1] + Math.cos(a) * side };
+  });
   const ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
   const wrapA = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
   function nearest(x, y, guess) {
@@ -112,7 +117,15 @@
       if (!c.ai) { if (this.k('ArrowLeft')) c.a -= TURN * dt; if (this.k('ArrowRight')) c.a += TURN * dt; }
       if (want !== null) { const da = wrapA(want - c.a); c.a += Math.sign(da) * Math.min(Math.abs(da), TURN * dt); }
       const [idx, dist] = nearest(c.x, c.y, c.idx);
-      const off = dist > HALFW, top = brake ? 90 : c.boost > 0 ? VMAX * 1.35 : off ? VOFF : c.vmax;
+      // boostfelt gir fart, olje får bilen til å skli
+      for (const pd of PADS) if (Math.hypot(c.x - pd.x, c.y - pd.y) < 34 && (c.padT || 0) <= 0) {
+        c.padT = 0.8;
+        if (pd.kind === 'boost') { c.boost = Math.max(c.boost, 0.9); if (!c.ai) { this.api.sfx('coin'); this.flash = { txt: 'BOOST! ⚡', t: 0.8 }; } }
+        else { c.slip = 0.9; if (!c.ai) { this.api.sfx('bad'); this.flash = { txt: 'OLJE! 🛢️ BILEN SKLIR', t: 0.9 }; } }
+      }
+      if (c.padT > 0) c.padT -= dt;
+      if (c.slip > 0) { c.slip -= dt; c.a += Math.sin(this.t * 18) * 2.4 * dt; }
+      const off = dist > HALFW, top = (brake ? 90 : c.boost > 0 ? VMAX * 1.35 : off ? VOFF : c.vmax) * (c.slip > 0 ? 0.6 : 1);
       if (c.boost > 0) c.boost -= dt;
       c.v += (c.v < top ? ACC : -ACC * 1.6) * dt; c.v = Math.max(0, c.v);
       c.x += Math.cos(c.a) * c.v * dt; c.y += Math.sin(c.a) * c.v * dt;
@@ -124,6 +137,15 @@
       if (off && !c.ai && Math.random() < dt * 8) this.smoke.push({ x: c.x, y: c.y, t: 0, dust: true });
     },
     newLap(c) {
+      if (!c.ai) {
+        const now = this.now();
+        if (c.lapStart && c.lap >= 1) {
+          const sec = (now - c.lapStart) / 1000, kmt = Math.round(LEN / sec * 0.25);
+          if (!this.bestKmt || kmt > this.bestKmt) this.bestKmt = kmt;
+          const d = this.api.opts.data || {}; if (kmt > (d.bestLap || 0)) { d.bestLap = kmt; if (c.lap < LAPS) this.flash = { txt: `NY RUNDEREKORD! ${kmt} KM/T 🏆`, t: 1.8 }; }
+        }
+        c.lapStart = now;
+      }
       if (c.lap >= LAPS) { c.fin = this.now(); if (!c.ai) { this.api.sfx('win'); this.api.say('I mål!'); this.sendNow = true; } return; }
       if (c.lap >= 1) { if (!c.ai) { this.flash = { txt: `RUNDE ${c.lap + 1} AV ${LAPS}`, t: 1.5 }; this.sendNow = true; } }
     },
@@ -157,8 +179,8 @@
       this.ended = true; this.state = 'done';
       const st = this.standings(), place = st.findIndex(s => s.me) + 1, coins = [15, 10, 7, 5, 5, 5][place - 1] || 5;
       if (this.id) this.duel.leave(this.id);
-      this.api.finish({ stars: place === 1 ? 3 : place === 2 ? 2 : 1, coins,
-        text: `${place === 1 ? 'DU VANT! 🏆' : `DU KOM PÅ ${place}. PLASS!`}<br>${st.map((s, i) => `${i + 1}. ${s.me ? 'DU' : s.who}`).join('  ')}<br>DU FÅR ${coins} KR.`,
+      this.api.finish({ stars: place === 1 ? 3 : place === 2 ? 2 : 1, coins, score: this.bestKmt || 0,
+        text: `${place === 1 ? 'DU VANT! 🏆' : `DU KOM PÅ ${place}. PLASS!`}<br>${this.bestKmt ? `BESTE RUNDE: ${this.bestKmt} KM/T<br>` : ''}${st.map((s, i) => `${i + 1}. ${s.me ? 'DU' : s.who}`).join('  ')}<br>DU FÅR ${coins} KR.`,
         sayText: (place === 1 ? 'Du vant bilracet!' : `Du kom på ${place}. plass!`) + ` Du får ${coins} kroner.` });
     },
     // --- tegning ---
@@ -277,6 +299,12 @@
       g.fillStyle = '#6fae52'; g.fillRect(0, 0, 1200, 800);
       g.save(); g.scale(Z, Z); g.translate(-this.camX, -this.camY);
       this.drawTrack(g);
+      for (const pd of PADS) {
+        g.save(); g.translate(pd.x, pd.y); g.rotate(pd.a);
+        if (pd.kind === 'boost') { this.api.D.rr(-34, -20, 68, 40, 8, '#ffcf2e', '#c48a10', 3); g.fillStyle = '#e0453a'; for (let k = -1; k <= 1; k++) { const o = ((this.t * 60) % 24) - 12 + k * 20; g.beginPath(); g.moveTo(o - 6, -12); g.lineTo(o + 6, 0); g.lineTo(o - 6, 12); g.lineTo(o - 1, 0); g.closePath(); g.fill(); } }
+        else { g.fillStyle = 'rgba(20,20,30,.85)'; g.beginPath(); g.ellipse(0, 0, 34, 22, 0, 0, 7); g.ellipse(18, 10, 14, 10, 0, 0, 7); g.ellipse(-20, -8, 12, 9, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(160,120,255,.35)'; g.beginPath(); g.ellipse(-8, -6, 12, 5, -0.3, 0, 7); g.fill(); }
+        g.restore();
+      }
       for (const s of this.smoke) { g.fillStyle = s.dust ? `rgba(150,120,70,${0.5 - s.t * 0.6})` : `rgba(230,230,230,${0.7 - s.t * 0.8})`; g.beginPath(); g.arc(s.x, s.y, 10 + s.t * 30, 0, 7); g.fill(); }
       for (const q in this.remote) this.drawRemote(g, q, this.remote[q]);
       for (const c of this.cars) if (c !== this.me) this.drawCar(g, c, false);

@@ -16,8 +16,8 @@
     init(api) {
       this.t = 0; this.lives = 3; this.level = 0; this.apples = 0; this.cleared = 0; this.state = 'intro'; this.flash = null; this.time = 0;
       this.loadLevel(Math.floor(Math.random() * MAZES.length));
-      api.dialog('<div class="row2 sayrow"><h3>EPLEJAKTEN</h3></div><p>GÅ FRA START 🚩 TIL MÅL 🏁<br>HVERT EPLE 🍎 GIR 10 POENG, MEN TIDA TREKKER FRA.<br>PASS DEG FOR BIENE 🐝. HONNING 🍯 FÅR DEM TIL Å SOVNE.<br>VANNPYTTENE 💧 KAN DU IKKE GÅ I.</p>',
-        [['START', 1]], { sayText: 'Eplejakten. Gå fra start oppe til venstre til mål nede til høyre. Hvert eple gir ti poeng, men tida trekker fra. Pass deg for biene. Honning får biene til å sovne. Vannpyttene kan du ikke gå i. Du har tre liv.' })
+      api.dialog('<div class="row2 sayrow"><h3>EPLEJAKTEN</h3></div><p>GÅ FRA START 🚩 TIL MÅL 🏁<br>HVERT EPLE 🍎 GIR 10 POENG, MEN TIDA TREKKER FRA.<br>PASS DEG FOR BIENE 🐝. HONNING 🍯 FÅR DEM TIL Å SOVNE.<br>VANNPYTTENE 💧 KAN DU IKKE GÅ I.<br>FANG DEN GYLNE FROSKEN 🐸 FOR 30 POENG!</p>',
+        [['START', 1]], { sayText: 'Eplejakten. Gå fra start oppe til venstre til mål nede til høyre. Hvert eple gir ti poeng, men tida trekker fra. Pass deg for biene. Honning får biene til å sovne. Vannpyttene kan du ikke gå i. Fang den gylne frosken for tretti poeng. Du har tre liv.' })
         .then(() => this.ready());
     },
     loadLevel(n) {
@@ -41,7 +41,7 @@
     // vannpytter på nye steder hver gang. De kan ikke gås i, men start, mål, bikuben og honningen er alltid fri,
     // og alle åpne ruter må fortsatt henge sammen.
     makePuddles() {
-      this.puddle = new Set();
+      this.puddle = new Set(); this.frog = null;
       const free = [], keep = new Set([this.start, this.goal, this.home].map(q => q.join(',')));
       for (const q of [this.start, this.goal]) for (const [dx, dy] of Object.values(DIRS)) keep.add((q[0] + dx) + ',' + (q[1] + dy));
       for (let y = 0; y < 13; y++) for (let x = 0; x < 21; x++) { const k = x + ',' + y; if (!this.wall[y][x] && !keep.has(k) && !this.honey.has(k)) free.push(k); }
@@ -124,12 +124,13 @@
       const key = Math.round(p.x) + ',' + Math.round(p.y);
       if (this.apple.has(key)) { this.apple.delete(key); this.apples++; a.sfx('pop'); a.fx.burst(OX + p.x * C + C / 2, OY + p.y * C + C / 2, { kind: 'spark', n: 5, speed: 90, colors: ['#ff8a70', '#fff'] }); }
       if (this.honey.has(key)) { this.honey.delete(key); a.fx.burst(OX + p.x * C + C / 2, OY + p.y * C + C / 2, { kind: 'star', n: 10, speed: 200 }); for (const b of this.bees) b.sleep = SLEEP; a.sfx('good'); this.flash = { txt: 'BIENE SOVER! 💤', t: 1.5 }; a.say('Biene sover!'); }
+      this.frogTick(dt, p);
       if (this.inv > 0) this.inv -= dt;
       // biene
       for (const b of this.bees) {
         if (b.wait > 0) { b.wait -= dt; continue; }
         if (b.sleep > 0) { b.sleep -= dt; continue; }
-        this.step(b, this.th.bs, dt, (x, y) => {
+        this.step(b, this.th.bs * (1 + 0.1 * this.api.level() + Math.min(0.3, this.time / 150)), dt, (x, y) => {
           const opts = Object.keys(DIRS).filter(d => this.open(x + DIRS[d][0], y + DIRS[d][1]) && d !== OPP[b.dir]);
           const all = opts.length ? opts : Object.keys(DIRS).filter(d => this.open(x + DIRS[d][0], y + DIRS[d][1]));
           if (Math.random() < this.th.chase) {
@@ -149,7 +150,24 @@
       this.flash = { txt: 'AU! DU BLE STUKKET!', t: 1.6 }; a.say(`Au! Du har ${this.lives} ${this.lives === 1 ? 'liv' : 'liv'} igjen.`);
       this.resetActors(); this.state = 'count'; this.count = 1.8;
     },
-    score(goal) { return Math.max(0, this.apples * 10 + (goal ? 50 : 0) - Math.floor(this.time)); },
+    score(goal) { return Math.max(0, this.apples * 10 + (this.frogs || 0) * 30 + (goal ? 50 : 0) - Math.floor(this.time)); },
+    // en gylden frosk hopper av og til opp på kanten av en vannpytt. Gå dit og fang den for 30 poeng.
+    frogTick(dt, p) {
+      const a = this.api;
+      if (this.frog) {
+        this.frog.t -= dt;
+        if (Math.round(p.x) === this.frog.x && Math.round(p.y) === this.frog.y) { this.frogs = (this.frogs || 0) + 1; a.sfx('coin'); a.say('Du fanget den gylne frosken!'); this.flash = { txt: 'GYLDEN FROSK! +30 🐸', t: 1.6 }; a.fx.burst(OX + this.frog.x * C + C / 2, OY + this.frog.y * C + C / 2, { kind: 'star', n: 14, speed: 240, colors: ['#ffcf2e', '#fff'] }); this.frog = null; this.frogT = 10; return; }
+        if (this.frog.t <= 0) this.frog = null;
+        return;
+      }
+      this.frogT = (this.frogT == null ? 6 : this.frogT) - dt;
+      if (this.frogT > 0 || !this.puddle || !this.puddle.size) return;
+      this.frogT = MG.rnd(8, 14);
+      const spots = [];
+      for (const k of this.puddle) { const [x, y] = k.split(',').map(Number); for (const d of Object.values(DIRS)) { const nx = x + d[0], ny = y + d[1]; if (this.open(nx, ny) && Math.hypot(nx - p.x, ny - p.y) > 3) spots.push([nx, ny, x, y]); } }
+      if (!spots.length) return;
+      const [x, y, px, py] = MG.pick(spots); this.frog = { x, y, px, py, t: 7, max: 7 }; a.sfx('pop');
+    },
     end(goal) {
       if (this.state === 'done') return; this.state = 'done';
       const n = this.apples, sc = this.score(goal), sek = Math.floor(this.time);
@@ -213,6 +231,15 @@
         g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(-sh.rx * 0.4, -sh.ry * 0.4, 5, 2.5, -0.5, 0, 7); g.fill();
         g.restore();
       }
+      // gylden frosk som hopper opp fra pytten
+      if (this.frog) {
+        const f = this.frog, u = Math.min(1, (f.max - f.t) * 3), fx = OX + (f.px + (f.x - f.px) * u) * C + C / 2, fy = OY + (f.py + (f.y - f.py) * u) * C + C / 2 - Math.sin(u * Math.PI) * 20 - Math.abs(Math.sin(this.t * 6)) * 3;
+        g.globalAlpha = f.t < 1.5 ? (Math.sin(this.t * 20) > 0 ? 1 : 0.35) : 1;
+        D.circ(fx, fy + 4, 15, '#e5b21a', '#8a6a10', 2); D.circ(fx - 7, fy - 8, 6, '#ffd84a', '#8a6a10', 2); D.circ(fx + 7, fy - 8, 6, '#ffd84a', '#8a6a10', 2);
+        D.circ(fx - 7, fy - 8, 2.5, '#121736'); D.circ(fx + 7, fy - 8, 2.5, '#121736');
+        g.strokeStyle = '#8a6a10'; g.lineWidth = 2; g.beginPath(); g.arc(fx, fy + 4, 7, 0.3, Math.PI - 0.3); g.stroke(); g.globalAlpha = 1;
+        if (Math.random() < .2) this.api.fx.burst(fx + MG.rnd(-14, 14), fy + MG.rnd(-14, 10), { kind: 'star', n: 1, speed: 15, colors: ['#fff6b0'] });
+      }
       // start og mål
       const sx = OX + this.start[0] * C + C / 2, sy = OY + this.start[1] * C + C / 2, gx = OX + this.goal[0] * C + C / 2, gy = OY + this.goal[1] * C + C / 2;
       D.rr(sx - 22, sy - 22, 44, 44, 10, 'rgba(126,224,129,.45)'); MG.emo(g, '🚩', sx + 8, sy - 10, 26);
@@ -234,7 +261,7 @@
       }
       // hud
       D.rr(OX, 30, 540, 56, 28, 'rgba(255,255,255,.12)');
-      D.text(`🍎 ${this.apples}   ⏱ ${Math.floor(this.time)}   ${'❤️'.repeat(Math.max(0, this.lives))}   ${this.score(false)} P`, OX + 270, 59, 26, '#fff');
+      D.text(`🍎 ${this.apples}   ⏱ ${Math.floor(this.time)}   ${'❤️'.repeat(Math.max(0, this.lives))}   ${this.score(false)} P`, OX + 270, 59, 26, '#fff'); if (this.state === 'play') this.api.bestBadge(OX + 720, 59, this.score(false));
       g.globalAlpha = 0.55; for (const b of this.pad()) { D.circ(b.x, b.y, 32, '#fff'); D.text({ u: '▲', d: '▼', l: '◀', r: '▶' }[b.d], b.x, b.y + 2, 26, '#121736'); } g.globalAlpha = 1;
       if (this.state === 'count') D.label(this.count > 1 ? 'KLAR...' : 'GÅ!', 600, OY + 6.5 * C, 60, '#121736', '#ffcf2e');
       if (this.flash) D.label(this.flash.txt, 600, OY + 3 * C, 44, '#e0457b');
