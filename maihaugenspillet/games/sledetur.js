@@ -1,5 +1,5 @@
 // Sledeturen (julespillet, Bjørnstad): Nils låner en slede og kjører ned fjellsida til Maihaugen.
-// Man ser fra sleden, over ryggen på to reinsdyr. Styr unna trær, snømenn og steiner, og hopp over kløftene.
+// Man ser fra sleden, rett fram nedover løypa. Styr unna trær, snømenn og steiner, og hopp over kløftene.
 // Steiner kan også hoppes over. Samle gaver underveis. Turen tar omtrent 60 sekunder hvis man ikke kræsjer.
 // Man kan kræsje tre ganger: sleden starter igjen der man kræsjet. Fjerde kræsj avslutter turen.
 // Poeng: antall gaver (flest er best). Spillet blir litt raskere og tettere for hver stjerne.
@@ -296,16 +296,12 @@
           this.sprite(g, it.o, x, y, s);
         }
       }
-      // skygge på bakken under spannet når man hopper
-      const tp = this.teamPos();
-      const groundY = HOR - (elev(pz) - camY) * F / PZ;
-      if (this.jumpH > 0.05) { g.fillStyle = 'rgba(30,50,90,.22)'; g.beginPath(); g.ellipse(tp.x, Math.min(790, groundY), 230, 26, 0, 0, 7); g.fill(); }
-      this.drawTeam(g, tp);
+      this.drawTeam(g, this.teamPos());
       g.restore();
       if (this.white > 0) { g.fillStyle = `rgba(255,255,255,${this.white})`; g.fillRect(0, 0, 1200, 800); }
       this.hud(g);
     },
-    // to reinsdyr sett bakfra, tømmene og fronten på sleden
+    // fronten på sleden (ingen reinsdyr, så man ser godt framover)
     drawTeam(g, tp) {
       const D = this.api.D, st = this.state, lift = this.jumpH * 0.4 * F / PZ;
       let tx = tp.x, ty = tp.y - lift, rot = this.vx * 0.05, fall = 0;
@@ -314,16 +310,9 @@
         if (this.crashKind === 'hull') fall = k * 520; else { rot += Math.sin(this.ct * 14) * 0.25 * (1 - Math.min(1, this.ct / 1.4)); ty += k * 30; }
       }
       const blink = this.inv > 0 && Math.floor(this.t * 10) % 2 === 0;
-      const run = st === 'drive' || st === 'go' || st === 'done', ph = this.t * (6 + this.speed * 0.35);
       g.save(); if (blink) g.globalAlpha = 0.45;
-      g.save(); g.translate(tx, ty + fall); g.rotate(rot); g.scale(1.3, 1.3);
-      // draget fra reinsdyrene til sleden
-      g.strokeStyle = '#5a3418'; g.lineWidth = 4;
-      for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 118, -70); g.quadraticCurveTo(s * 150, 40, s * 175, 200); g.stroke(); }
-      for (const s of [-1, 1]) this.deer(g, s * 78, 0, run ? ph + (s > 0 ? 1.4 : 0) : 0, s);
-      g.restore();
       // sleden (følger kameraet, løfter seg litt i hoppet)
-      const sy = 800 - this.jumpH * 0.15 * F / PZ + (st === 'crash' && this.crashKind !== 'hull' ? Math.sin(this.ct * 20) * 6 : 0);
+      const sy = 800 + fall * 0.6 + (ty - tp.y) * 0.5 - this.jumpH * 0.15 * F / PZ + (st === 'crash' && this.crashKind !== 'hull' ? Math.sin(this.ct * 20) * 6 : 0);
       g.save(); g.translate(600, sy); g.rotate(rot * 0.4);
       // meier som krøller seg opp på sidene
       g.strokeStyle = '#ffcf2e'; g.lineWidth = 12; g.lineCap = 'round';
@@ -332,38 +321,10 @@
       g.fillStyle = sg; g.beginPath(); g.moveTo(-290, 10); g.quadraticCurveTo(-280, -95, -200, -105); g.quadraticCurveTo(0, -122, 200, -105); g.quadraticCurveTo(280, -95, 290, 10); g.closePath(); g.fill();
       g.strokeStyle = '#ffcf2e'; g.lineWidth = 6; g.beginPath(); g.moveTo(-262, -60); g.quadraticCurveTo(-240, -100, -200, -104); g.quadraticCurveTo(0, -121, 200, -104); g.quadraticCurveTo(240, -100, 262, -60); g.stroke();
       g.fillStyle = '#ffcf2e'; for (const x of [-140, 0, 140]) { g.beginPath(); g.arc(x, -62, 10, 0, 7); g.fill(); }
-      // tømmene og vottene til Nils
-      g.strokeStyle = '#3a2214'; g.lineWidth = 4;
-      g.strokeStyle = '#8e1f18'; g.lineWidth = 3;
-      for (const s of [-1, 1]) { const ex = (tx - 600) + s * 78 * 1.3 + s * 40, ey = (ty + fall) - sy - 104 * 1.3; g.beginPath(); g.moveTo(s * 70, -135); g.quadraticCurveTo(s * 170, (ey - 135) / 2, ex, ey); g.stroke(); }
+      // vottene til Nils som holder i sleden
       for (const s of [-1, 1]) { D.circ(s * 55, -125, 26, '#d8432f', '#121736', 3); g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.arc(s * 55 - 8, -133, 7, 0, 7); g.fill(); g.fillStyle = '#f4f1ea'; g.fillRect(s * 55 - 24, -104, 48, 12); }
       g.restore();
       g.restore();
-    },
-    deer(g, x, y, ph, side) {
-      const leg = (lx, a, len, w) => { g.save(); g.translate(x + lx, y - 50); g.rotate(a); g.fillStyle = '#6a3e1e'; g.beginPath(); g.roundRect(-w / 2, 0, w, len, w / 2); g.fill(); g.fillStyle = '#2a1a0e'; g.beginPath(); g.ellipse(0, len, w * .55, w * .35, 0, 0, 7); g.fill(); g.restore(); };
-      const s1 = Math.sin(ph), s2 = Math.sin(ph + Math.PI);
-      // forbein bak kroppen (litt mørkere) og bakbein foran
-      leg(-14, s2 * .25, 50 + s2 * 6, 10); leg(14, s1 * .25, 50 + s1 * 6, 10);
-      const bob = Math.abs(Math.sin(ph)) * -8;
-      // hode og gevir bak kroppen
-      g.fillStyle = '#7a4824'; g.beginPath(); g.ellipse(x, y - 132 + bob, 22, 22, 0, 0, 7); g.fill();
-      for (const s of [-1, 1]) {
-        g.fillStyle = '#7a4824'; g.beginPath(); g.ellipse(x + s * 26, y - 140 + bob, 12, 6, s * .5, 0, 7); g.fill();
-        g.strokeStyle = '#d8c39a'; g.lineWidth = 6; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(x + s * 10, y - 148 + bob); g.quadraticCurveTo(x + s * 34, y - 180 + bob, x + s * 28, y - 214 + bob); g.moveTo(x + s * 22, y - 172 + bob); g.lineTo(x + s * 46, y - 184 + bob); g.moveTo(x + s * 28, y - 196 + bob); g.lineTo(x + s * 14, y - 208 + bob); g.stroke();
-      }
-      // kroppen bakfra
-      const bg = g.createRadialGradient(x - 10, y - 95 + bob, 8, x, y - 80 + bob, 55); bg.addColorStop(0, '#b07040'); bg.addColorStop(1, '#6a3c1c');
-      g.fillStyle = bg; g.beginPath(); g.ellipse(x, y - 82 + bob, 44, 50, 0, 0, 7); g.fill();
-      // seletøy med bjeller
-      g.strokeStyle = '#c0282a'; g.lineWidth = 9; g.beginPath(); g.ellipse(x, y - 104 + bob, 40, 10, 0, Math.PI, 0); g.stroke();
-      g.fillStyle = '#ffcf2e'; for (const dx of [-26, 0, 26]) { g.beginPath(); g.arc(x + dx, y - 100 + bob, 6, 0, 7); g.fill(); }
-      // lys bakpart og liten hale
-      g.fillStyle = '#f2e6d0'; g.beginPath(); g.ellipse(x, y - 58 + bob, 26, 22, 0, 0, 7); g.fill();
-      g.fillStyle = '#fff'; g.beginPath(); g.ellipse(x, y - 76 + bob + Math.sin(ph * 2) * 2, 7, 10, 0, 0, 7); g.fill();
-      // bakbeina foran
-      leg(-24, s1 * .35, 46 + s1 * 8, 14); leg(24, s2 * .35, 46 + s2 * 8, 14);
     },
     hud(g) {
       const D = this.api.D;
