@@ -39,6 +39,7 @@ Alle tider er norsk tid (Europe/Oslo).
 - **Før 1. desember kl. 07.00:** startskjermen viser «Julenissen på Maihaugen» med sleden i bakgrunnen og en nedtelling til kl. 07.00 1. desember. Man kan ikke starte.
 - **1. desember fra kl. 07.00:** man velger bokstav, ser introduksjonen og blir kjent med spillet. Til slutt sier julenissen: «Kom tilbake i kveld kl. 18, så leter vi etter den første slededelen!» Man kan gå rundt og spille før kl. 18, men ingen del kan finnes eller leveres før luka er åpnet.
 - **Hver dag kl. 18.00 fra 1. til 24. desember** åpnes en ny luke i julekalenderen. «Rute» betyr luke.
+- **Unntak:** luke 3 åpnes 3. desember kl. 06.00. Unntakene står i LUKE_HOUR i jul.js.
 - Tida hentes fra serveren, slik at det ikke går an å jukse ved å stille klokka på iPaden. Spillet kan bruke klokka på enheten hvis serveren ikke svarer, men lagrer aldri en dato lenger fram enn serveren har sagt.
 - Testbryter for utviklere: ?dato=2026-12-05T18:30 i adressen setter tida, slik at alt kan testes før 1. desember. Den skal ikke vises noe sted i spillet.
 

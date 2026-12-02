@@ -5,7 +5,11 @@
   const YEAR = 2026, TZ = 3600e3;
   const at = (mo, d, h, mi) => Date.UTC(YEAR, mo - 1, d, h || 0, mi || 0) - TZ;
   const START = at(12, 1, 7, 0), END = at(12, 25, 0, 0);
-  const lukeTime = n => at(12, n, 18, 0);
+  // Lukene åpnes kl. 18, unntatt luke 3 som åpnes kl. 06 om morgenen 3. desember
+  const LUKE_HOUR = { 3: 6 };
+  const lukeHour = n => LUKE_HOUR[n] != null ? LUKE_HOUR[n] : 18;
+  const lukeTime = n => at(12, n, lukeHour(n), 0);
+  const lukeKl = n => String(lukeHour(n)).padStart(2, '0') + '.00';
   const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
   // Testbryter for utviklere: ?dato=2026-12-05T18:30 setter tida (norsk tid). Den vises ikke noe sted i spillet.
@@ -46,7 +50,7 @@
     { id: 'skjaera', name: 'skjæra', em: '🪝', kind: 'gold', game: 'ender' },
     { id: 'styre', name: 'styrestanga', em: '🦯', kind: 'gold', game: 'ro' },
     { id: 'tommer', name: 'tømmene', em: '🪢', kind: 'hidden', map: 'kart6', x: 1200, y: 690, where: 'i strutsegården på Barnas gård' },
-    { id: 'sele', name: 'seletøyet', em: '🐴', kind: 'gold', game: 'kjerre' },
+    { id: 'sele', name: 'seletøyet', em: '🦌', kind: 'gold', game: 'sledetur' },
     { id: 'bjelleklang', name: 'bjelleklangen', em: '🔔', kind: 'hidden', map: 'kart1', x: 330, y: 655, where: 'ved fontenen på Torget' },
     { id: 'lykt', name: 'lykta', em: '🏮', kind: 'hidden', map: 'kart2', x: 225, y: 385, where: 'ved Valbjørsetra' },
     { id: 'sekk', name: 'gavesekken', em: '🎁', kind: 'gold', game: 'labyrint' },
@@ -65,7 +69,7 @@
   ];
   const PART = {}; PARTS.forEach((p, i) => { p.i = i; PART[p.id] = p; });
   const GAME_PART = {}; PARTS.forEach(p => { if (p.kind === 'gold') GAME_PART[p.game] = p.id; });
-  const GAME_NAME = { fiske: 'fiske', ved: 'hogg ved', labyrint: 'eplejakten', kjerre: 'hest og kjerre', post: 'sorter brevene', leker: 'finn lekene', ender: 'mat endene', ro: 'ro og fisk', pinnsvin: 'pinnsvinet og eplene', bil: 'bilracet' };
+  const GAME_NAME = { fiske: 'fiske', ved: 'hogg ved', labyrint: 'eplejakten', kjerre: 'hest og kjerre', sledetur: 'sledeturen', post: 'sorter brevene', leker: 'finn lekene', ender: 'mat endene', ro: 'ro og fisk', pinnsvin: 'pinnsvinet og eplene', bil: 'bilracet' };
   const BUY_ORDER = PARTS.filter(p => p.kind === 'buy').sort((a, b) => a.price - b.price);
   const has = (G, id) => !!G && ((G.deler || []).includes(id) || (G.venter || []).includes(id));
 
@@ -445,7 +449,7 @@
       if (this.locked && o.mode !== 'view') this.autoT = o.firstDay ? 9 : 4.5;
     },
     wallText() {
-      if (this.locked) return this.o.firstDay && this.o.lukes === 0 ? 'Kom tilbake i kveld kl. 18, så leter vi etter den første slededelen!' : 'Luka åpnes kl. 18.00. Til da kan du gå rundt og spille!';
+      if (this.locked) return this.o.firstDay && this.o.lukes === 0 ? 'Kom tilbake i kveld kl. 18, så leter vi etter den første slededelen!' : `Luka åpnes kl. ${lukeKl(this.locked)}. Til da kan du gå rundt og spille!`;
       if (this.today && !this.opened.has(this.today)) return 'Trykk på luke ' + this.today + '!';
       const miss = this.missing(); if (miss.length) return 'Luker som glitrer, kan du ta igjen. Trykk på dem!';
       return 'God jul fra julenissen!';
@@ -459,8 +463,8 @@
         const c = cell(n);
         if (x > c.x && x < c.x + c.w && y > c.y && y < c.y + c.h) {
           if (n <= this.today && !this.opened.has(n)) return this.openLuke(n);
-          if (n === this.locked) { this.api.sfx('bad'); this.msg = 'Luka åpnes kl. 18.00.'; this.shakeN = n; this.shakeT = .5; return; }
-          if (n > this.today) { this.api.sfx('tick'); this.msg = `Luke ${n} åpnes ${n}. desember kl. 18.`; return; }
+          if (n === this.locked) { this.api.sfx('bad'); this.msg = `Luka åpnes kl. ${lukeKl(n)}.`; this.shakeN = n; this.shakeT = .5; return; }
+          if (n > this.today) { this.api.sfx('tick'); this.msg = `Luke ${n} åpnes ${n}. desember kl. ${lukeKl(n)}.`; return; }
           if (this.opened.has(n)) { const p = this.o.partOf(n); this.msg = p ? `Bak luke ${n} fant du ${p.name}.` : `Luke ${n} er åpnet. Delen kan du fortsatt finne!`; this.api.sfx('tick'); return; }
         }
       }
@@ -648,6 +652,6 @@
     return { stop() { on = false; } };
   }
 
-  window.JUL = { YEAR, START, END, at, lukeTime, now, trusted, sync, gotServer, lukes, day, canStart, isTest: () => test, isSynced: () => synced,
+  window.JUL = { YEAR, START, END, at, lukeTime, lukeKl, now, trusted, sync, gotServer, lukes, day, canStart, isTest: () => test, isSynced: () => synced,
     PARTS, PART, GAME_PART, GAME_NAME, BUY_ORDER, has, hintFor, draw: { julenisse, sled, reindeer, team, star }, startScene };
 })();

@@ -147,6 +147,18 @@ window.MUSIC = (() => {
     seq(h, t, e, mel[i], { type: 'sine', vol: 0.02, len: 0.3, tr: 12 });
     return e * 8;
   };
+  // Sledeturen: rask og glad, med bjeller på hvert slag
+  S.sledetur = (h, t, b) => {
+    const i = b % 4, e = 0.17, roots = [55, 52, 48, 50];
+    for (let k = 0; k < 8; k++) {
+      h.hat(t + k * e, k % 2 ? 0.02 : 0.04); h.hat(t + k * e + e / 2, 0.012);
+      if (k % 2 === 0) h.note(m(roots[i] - 12 + (k % 4 ? 7 : 0)), t + k * e, 0.15, 'triangle', 0.07, 0.005);
+    }
+    const mel = [[79, 81, 83, null, 81, 79, 76, null], [76, 79, 84, 83, 81, null, 79, null], [76, 77, 79, 81, 79, 77, 76, 72], [74, null, 78, 81, 79, null, null, null]];
+    seq(h, t, e, mel[i], { type: 'sine', vol: 0.04, len: 0.16, tr: 12 });
+    seq(h, t, e, mel[i], { type: 'triangle', vol: 0.03, len: 0.14 });
+    return e * 8;
+  };
   S.kiosk = S.butikk; S.billett = S.butikk;
   return S;
 })();

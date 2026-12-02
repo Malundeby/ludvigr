@@ -485,7 +485,7 @@
 <script src="games/fiske.js"></script>
 <script src="games/ved.js"></script>
 <script src="games/labyrint.js"></script>
-<script src="games/kjerre.js"></script>
+<script src="games/sledetur.js"></script>
 <script src="games/billett.js"></script>
 <script src="games/post.js"></script>
 <script src="games/stol.js"></script>
@@ -569,10 +569,10 @@
   // kofta til Nils er alltid rød. Spillerne skilles på bokstaven over hodet.
   const KOFTE = '#b3242a';
   // Regnekampen er flyttet fra Skolestua til energisenteret. slede og energi er stedene i Nissens verksted.
-  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 9: 'pinnsvin', 5: 'bil', sno: 'sno', slede: 'slede', energi: 'energi' };
+  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'sledetur', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 9: 'pinnsvin', 5: 'bil', sno: 'sno', slede: 'slede', energi: 'energi' };
   const SPECIAL = { slede: 1, energi: 1 };
-  const RENAME = { 14: 'Eplejakten', 19: 'Hest og kjerre', 17: 'Ro og fisk' };
-  const SAYNAME = { 14: 'plukke epler og passe deg for biene', 19: 'kjøre hest og kjerre', 17: 'ro rundt og fiske' };
+  const RENAME = { 14: 'Eplejakten', 19: 'Sledeturen', 17: 'Ro og fisk' };
+  const SAYNAME = { 14: 'plukke epler og passe deg for biene', 19: 'kjøre slede ned fjellsida og samle gaver', 17: 'ro rundt og fiske' };
   for (const k in D) for (const st of D[k].stations) if (RENAME[st.n]) { st.game = RENAME[st.n]; st.say = SAYNAME[st.n]; }
   // utedo på hvert kart (egen kollisjon og eget "sted")
 
@@ -1167,6 +1167,7 @@
   // --- toppliste: topp 10 per lek, skår er kronene man tjente i runden ---
   const TOP_NAMES = { fiske: 'FISKE', ved: 'HOGG VED', labyrint: 'EPLEJAKTEN', kjerre: 'HEST OG KJERRE', billett: 'BILLETTLUKA', post: 'SORTER BREVENE', stol: 'LAG EN STOL', leker: 'FINN LEKENE', hytte: 'BYGG EN HYTTE', ender: 'MAT ENDENE', ro: 'RO OG FISK', honer: 'FANG HØNENE', pinnsvin: 'PINNSVINET OG EPLENE' };
   TOP_NAMES.bil = 'BILRACE';
+  TOP_NAMES.sledetur = 'SLEDETUREN';
   TOP_NAMES.sno = 'SNØBALLKRIGEN';
   // --- medaljer: hver spiller har en egen topp 5 per spill, fylt med datamaskinens rekorder fra start ---
   // Plass 1 gir gull, 2 sølv og 3 bronse. Rekordene er forslag og justeres etter at Ludvig har prøvd.
@@ -1177,7 +1178,7 @@
     stol: { u: 'KR', r: [60, 40, 20, 12, 6] }, leker: { u: 'LEKER', r: [22, 15, 9, 5, 2] }, hytte: { u: 'KR', r: [40, 28, 16, 10, 5] },
     ender: { u: 'POENG', r: [12, 9, 6, 4, 2] }, ro: { u: 'KR', r: [50, 32, 16, 10, 5] }, honer: { u: 'KR', r: [30, 20, 12, 8, 4] },
     pinnsvin: { u: 'EPLER', r: [60, 40, 22, 12, 6] }, bil: { u: 'S', low: true, tenth: true, r: [270, 300, 340, 400, 480] },
-    sno: { u: 'BLINKER', r: [24, 18, 12, 7, 3] }
+    sno: { u: 'BLINKER', r: [24, 18, 12, 7, 3] }, sledetur: { u: 'GAVER', r: [32, 25, 18, 12, 6] }
   };
   const BOTS = ['Rudolf Rødnese', 'Pepperkake-Per', 'Trollet Tobias', 'Snømannen Sven', 'Bestemor Rakett', 'Grøtnissen Gunnar', 'Isbjørnen Isak'];
   const MEDAL = ['', '🥇', '🥈', '🥉'], MEDAL_NAME = ['', 'GULL', 'SØLV', 'BRONSE'], MEDAL_KR = [0, 30, 20, 10];
@@ -1679,7 +1680,7 @@
   window.MH = { S, get G() { return G; }, get others() { return others; }, buildLabels: () => { buildLabels(); place(); }, get nearSt() { return nearSt; },
     routeTo: (k, x, y) => routeTo(k, x, y), startRoute: (k, x, y) => startRoute(k, x, y), get auto() { return auto; }, openCard: () => openCard(), openBigMap: () => openBigMap(), blocked: (k, x, y) => blocked(k, x, y), scoreGame: (g, v) => scoreGame(g, v), play: n => { for (const k in D) for (const st of D[k].stations) if (st.n === n) { G.energi = 100; startGame(st); return true; } } };
   // --- stort kart ---
-  const ICON = { slede: '🛷', energi: '⚡', fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮', pinnsvin: '🦔', bil: '🏎️', sno: '☃️' };
+  const ICON = { slede: '🛷', energi: '⚡', fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', sledetur: '🦌', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮', pinnsvin: '🦔', bil: '🏎️', sno: '☃️' };
   function openBigMap() {
     const vw = innerWidth - 24, vh = innerHeight - 150, cw = Math.min(vw / 3 - 6, (vh / 3 - 6) * W / H), ch = cw * H / W;
     let h = '';
@@ -1976,7 +1977,7 @@
     if (!p) return { ok: false, text: 'Du har kjøpt alle delene jeg har. Resten må du finne!' };
     const lim = partLimit();
     if (G.deler.length >= lim && waitsForPlay()) return { ok: false, text: `Dagens del kan du få når du har spilt ${minLeft()} minutter til. Gå og spill litt, så kommer du tilbake!` };
-    if (G.deler.length >= lim) return { ok: false, text: lim === 0 ? 'Vi kan ikke begynne før den første luka er åpnet. Kom tilbake kl. 18!' : 'Du har like mange deler som åpne luker. Kom tilbake når neste luke åpnes kl. 18!' };
+    if (G.deler.length >= lim) return { ok: false, text: lim === 0 ? 'Vi kan ikke begynne før den første luka er åpnet. Kom tilbake kl. 18!' : `Du har like mange deler som åpne luker. Kom tilbake når neste luke åpnes kl. ${JUL.lukeKl(Math.min(24, JUL.lukes(JUL.now()) + 1))}!` };
     if (G.coins < p.price) return { ok: false, text: `${cap(p.name)} koster ${p.price} kroner. Du har ${G.coins}. Spill for å tjene mer!` };
     G.coins -= p.price; hud(); gotPart(p.id);
     return { ok: true, text: `Takk! Nå har sleden ${p.name}!` };
