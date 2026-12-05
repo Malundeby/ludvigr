@@ -9,7 +9,7 @@
 //   ops: [{ op: 'put', id, item, cost } | { op: 'del', id, refund }]
 // GET  /api/mh?top=1               -> { top: { fiske: [{p,s,t}], ... } }   topp 10 per lek (mh:top:<lek>)
 // POST /api/mh { p, top: { g, s } } -> { ok, list, rank }   rank er plassen (1-10), eller 0 hvis ikke på lista
-const PLAYERS = ['L', 'K', 'Ø', 'M', 'V'];
+const PLAYERS = ['L', 'K', 'Ø', 'M', 'V', 'G'];
 // Vercel kan legge et prefiks foran navnene (for eksempel STORAGE_KV_REST_API_URL)
 const envFind = re => { for (const k of Object.keys(process.env)) if (re.test(k) && !/READ_ONLY/.test(k) && process.env[k]) return process.env[k]; return null; };
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || envFind(/REST_API_URL$|REDIS_REST_URL$/);

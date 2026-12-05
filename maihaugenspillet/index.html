@@ -563,9 +563,9 @@
     if (LETT) return;
     LETT = true; store.set('mh-lett', 1); document.body.classList.add('lett'); preload(); mapImg.src = pre[S.map].src;
   }
-  const PLAYERS = ['L', 'K', 'Ø', 'M', 'V'];
+  const PLAYERS = ['L', 'K', 'Ø', 'M', 'V', 'G'];
   const COST = 20, FREE_GAMES = { regn: 1 };
-  const SHIRT = { L: '#2f6fd6', K: '#e0453a', 'Ø': '#3e9a41', M: '#8e4fd6', V: '#ff8a1e' };
+  const SHIRT = { L: '#2f6fd6', K: '#e0453a', 'Ø': '#3e9a41', M: '#8e4fd6', V: '#ff8a1e', G: '#17a2a2' };
   // kofta til Nils er alltid rød. Spillerne skilles på bokstaven over hodet.
   const KOFTE = '#b3242a';
   // Regnekampen er flyttet fra Skolestua til energisenteret. slede og energi er stedene i Nissens verksted.
@@ -1758,7 +1758,7 @@
     buildLabels(); place(); updateNear(true); netTick(true);
     await story();
     buildLabels(); place(); updateNear(true);
-    say(`Hei ${p}! Velkommen til Maihaugen!`);
+    say(`Hei ${p === 'G' ? 'Gjest' : p}! Velkommen til Maihaugen!`);
   }
 
   // --- nedtelling til 1. desember kl. 07.00 ---
