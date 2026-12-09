@@ -18,6 +18,8 @@ const START_CASH = 100;
 const TOP_GAMES = ['fiske', 'ved', 'labyrint', 'kjerre', 'billett', 'post', 'stol', 'leker', 'hytte', 'ender', 'ro', 'honer', 'pinnsvin', 'bil', 'sno', 'sledetur', 'pickup'];
 // spill der lavest er best (tid i tideler av sekunder)
 const TOP_LOW = ['kjerre', 'bil'];
+// Sledeturen teller poeng fra 9. desember 2026 (før: gaver), så den har en ny liste
+const topKey = g => 'mh:top2:' + (g === 'sledetur' ? 'sledetur-poeng' : g);
 // Legg inn et resultat og behold de 10 beste. Lik skår: den eldste står først.
 const TOP_LUA = `--mhtop2
 local list = {}
@@ -204,7 +206,7 @@ module.exports = async (req, res) => {
   try {
     if (req.method === 'GET') {
       if (req.query.top) {
-        const vals = await redis(['MGET', ...TOP_GAMES.map(g => 'mh:top2:' + g)]);
+        const vals = await redis(['MGET', ...TOP_GAMES.map(topKey)]);
         const top = {};
         TOP_GAMES.forEach((g, i) => { try { top[g] = vals[i] ? JSON.parse(vals[i]) : []; } catch (e) { top[g] = []; } if (!Array.isArray(top[g])) top[g] = []; });
         res.status(200).json({ top });
@@ -232,7 +234,7 @@ module.exports = async (req, res) => {
       if (b.top && typeof b.top === 'object') {
         const g = String(b.top.g || ''), sc = Math.round(+b.top.s || 0);
         if (!TOP_GAMES.includes(g) || sc <= 0 || sc > 10000) { res.status(400).json({ error: 'top' }); return; }
-        const [lj, rank] = await redis(['EVAL', TOP_LUA, '1', 'mh:top2:' + g, p, String(sc), String(now), TOP_LOW.includes(g) ? '1' : '0']);
+        const [lj, rank] = await redis(['EVAL', TOP_LUA, '1', topKey(g), p, String(sc), String(now), TOP_LOW.includes(g) ? '1' : '0']);
         let list = []; try { list = JSON.parse(lj); if (!Array.isArray(list)) list = []; } catch (e) {}
         res.status(200).json({ ok: true, list, rank: +rank || 0 });
         return;
