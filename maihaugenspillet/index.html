@@ -598,6 +598,8 @@
     if (remote && remote.v !== SAVE_V) remote = null;
     let st = remote && (!local || (remote.ts || 0) >= (local.ts || 0)) ? remote : local;
     G = Object.assign(fresh(), st || {});
+    // Fremgang fra spill uten nett er nyere enn serverens: send den opp
+    if (online && st === local && local && (!remote || (local.ts || 0) > (remote.ts || 0))) dirty = true;
     visited = new Set(G.visited || []);
     if (D[G.map]) Object.assign(S, { map: G.map, x: G.x, y: G.y });
   }
@@ -930,6 +932,8 @@
     if (online) try { navigator.sendBeacon('/api/mh', new Blob([JSON.stringify({ p: P, state: snapshot() })], { type: 'application/json' })); } catch (e) {}
   }
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  // Nettet kom tilbake: begynn å sende igjen, og send fremgangen som ble gjort uten nett
+  addEventListener('online', () => { if (online === false) { online = true; if (G) dirty = true; setTimeout(() => netTick(true), 1500); } });
   addEventListener('pagehide', flush);
 
   // --- styring ---

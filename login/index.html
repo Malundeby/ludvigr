@@ -11,6 +11,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#121736">
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');</script>
+<script src="/login/lr-nett.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; }
@@ -94,6 +96,7 @@
       const j = await r.json().catch(() => ({}));
       if (r.ok && j.ok) {
         dotsBox.classList.add('ok'); msg.textContent = 'Riktig! ✅';
+        await lrNett.husk(j.utlop || 0); lrNett.lastNed();
         setTimeout(() => location.replace(neste), 500);
         return;
       }
@@ -101,7 +104,7 @@
       else if (r.status === 401) wrong(j.igjen === 1 ? 'Feil kode. Ett forsøk igjen' : 'Feil kode. Prøv igjen');
       else wrong('Noe gikk galt. Prøv igjen');
     } catch (e) {
-      wrong('Ingen nett. Prøv igjen');
+      wrong('Du trenger nett for å logge inn 📶');
     }
     busy = false;
   }
@@ -113,6 +116,10 @@
     kode += k; show();
     if (kode.length === 4) setTimeout(send, 150);
   }
+
+  if (!navigator.onLine) msg.textContent = 'Du trenger nett for å logge inn 📶';
+  addEventListener('online', () => { if (!kode) msg.textContent = 'Skriv koden'; });
+  addEventListener('offline', () => { msg.textContent = 'Du trenger nett for å logge inn 📶'; });
 
   pad.addEventListener('click', e => {
     const b = e.target.closest('button');

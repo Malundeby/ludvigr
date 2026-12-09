@@ -1,14 +1,14 @@
 # Byggeplan for ludvigr
 
-Planlagt 9. desember 2026. Ikke startet. Bygges i denne rekkefølgen, og bare når Ludvigs pappa sier «bygg».
+Planlagt 9. desember 2026. Startet samme kveld. Bygges i denne rekkefølgen, og bare når Ludvigs pappa sier «bygg».
 
-## 1. Login varer 1 uke
+## 1. Login varer 1 uke (ferdig)
 
 - I dag: login (middleware.js, api/login.js, login/) varer til midnatt norsk tid.
 - Endring: kaka lr_inn varer i 7 dager fra innlogging i stedet for til midnatt.
 - Logg ut på forsiden virker som før. Koden (LUDVIGR_KODE i Vercel), 5 feil = 15 min stengt, er uendret.
 
-## 2. Spill uten nett
+## 2. Spill uten nett (ferdig)
 
 - sw.js henter i dag alltid fra nettet og lagrer ingenting. Uten nett virker ingen spill.
 - Nett først: med nett hentes alt fra nettet som i dag, så oppdateringer kommer med en gang. En kopi lagres på iPaden.

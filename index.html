@@ -35,6 +35,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#121736">
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');</script>
+<script src="/login/lr-nett.js"></script>
+<script>addEventListener('load', () => setTimeout(() => lrNett.sjekk(), 1500));</script>
 </head>
 <body>
 <h1>Ludvigs sider</h1>
@@ -59,6 +61,6 @@
     <span class="icon">🧱</span>Blokkverden<small>Fargelegg figuren din, hugg trær og kjør bil</small>
   </a>
 </div>
-<p style="text-align:center;margin-top:40px"><a href="/api/login?ut=1" style="color:#fff;opacity:.6;font-size:16px">🔒 Logg ut</a></p>
+<p style="text-align:center;margin-top:40px"><a href="/api/login?ut=1" onclick="lrNett.loggUt()" style="color:#fff;opacity:.6;font-size:16px">🔒 Logg ut</a></p>
 </body>
 </html>
