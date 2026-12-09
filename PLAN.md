@@ -1,0 +1,46 @@
+# Byggeplan for ludvigr
+
+Planlagt 9. desember 2026. Ikke startet. Bygges i denne rekkefølgen, og bare når Ludvigs pappa sier «bygg».
+
+## 1. Login varer 1 uke
+
+- I dag: login (middleware.js, api/login.js, login/) varer til midnatt norsk tid.
+- Endring: kaka lr_inn varer i 7 dager fra innlogging i stedet for til midnatt.
+- Logg ut på forsiden virker som før. Koden (LUDVIGR_KODE i Vercel), 5 feil = 15 min stengt, er uendret.
+
+## 2. Spill uten nett
+
+- sw.js henter i dag alltid fra nettet og lagrer ingenting. Uten nett virker ingen spill.
+- Nett først: med nett hentes alt fra nettet som i dag, så oppdateringer kommer med en gang. En kopi lagres på iPaden.
+- Uten nett brukes lagret kopi.
+- Ved innlogging lastes alle spillene ned i bakgrunnen, så de virker uten nett selv om de aldri er åpnet.
+- Login uten nett: iPaden husker når innloggingen går ut (1 uke). Er den gyldig, åpnes lagrede spill uten kode. Er den utløpt og nettet mangler: loginsiden sier «Du trenger nett for å logge inn».
+- Oppdatering som kommer midt i et spill, tas i bruk neste gang siden åpnes.
+- Maihaugenspillet uten nett: andre spillere, parkkasse, toppliste og felles bygging står stille. Lommebok, stjerner og målere lagres lokalt.
+- Må sjekkes før bygging: at lokal fremgang sendes opp når nettet kommer tilbake, og ikke blir skrevet over av serveren. Fikses hvis det skrives over.
+
+## 3. Blokkverden for eldre iPad
+
+Funn i blokkverden/index.html:
+1. Skygger: sola følger figuren, så hele verden tegnes to ganger i hvert bilde. Skyggekart 2048 × 2048 med myke kanter. Største kostnad.
+2. Kantutjevning og 1,5 × oppløsning i verden.
+3. Hele verden tegnes alltid (frustumCulled = false), og alle seks sider av hver synlige blokk tegnes, også de som ligger inntil andre blokker.
+4. rebuild() går gjennom hele verden (ca. 75 000 ruter) ved hver hugging og plassering, og det gir hakk.
+5. Kamera og fysikk lager nye objekter i hvert bilde (Vector3, clone), så nettleseren må rydde minnet, og det gir små pauser.
+6. Forhåndsvisningen på fargeleggingssiden er en egen 3D-tegner med kantutjevning, så det går to tegnere samtidig.
+7. Figuren har 36 deler med egne teksturer, og hver tegnes for seg på skjermen og i skyggen.
+
+Tiltak:
+1. Automatisk kvalitetsnivå: målt bildefrekvens de første sekundene. Lavt nivå: ingen kantutjevning, oppløsning 1, enkle skygger som oppdateres bare når figuren har flyttet seg et stykke eller en blokk er endret, kortere synsvidde i tåka. Nye iPader beholder fint nivå.
+2. Verden deles i biter (chunks). Bare synlige biter tegnes, og skjulte sider tegnes ikke.
+3. Bare biten som er endret, bygges på nytt.
+4. Kamera og fysikk gjenbruker objekter.
+5. Figur og bil slås sammen til færre deler.
+6. Forhåndsvisningen bruker oppløsning 1 og står stille når den ikke vises.
+7. Funksjon: verden og sekken lagres på iPaden (i dag lagres bare tegningen av figuren).
+
+Test: mål ytelsen her med en nettleser som er bremset ned, før og etter.
+
+## Åpne spørsmål
+
+- Hvilken iPad og iOS-versjon har Ludvig? (Påvirker nivå 3, og om three.js-versjonen virker.)
