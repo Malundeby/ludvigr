@@ -41,7 +41,7 @@ Tiltak:
 
 Test: mål ytelsen her med en nettleser som er bremset ned, før og etter.
 
-## 4. Blokkverden: spillervalg og felles verden
+## 4. Blokkverden: spillervalg og felles verden (ferdig)
 
 Bygges etter steg 3, fordi flere figurer gir mer å tegne.
 
