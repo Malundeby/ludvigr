@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Logg inn · Ludvigs sider</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Ludvig R">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#121736">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 22px; padding: 24px 16px; user-select: none; -webkit-user-select: none;
+    background: radial-gradient(circle at 50% 20%, #2b3a8c, #121736 70%);
+    font-family: "Trebuchet MS", "Comic Sans MS", system-ui, sans-serif; color: #fff;
+  }
+  h1 { text-align: center; font-size: clamp(30px, 7vw, 54px);
+       text-shadow: 0 4px 0 #e0457b, 0 8px 18px rgba(0,0,0,.4); }
+  .lock { font-size: 56px; line-height: 1; }
+  #msg { min-height: 28px; font-size: 22px; font-weight: bold; text-align: center; }
+  #dots { display: flex; gap: 18px; }
+  #dots span { width: 34px; height: 34px; border-radius: 50%; border: 4px solid #fff; transition: background .12s, transform .12s; }
+  #dots span.on { background: #ffcf2e; border-color: #ffcf2e; transform: scale(1.1); }
+  #dots.ok span { background: #7ee081; border-color: #7ee081; }
+  #dots.shake { animation: shake .45s; }
+  #dots.shake span { border-color: #ff6b6b; }
+  @keyframes shake { 20%,60% { transform: translateX(-16px); } 40%,80% { transform: translateX(16px); } }
+  #pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: min(360px, 88vw); }
+  #pad button {
+    aspect-ratio: 1; border: 0; border-radius: 26px; font: inherit; font-size: clamp(34px, 9vw, 46px);
+    font-weight: bold; color: #121736; background: #fff; box-shadow: 0 7px 0 rgba(0,0,0,.3);
+    cursor: pointer; touch-action: manipulation;
+  }
+  #pad button:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+  #pad .del { background: #ffb38a; }
+  #pad .blank { visibility: hidden; }
+  #pad.locked button { opacity: .35; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="lock">🔒</div>
+<h1>Ludvigs sider</h1>
+<div id="msg">Skriv koden</div>
+<div id="dots"><span></span><span></span><span></span><span></span></div>
+<div id="pad">
+  <button>1</button><button>2</button><button>3</button>
+  <button>4</button><button>5</button><button>6</button>
+  <button>7</button><button>8</button><button>9</button>
+  <button class="blank" tabindex="-1"></button><button>0</button><button class="del" aria-label="Visk ut">⌫</button>
+</div>
+<script>
+  const dots = [...document.querySelectorAll('#dots span')];
+  const dotsBox = document.getElementById('dots');
+  const msg = document.getElementById('msg');
+  const pad = document.getElementById('pad');
+  let kode = '', busy = false, timer = null;
+
+  // Bare interne stier, så lenken ikke kan sende noen til en annen nettside
+  let neste = new URLSearchParams(location.search).get('neste') || '/';
+  if (!/^\/(?!\/)/.test(neste) || neste.startsWith('/login')) neste = '/';
+
+  function show() { dots.forEach((d, i) => d.classList.toggle('on', i < kode.length)); }
+
+  function lock(sek) {
+    pad.classList.add('locked');
+    clearInterval(timer);
+    const end = Date.now() + sek * 1000;
+    const tick = () => {
+      const left = Math.ceil((end - Date.now()) / 1000);
+      if (left <= 0) { clearInterval(timer); pad.classList.remove('locked'); msg.textContent = 'Skriv koden'; return; }
+      const m = Math.floor(left / 60), s = String(left % 60).padStart(2, '0');
+      msg.textContent = 'Vent litt ⏳ ' + m + ':' + s;
+    };
+    tick(); timer = setInterval(tick, 1000);
+  }
+
+  function wrong(text) {
+    msg.textContent = text;
+    dotsBox.classList.remove('shake'); void dotsBox.offsetWidth; dotsBox.classList.add('shake');
+    if (navigator.vibrate) navigator.vibrate(200);
+    setTimeout(() => { kode = ''; show(); }, 450);
+  }
+
+  async function send() {
+    busy = true;
+    try {
+      const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kode }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.ok) {
+        dotsBox.classList.add('ok'); msg.textContent = 'Riktig! ✅';
+        setTimeout(() => location.replace(neste), 500);
+        return;
+      }
+      if (r.status === 429) { wrong('Feil kode'); lock(j.stengt || 900); }
+      else if (r.status === 401) wrong(j.igjen === 1 ? 'Feil kode. Ett forsøk igjen' : 'Feil kode. Prøv igjen');
+      else wrong('Noe gikk galt. Prøv igjen');
+    } catch (e) {
+      wrong('Ingen nett. Prøv igjen');
+    }
+    busy = false;
+  }
+
+  function press(k) {
+    if (busy || pad.classList.contains('locked')) return;
+    if (k === 'del') { kode = kode.slice(0, -1); show(); return; }
+    if (kode.length >= 4) return;
+    kode += k; show();
+    if (kode.length === 4) setTimeout(send, 150);
+  }
+
+  pad.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || b.classList.contains('blank')) return;
+    press(b.classList.contains('del') ? 'del' : b.textContent);
+  });
+  document.addEventListener('keydown', e => {
+    if (/^[0-9]$/.test(e.key)) press(e.key);
+    else if (e.key === 'Backspace') press('del');
+  });
+</script>
+</body>
+</html>
