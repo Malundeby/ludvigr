@@ -1,8 +1,9 @@
 // Innlogging for ludvigr.
-// POST /api/login { kode }  -> { ok } og kaka lr_inn, som varer til midnatt norsk tid
+// POST /api/login { kode }  -> { ok } og kaka lr_inn, som varer i 7 dager
 //                           -> 401 { feil, igjen }  feil kode (igjen = forsøk før stenging)
 //                           -> 429 { stengt }        for mange feil, stengt i så mange sekunder
 // GET  /api/login?ut=1      -> logger ut og sender til /login/
+// GET  /api/login?utlop=1   -> { utlop } når innloggingen går ut (0 hvis ikke logget inn). Brukes for spill uten nett.
 // Feiltelling per IP i Redis (lr:login:feil:<ip>): 5 feil gir 15 minutter stengt.
 const crypto = require('crypto');
 
@@ -25,14 +26,7 @@ async function redis(cmd) {
   } catch (e) { return null; }
 }
 
-// Neste midnatt i Norge, som tidspunkt i millisekunder
-function nesteMidnatt(now = Date.now()) {
-  const p = {};
-  for (const x of new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Oslo', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(now))) p[x.type] = Number(x.value);
-  const lokal = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
-  const offset = lokal - Math.floor(now / 1000) * 1000;
-  return Date.UTC(p.year, p.month - 1, p.day + 1) - offset;
-}
+const VARER = 7 * 24 * 3600 * 1000; // innloggingen varer i 7 dager
 
 const sign = (text, secret) => crypto.createHmac('sha256', 'ludvigr:' + secret).update(text).digest('hex');
 
@@ -50,6 +44,12 @@ module.exports = async (req, res) => {
     res.statusCode = 302;
     res.setHeader('Location', '/login/');
     return res.end();
+  }
+  if (req.method === 'GET' && url.searchParams.get('utlop')) {
+    const kode = process.env.LUDVIGR_KODE;
+    const m = String(req.headers.cookie || '').match(/(?:^|;\s*)lr_inn=(\d+)\.([0-9a-f]{64})/);
+    const exp = kode && m && Number(m[1]) > Date.now() && lik(sign(m[1], kode), m[2]) ? Number(m[1]) : 0;
+    return res.status(200).json({ utlop: kode ? exp : Date.now() + VARER });
   }
   if (req.method !== 'POST') return res.status(405).json({ error: 'bruk POST' });
 
@@ -76,8 +76,8 @@ module.exports = async (req, res) => {
   }
 
   await redis(['DEL', nokkel]);
-  const exp = nesteMidnatt();
+  const exp = Date.now() + VARER;
   const verdi = exp + '.' + sign(String(exp), kode);
   res.setHeader('Set-Cookie', `lr_inn=${verdi}; Path=/; HttpOnly; Secure; SameSite=Lax; Expires=${new Date(exp).toUTCString()}`);
-  return res.status(200).json({ ok: true });
+  return res.status(200).json({ ok: true, utlop: exp });
 };
