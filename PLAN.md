@@ -37,9 +37,21 @@ Tiltak:
 4. Kamera og fysikk gjenbruker objekter.
 5. Figur og bil slås sammen til færre deler.
 6. Forhåndsvisningen bruker oppløsning 1 og står stille når den ikke vises.
-7. Funksjon: verden og sekken lagres på iPaden (i dag lagres bare tegningen av figuren).
+7. Funksjon: verden og sekken lagres på iPaden (i dag lagres bare tegningen av figuren). Når steg 4 bygges, flyttes verden til databasen og sekken til hver spiller.
 
 Test: mål ytelsen her med en nettleser som er bremset ned, før og etter.
+
+## 4. Blokkverden: spillervalg og felles verden
+
+Bygges etter steg 3, fordi flere figurer gir mer å tegne.
+
+- Spillervalg når Blokkverden åpnes: L, K, Ø, M, V og G (alle, samme som Maihaugenspillet).
+- Hver spiller har egen tegning av figuren og egen sekk med blokker. Lagres i Upstash Redis (samme database som Maihaugenspillet, egne nøkler som begynner på «bv:»). Uten nett lagres det på iPaden.
+- Én felles verden for alle. Det som bygges, blir stående.
+- Spillere som er inne samtidig, er i samme verden og ser hverandres tegnede figurer. Posisjon sendes og hentes et par ganger i sekundet, og de andre glir mykt mellom punktene.
+- Hugging og bygging vises hos de andre etter et halvt til ett sekund. Ingen egen spilltjener (Vercel har ikke det).
+- Leke sammen: bygge og hugge i samme verden, sitte på i bilen og gi blokker til hverandre.
+- Alle kan rive alt, også det andre har bygget.
 
 ## Åpne spørsmål
 
