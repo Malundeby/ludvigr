@@ -62,14 +62,14 @@
     { id: 'kompass', name: 'kompasset', em: '🧭', kind: 'hidden', map: 'kart3', x: 300, y: 62, where: 'bak Garmo stavkirke' },
     { id: 'reinbjelle', name: 'reinsdyrbjella', em: '🛎️', kind: 'hidden', map: 'kart4', x: 360, y: 330, where: 'under brygga på Fiskevollen' },
     { id: 'kart', name: 'kartet', em: '🗺️', kind: 'gold', game: 'post' },
-    { id: 'horn', name: 'hornet', em: '📯', kind: 'gold', game: 'bil' },
+    { id: 'horn', name: 'hornet', em: '📯', kind: 'gold', game: 'pickup' },
     { id: 'flagg', name: 'flagget', em: '🚩', kind: 'hidden', map: 'kart9', x: 1250, y: 510, where: 'ved toppen av hoppbakken i OL-parken' },
     { id: 'stjerne', name: 'julestjerna', em: '⭐', kind: 'hidden', map: 'kart7', x: 990, y: 470, where: 'under det store juletreet på Julemarkedet' },
     { id: 'nokkel', name: 'nøkkelen til sleden', em: '🔑', kind: 'buy', price: 150 }
   ];
   const PART = {}; PARTS.forEach((p, i) => { p.i = i; PART[p.id] = p; });
   const GAME_PART = {}; PARTS.forEach(p => { if (p.kind === 'gold') GAME_PART[p.game] = p.id; });
-  const GAME_NAME = { fiske: 'fiske', ved: 'hogg ved', labyrint: 'eplejakten', kjerre: 'hest og kjerre', sledetur: 'sledeturen', post: 'sorter brevene', leker: 'finn lekene', ender: 'mat endene', ro: 'ro og fisk', pinnsvin: 'pinnsvinet og eplene', bil: 'bilracet' };
+  const GAME_NAME = { fiske: 'fiske', ved: 'hogg ved', labyrint: 'eplejakten', kjerre: 'hest og kjerre', sledetur: 'sledeturen', post: 'sorter brevene', leker: 'finn lekene', ender: 'mat endene', ro: 'ro og fisk', pinnsvin: 'pinnsvinet og eplene', pickup: 'gaveløpet' };
   const BUY_ORDER = PARTS.filter(p => p.kind === 'buy').sort((a, b) => a.price - b.price);
   const has = (G, id) => !!G && ((G.deler || []).includes(id) || (G.venter || []).includes(id));
 

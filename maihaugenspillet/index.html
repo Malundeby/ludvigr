@@ -496,7 +496,7 @@
 <script src="games/honer.js"></script>
 <script src="games/regn.js"></script>
 <script src="games/pinnsvin.js"></script>
-<script src="games/bil.js"></script>
+<script src="games/pickup.js"></script>
 <script src="games/monster.js"></script>
 <script src="games/vekt.js"></script>
 <script src="games/sno.js"></script>
@@ -569,10 +569,10 @@
   // kofta til Nils er alltid rød. Spillerne skilles på bokstaven over hodet.
   const KOFTE = '#b3242a';
   // Regnekampen er flyttet fra Skolestua til energisenteret. slede og energi er stedene i Nissens verksted.
-  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'sledetur', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 9: 'pinnsvin', 5: 'bil', sno: 'sno', slede: 'slede', energi: 'energi' };
+  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'sledetur', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 9: 'pinnsvin', 5: 'pickup', sno: 'sno', slede: 'slede', energi: 'energi' };
   const SPECIAL = { slede: 1, energi: 1 };
-  const RENAME = { 14: 'Eplejakten', 19: 'Sledeturen', 17: 'Ro og fisk' };
-  const SAYNAME = { 14: 'plukke epler og passe deg for biene', 19: 'kjøre slede ned fjellsida og samle gaver', 17: 'ro rundt og fiske' };
+  const RENAME = { 14: 'Eplejakten', 19: 'Sledeturen', 17: 'Ro og fisk', 5: 'Gaveløpet' };
+  const SAYNAME = { 14: 'plukke epler og passe deg for biene', 19: 'kjøre slede ned fjellsida og samle gaver', 17: 'ro rundt og fiske', 5: 'kjøre gaver med pickupen Lynraketten ned til OL-bakken' };
   for (const k in D) for (const st of D[k].stations) if (RENAME[st.n]) { st.game = RENAME[st.n]; st.say = SAYNAME[st.n]; }
   // utedo på hvert kart (egen kollisjon og eget "sted")
 
@@ -1166,7 +1166,7 @@
 
   // --- toppliste: topp 10 per lek, skår er kronene man tjente i runden ---
   const TOP_NAMES = { fiske: 'FISKE', ved: 'HOGG VED', labyrint: 'EPLEJAKTEN', kjerre: 'HEST OG KJERRE', billett: 'BILLETTLUKA', post: 'SORTER BREVENE', stol: 'LAG EN STOL', leker: 'FINN LEKENE', hytte: 'BYGG EN HYTTE', ender: 'MAT ENDENE', ro: 'RO OG FISK', honer: 'FANG HØNENE', pinnsvin: 'PINNSVINET OG EPLENE' };
-  TOP_NAMES.bil = 'BILRACE';
+  TOP_NAMES.pickup = 'GAVELØPET';
   TOP_NAMES.sledetur = 'SLEDETUREN';
   TOP_NAMES.sno = 'SNØBALLKRIGEN';
   // --- medaljer: hver spiller har en egen topp 5 per spill, fylt med datamaskinens rekorder fra start ---
@@ -1177,7 +1177,7 @@
     kjerre: { u: 'S', low: true, tenth: true, r: [110, 135, 165, 210, 260] }, billett: { u: 'BILLETTER', r: [18, 14, 9, 6, 3] }, post: { u: 'BREV', r: [24, 16, 9, 6, 3] },
     stol: { u: 'KR', r: [60, 40, 20, 12, 6] }, leker: { u: 'LEKER', r: [22, 15, 9, 5, 2] }, hytte: { u: 'KR', r: [40, 28, 16, 10, 5] },
     ender: { u: 'POENG', r: [12, 9, 6, 4, 2] }, ro: { u: 'KR', r: [50, 32, 16, 10, 5] }, honer: { u: 'KR', r: [30, 20, 12, 8, 4] },
-    pinnsvin: { u: 'EPLER', r: [60, 40, 22, 12, 6] }, bil: { u: 'S', low: true, tenth: true, r: [270, 300, 340, 400, 480] },
+    pinnsvin: { u: 'EPLER', r: [60, 40, 22, 12, 6] }, pickup: { u: 'POENG', r: [115, 95, 75, 55, 35] },
     sno: { u: 'BLINKER', r: [24, 18, 12, 7, 3] }, sledetur: { u: 'GAVER', r: [32, 25, 18, 12, 6] }
   };
   const BOTS = ['Rudolf Rødnese', 'Pepperkake-Per', 'Trollet Tobias', 'Snømannen Sven', 'Bestemor Rakett', 'Grøtnissen Gunnar', 'Isbjørnen Isak'];
@@ -1643,6 +1643,7 @@
     else if (kind === 'bad') { tone(300, 180, 0.35, 'sawtooth', 0.06); }
     else if (kind === 'win') { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0, 0.3, 'triangle', 0.14, i * 0.11)); }
     else if (kind === 'pop') tone(500, 900, 0.08, 'sine', 0.15);
+    else if (kind === 'tut') { tone(415, 0, 0.34, 'square', 0.06); tone(523, 0, 0.34, 'square', 0.05); tone(415, 0, 0.2, 'square', 0.05, 0.4); tone(523, 0, 0.2, 'square', 0.04, 0.4); }
     else if (kind === 'tick') tone(1200, 0, 0.04, 'square', 0.04);
     else if (kind === 'splash') tone(900, 120, 0.3, 'sawtooth', 0.04);
     else if (kind === 'chop') tone(160, 60, 0.18, 'square', 0.12);
@@ -1680,7 +1681,7 @@
   window.MH = { S, get G() { return G; }, get others() { return others; }, buildLabels: () => { buildLabels(); place(); }, get nearSt() { return nearSt; },
     routeTo: (k, x, y) => routeTo(k, x, y), startRoute: (k, x, y) => startRoute(k, x, y), get auto() { return auto; }, openCard: () => openCard(), openBigMap: () => openBigMap(), blocked: (k, x, y) => blocked(k, x, y), scoreGame: (g, v) => scoreGame(g, v), play: n => { for (const k in D) for (const st of D[k].stations) if (st.n === n) { G.energi = 100; startGame(st); return true; } } };
   // --- stort kart ---
-  const ICON = { slede: '🛷', energi: '⚡', fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', sledetur: '🦌', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮', pinnsvin: '🦔', bil: '🏎️', sno: '☃️' };
+  const ICON = { slede: '🛷', energi: '⚡', fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', sledetur: '🦌', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮', pinnsvin: '🦔', pickup: '🛻', sno: '☃️' };
   function openBigMap() {
     const vw = innerWidth - 24, vh = innerHeight - 150, cw = Math.min(vw / 3 - 6, (vh / 3 - 6) * W / H), ch = cw * H / W;
     let h = '';
