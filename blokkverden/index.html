@@ -53,6 +53,7 @@
   #world canvas { display: block; touch-action: none; }
   #home2 { top: 12px; left: 12px; }
   #back { top: 12px; left: 100px; }
+  #qBtn { top: 12px; right: 12px; border: none; }
   #hint { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5; background: #000a; color: #fff;
           padding: 9px 18px; border-radius: 14px; font-weight: bold; font-size: 17px; text-align: center; max-width: 60vw;
           transition: opacity .5s; pointer-events: none; opacity: 0; }
@@ -111,6 +112,7 @@
 <div id="world" class="screen hidden">
   <a class="pill" id="home2" href="/">⬅ Hjem</a>
   <button class="pill" id="back">🎨 Fargelegg</button>
+  <button class="pill" id="qBtn" title="Grafikk">✨ Fin</button>
   <div id="hint"></div>
   <div id="hotbar"></div>
   <div id="joy"><div id="knob"></div></div>
@@ -347,44 +349,57 @@ function faceTex(w, h, fn) {
   const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
   t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-function partMats(p) {
+// Hele figuren tegnes på ett bilde (atlas) med ett materiale. Hver del er én boks med riktige biter av bildet.
+function partFaces(p) {
   const px = (x, y) => skin[(p.y + y) * GW + p.x + x];
-  let back;
+  let backFn = (x, y) => px(p.w - 1 - x, y);
   if (p.n === 'head') {
     const cnt = {}; for (let x = 0; x < p.w; x++) { const c = px(x, 0); if (c) cnt[c] = (cnt[c] || 0) + 1; }
     const hair = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || null;
-    back = faceTex(p.w, p.h, (x, y) => hair || px(p.w - 1 - x, y));
-  } else back = faceTex(p.w, p.h, (x, y) => px(p.w - 1 - x, y));
-  const texs = [
-    faceTex(p.d, p.h, (x, y) => px(p.w - 1, y)), // +X
-    faceTex(p.d, p.h, (x, y) => px(0, y)),       // -X
-    faceTex(p.w, p.d, (x) => px(x, 0)),          // topp
-    faceTex(p.w, p.d, (x) => px(x, p.h - 1)),    // bunn
-    faceTex(p.w, p.h, (x, y) => px(x, y)),       // forside
-    back,                                        // bakside
+    backFn = (x, y) => hair || px(p.w - 1 - x, y);
+  }
+  return [
+    [p.d, p.h, (x, y) => px(p.w - 1, y)], // +X
+    [p.d, p.h, (x, y) => px(0, y)],       // -X
+    [p.w, p.d, (x) => px(x, 0)],          // topp
+    [p.w, p.d, (x) => px(x, p.h - 1)],    // bunn
+    [p.w, p.h, (x, y) => px(x, y)],       // forside
+    [p.w, p.h, backFn],                   // bakside
   ];
-  return texs.map(t => new THREE.MeshLambertMaterial({ map: t }));
 }
 function buildCharacter() {
   const u = 0.9 / 16, root = new THREE.Group(), parts = {};
-  const P = n => PARTS.find(p => p.n === n);
-  const mk = (n, pivot, off) => {
-    const p = P(n), piv = new THREE.Group(); piv.position.set(pivot[0] * u, pivot[1] * u, 0);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(p.w * u, p.h * u, p.d * u), partMats(p));
-    m.position.set(off[0] * u, off[1] * u, 0); m.castShadow = true; m.receiveShadow = true;
-    piv.add(m); root.add(piv); parts[n] = piv; return piv;
-  };
-  mk('legR', [-2, 12], [0, -6]); mk('legL', [2, 12], [0, -6]);
-  mk('body', [0, 18], [0, 0]); mk('head', [0, 24], [0, 4]);
-  mk('armR', [-6, 24], [0, -6]); mk('armL', [6, 24], [0, -6]);
+  const names = ['legR', 'legL', 'body', 'head', 'armR', 'armL'];
+  // legg alle sidene etter hverandre, én rad per del
+  const rows = names.map(n => { const p = PARTS.find(q => q.n === n); return { p, faces: partFaces(p) }; });
+  const W = Math.max(...rows.map(r => r.faces.reduce((a, f) => a + f[0] + 1, 0)));
+  let H = 0; rows.forEach(r => { r.y = H; H += Math.max(...r.faces.map(f => f[1])) + 1; });
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.fillStyle = BLANK3D; g.fillRect(0, 0, W, H);
+  rows.forEach(r => { let x0 = 0; r.rect = r.faces.map(([w, h, fn]) => {
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const col = fn(x, y); if (col) { g.fillStyle = col; g.fillRect(x0 + x, r.y + y, 1, 1); } }
+    const rc = [x0, r.y, w, h]; x0 += w + 1; return rc; }); });
+  const tex = new THREE.CanvasTexture(c); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter;
+  tex.generateMipmaps = false; tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshLambertMaterial({ map: tex });
+  const piv = { legR: [[-2, 12], [0, -6]], legL: [[2, 12], [0, -6]], body: [[0, 18], [0, 0]], head: [[0, 24], [0, 4]], armR: [[-6, 24], [0, -6]], armL: [[6, 24], [0, -6]] };
+  rows.forEach(r => {
+    const p = r.p, [pivot, off] = piv[p.n], pg = new THREE.Group(); pg.position.set(pivot[0] * u, pivot[1] * u, 0);
+    const geo = new THREE.BoxGeometry(p.w * u, p.h * u, p.d * u), uv = geo.attributes.uv;
+    for (let f = 0; f < 6; f++) { const [x0, y0, w, h] = r.rect[f];
+      for (let k = f * 4; k < f * 4 + 4; k++) uv.setXY(k, (x0 + uv.getX(k) * w) / W, 1 - (y0 + (1 - uv.getY(k)) * h) / H); }
+    const m = new THREE.Mesh(geo, mat); m.position.set(off[0] * u, off[1] * u, 0); m.castShadow = true; m.receiveShadow = true;
+    pg.add(m); root.add(pg); parts[p.n] = pg;
+  });
   return { root, parts };
 }
 function disposeChar(ch) {
-  ch.root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } });
+  const ms = new Set(); ch.root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach(m => ms.add(m)); } });
+  ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
 }
 
 // Liten roterende forhåndsvisning
-const prev = { r: new THREE.WebGLRenderer({ antialias: true, alpha: true }), s: new THREE.Scene(), c: new THREE.PerspectiveCamera(30, 150 / 190, 0.1, 20), ch: null };
+const prev = { r: new THREE.WebGLRenderer({ antialias: false, alpha: true }), s: new THREE.Scene(), c: new THREE.PerspectiveCamera(30, 150 / 190, 0.1, 20), ch: null };
 prev.r.setPixelRatio(Math.min(devicePixelRatio, 2)); prev.r.setSize(150, 190); $('prevWrap').appendChild(prev.r.domElement);
 prev.s.add(new THREE.HemisphereLight(0xffffff, 0x667755, 2.2)); const pl = new THREE.DirectionalLight(0xffffff, 1.6); pl.position.set(2, 3, 4); prev.s.add(pl);
 prev.c.position.set(0, 1.0, 5.3); prev.c.lookAt(0, 0.82, 0);
@@ -550,11 +565,31 @@ function genWorld() {
 const decos = new Map();
 
 // ---------- Tegning av blokker ----------
-let geo, MATS, meshes = {}, decoMeshes = [], T;
+// Verden deles i biter på 16 × 16 ruter. Hver bit er én modell der bare synlige sider er med.
+// Når en blokk endres, bygges bare biten (og naboen hvis blokken ligger i kanten) på nytt.
+// Hjørnene får litt skygge (AO), så det ser fint ut også uten skyggekart.
+let MATS, MATLIST = [], FACEMAT = {}, decoMeshes = [], T;
+const CS = 16, chunks = new Map();
+const FACES = (() => {
+  const add = (a, b) => a.map((v, i) => v + b[i]), mul = (a, k) => a.map(v => v * k);
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  // samme rekkefølge som BoxGeometry: +X, -X, +Y, -Y, +Z, -Z
+  return [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((n, fi) => {
+    let u, v;
+    if (fi === 2) { u = [1, 0, 0]; v = [0, 0, -1]; } else if (fi === 3) { u = [1, 0, 0]; v = [0, 0, 1]; }
+    else { v = [0, 1, 0]; u = cross(v, n); }
+    const c = add([0.5, 0.5, 0.5], mul(n, 0.5)), o = add(add(c, mul(u, -0.5)), mul(v, -0.5));
+    const corners = [o, add(o, u), add(add(o, u), v), add(o, v)];
+    const side = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [mul(u, a), mul(v, b)]);
+    return { n, corners, side };
+  });
+})();
+const AOL = [0.5, 0.68, 0.84, 1];
+const occ = (x, y, z) => { const t = get(x, y, z); return t !== 0 && t !== B.GLASS && t !== B.LEAVES ? 1 : 0; };
+
 function initBlockRender() {
   T = makeTextures();
-  geo = new THREE.BoxGeometry(1, 1, 1);
-  const L = (map, extra = {}) => new THREE.MeshLambertMaterial({ map, ...extra });
+  const L = (map, extra = {}) => new THREE.MeshLambertMaterial({ map, vertexColors: true, ...extra });
   const side = L(T.grassSide), dirt = L(T.dirt), logS = L(T.logSide), logT = L(T.logTop);
   MATS = {
     [B.GRASS]: [side, side, L(T.grassTop), dirt, side, side],
@@ -565,6 +600,12 @@ function initBlockRender() {
     [B.GLASS]: L(T.glass, { alphaTest: 0.5, side: THREE.DoubleSide }),
     [B.COBBLE]: L(T.cobble),
   };
+  // én liste med materialer, og hvilket materiale hver side av hver blokktype bruker
+  for (const k in MATS) for (let f = 0; f < 6; f++) {
+    const m = Array.isArray(MATS[k]) ? MATS[k][f] : MATS[k];
+    let i = MATLIST.indexOf(m); if (i < 0) { i = MATLIST.length; MATLIST.push(m); }
+    FACEMAT[k * 6 + f] = i;
+  }
   // korsformet plante
   const pg = new THREE.BufferGeometry(), s = 0.45;
   const pos = [], uv = [];
@@ -578,28 +619,64 @@ function initBlockRender() {
     m.frustumCulled = false; m.count = 0; scene.add(m); decoMeshes.push(m);
   });
 }
-const _m = new THREE.Matrix4();
-function rebuild() {
-  const lists = {};
-  for (let y = 0; y < HMAX; y++) for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+
+function buildChunk(cx, cz) {
+  const per = MATLIST.map(() => ({ p: [], n: [], u: [], c: [], i: [], v: 0 }));
+  const x0 = cx * CS, z0 = cz * CS, x1 = Math.min(N, x0 + CS), z1 = Math.min(N, z0 + CS);
+  for (let y = 0; y < HMAX; y++) for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) {
     const t = world[id3(x, y, z)]; if (!t) continue;
-    const open = n => SEE_THROUGH.has(n) && n !== t;
-    if (!(open(get(x + 1, y, z)) || open(get(x - 1, y, z)) || open(get(x, y + 1, z)) || (y > 0 && open(get(x, y - 1, z))) || open(get(x, y, z + 1)) || open(get(x, y, z - 1))
-          || x === 0 || z === 0 || x === N - 1 || z === N - 1)) continue;
-    (lists[t] = lists[t] || []).push(x, y, z);
-  }
-  for (const k in MATS) {
-    const L = lists[k] || [], n = L.length / 3;
-    let m = meshes[k];
-    if (!m || m.instanceMatrix.count < n) {
-      if (m) { scene.remove(m); m.dispose(); }
-      m = new THREE.InstancedMesh(geo, MATS[k], Math.max(16, Math.ceil(n * 1.3) + 64));
-      m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); meshes[k] = m;
+    for (let f = 0; f < 6; f++) {
+      const F = FACES[f], nx = x + F.n[0], ny = y + F.n[1], nz = z + F.n[2];
+      if (f === 3 && y === 0) continue;
+      const nb = get(nx, ny, nz);
+      if (!(SEE_THROUGH.has(nb) && nb !== t)) continue;
+      const A = per[FACEMAT[t * 6 + f]], base = A.v, ao = [0, 0, 0, 0];
+      for (let k = 0; k < 4; k++) {
+        const c = F.corners[k], [s1, s2] = F.side[k];
+        const a = occ(nx + s1[0], ny + s1[1], nz + s1[2]), b = occ(nx + s2[0], ny + s2[1], nz + s2[2]);
+        const cc = occ(nx + s1[0] + s2[0], ny + s1[1] + s2[1], nz + s1[2] + s2[2]);
+        ao[k] = a && b ? 0 : 3 - a - b - cc;
+        const l = AOL[ao[k]];
+        A.p.push(x + c[0], y + c[1], z + c[2]); A.n.push(F.n[0], F.n[1], F.n[2]); A.c.push(l, l, l);
+      }
+      A.u.push(0, 0, 1, 0, 1, 1, 0, 1);
+      if (ao[0] + ao[2] < ao[1] + ao[3]) A.i.push(base + 1, base + 2, base + 3, base + 1, base + 3, base);
+      else A.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      A.v += 4;
     }
-    for (let i = 0; i < n; i++) { _m.makeTranslation(L[i * 3] + 0.5, L[i * 3 + 1] + 0.5, L[i * 3 + 2] + 0.5); m.setMatrixAt(i, _m); }
-    m.count = n; m.instanceMatrix.needsUpdate = true;
   }
-  // planter
+  const g = new THREE.BufferGeometry(), P = [], Nn = [], U = [], C = [], I = [];
+  let vOff = 0, iOff = 0;
+  per.forEach((A, mi) => {
+    if (!A.v) return;
+    P.push(...A.p); Nn.push(...A.n); U.push(...A.u); C.push(...A.c);
+    for (const k of A.i) I.push(k + vOff);
+    g.addGroup(iOff, A.i.length, mi); vOff += A.v; iOff += A.i.length;
+  });
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  g.setIndex(vOff > 65535 ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1));
+  g.computeBoundingSphere(); g.computeBoundingBox();
+  const key = cx + ',' + cz; let m = chunks.get(key);
+  if (m) { m.geometry.dispose(); m.geometry = g; }
+  else { m = new THREE.Mesh(g, MATLIST); m.castShadow = true; m.receiveShadow = true; scene.add(m); chunks.set(key, m); }
+}
+function rebuild() {
+  for (let cz = 0; cz * CS < N; cz++) for (let cx = 0; cx * CS < N; cx++) buildChunk(cx, cz);
+  rebuildDecos();
+}
+// Bygg bare bitene rundt en blokk som er endret (naboer også, siden sider og hjørneskygge kan endre seg)
+function rebuildAt(x, z) {
+  const done = new Set();
+  for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) {
+    const xx = x + dx, zz = z + dz; if (xx < 0 || zz < 0 || xx >= N || zz >= N) continue;
+    const cx = Math.floor(xx / CS), cz = Math.floor(zz / CS), k = cx + ',' + cz;
+    if (!done.has(k)) { done.add(k); buildChunk(cx, cz); }
+  }
+  rebuildDecos();
+}
+const _m = new THREE.Matrix4();
+function rebuildDecos() {
   const cnt = [0, 0, 0, 0];
   for (const [k, t] of decos) {
     const x = k % N, z = Math.floor(k / N) % N, y = Math.floor(k / (N * N));
@@ -607,10 +684,10 @@ function rebuild() {
     _m.makeRotationY((x * 7 + z * 13) % 6 * 0.5); _m.setPosition(x + 0.5, y, z + 0.5); m.setMatrixAt(cnt[t]++, _m);
   }
   decoMeshes.forEach((m, i) => { m.count = cnt[i]; m.instanceMatrix.needsUpdate = true; });
-  if (renderer) renderer.shadowMap.needsUpdate = true;
+  shadowDirty = true;
 }
+let shadowDirty = true;
 
-// ---------- Kollisjon ----------
 const PR = 0.28, PH = 1.75;
 function corners(x, z) { return [[x - PR, z - PR], [x + PR, z - PR], [x - PR, z + PR], [x + PR, z + PR]]; }
 function solid(x, y, z) { const t = get(x, y, z); return t !== 0; }
@@ -639,10 +716,23 @@ function voxelRay(o, d, maxT, minT = 0) {
 }
 
 // ---------- Bil ----------
+function mergeGeos(geos) {
+  const P = [], Nn = [], U = [], I = []; let off = 0;
+  for (const g of geos) {
+    P.push(...g.attributes.position.array); Nn.push(...g.attributes.normal.array); U.push(...g.attributes.uv.array);
+    for (const k of g.index.array) I.push(k + off); off += g.attributes.position.count;
+  }
+  const m = new THREE.BufferGeometry();
+  m.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3));
+  m.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); m.setIndex(I); return m;
+}
 function buildCar() {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const L = c => new THREE.MeshLambertMaterial({ color: c });
-  const bx = (w, h, d, m, x, y, z, p = body) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; b.receiveShadow = true; p.add(b); return b; };
+  // boksene samles per materiale og slås sammen til én modell hver (færre ting å tegne)
+  const bucket = new Map();
+  const bx = (w, h, d, m, x, y, z) => { const gm = new THREE.BoxGeometry(w, h, d); const o = { gm, x, y, z, rx: 0 };
+    if (!bucket.has(m)) bucket.set(m, []); bucket.get(m).push(o); return { rotation: { set x(v) { o.rx = v; } }, set castShadow(v) {} }; };
   const red = L(0xe8312f), dark = L(0x222428), white = L(0xf4f4f4), seat = L(0x3b2a20);
   bx(1.7, 0.45, 3.1, red, 0, 0.62, 0);           // understell
   bx(1.7, 0.35, 1.0, red, 0, 0.98, 1.05);        // panser
@@ -657,6 +747,11 @@ function buildCar() {
   const tl = new THREE.MeshLambertMaterial({ color: 0xff3020, emissive: 0xaa0000, emissiveIntensity: 0.6 });
   bx(0.3, 0.14, 0.05, tl, -0.55, 0.92, -1.56); bx(0.3, 0.14, 0.05, tl, 0.55, 0.92, -1.56);
   bx(1.5, 0.12, 0.12, white, 0, 0.5, 1.6); bx(1.5, 0.12, 0.12, white, 0, 0.5, -1.6);
+  for (const [m, list] of bucket) {
+    const geos = list.map(o => { if (o.rx) o.gm.rotateX(o.rx); o.gm.translate(o.x, o.y, o.z); return o.gm; });
+    const mg = mergeGeos(geos); geos.forEach(q => q.dispose());
+    const mesh = new THREE.Mesh(mg, m); mesh.castShadow = m !== glass; mesh.receiveShadow = true; body.add(mesh);
+  }
   // ratt
   const wheelS = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 6, 14), dark); wheelS.position.set(-0.35, 1.25, 0.32); wheelS.rotation.x = -0.5; body.add(wheelS);
   // hjul
@@ -672,7 +767,7 @@ function buildCar() {
 }
 
 // ---------- Partikler ----------
-let parts, partData = [];
+let parts, partData = []; const _col = new THREE.Color();
 function spawnParticles(x, y, z, tex) {
   const cv = TEXCANV[tex]; const cg = cv.getContext('2d');
   for (let i = 0; i < 10; i++) {
@@ -681,9 +776,9 @@ function spawnParticles(x, y, z, tex) {
     const p = partData.find(p => p.life <= 0) || (partData.length < 120 ? (partData.push({ life: 0 }), partData[partData.length - 1]) : null);
     if (!p) return;
     p.i = partData.indexOf(p); p.life = 0.6 + Math.random() * 0.4;
-    p.p = new THREE.Vector3(x + Math.random(), y + Math.random(), z + Math.random());
-    p.v = new THREE.Vector3((Math.random() - 0.5) * 4, 2 + Math.random() * 3, (Math.random() - 0.5) * 4);
-    parts.setColorAt(p.i, new THREE.Color().setRGB(d[0] / 255, d[1] / 255, d[2] / 255, THREE.SRGBColorSpace));
+    (p.p = p.p || new THREE.Vector3()).set(x + Math.random(), y + Math.random(), z + Math.random());
+    (p.v = p.v || new THREE.Vector3()).set((Math.random() - 0.5) * 4, 2 + Math.random() * 3, (Math.random() - 0.5) * 4);
+    parts.setColorAt(p.i, _col.setRGB(d[0] / 255, d[1] / 255, d[2] / 255, THREE.SRGBColorSpace));
   }
   parts.instanceColor.needsUpdate = true;
 }
@@ -702,12 +797,12 @@ function updateParticles(dt) {
 // ---------- Oppstart av verdenen ----------
 let player, car, crack, crackMats, outline, clouds = [], water, waterTex, cam = { yaw: 0.6, pitch: 0.35, dist: 6.5, dragging: false };
 function initWorld() {
-  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.setSize(innerWidth, innerHeight);
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer = new THREE.WebGLRenderer({ antialias: Q === 'fin', powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Q === 'fin' ? Math.min(devicePixelRatio, 1.5) : 1); renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   $('world').prepend(renderer.domElement);
   scene = new THREE.Scene();
-  const HOR = 0xcfe9ff; scene.background = new THREE.Color(HOR); scene.fog = new THREE.Fog(HOR, 40, 110);
+  scene.background = new THREE.Color(HOR); scene.fog = new THREE.Fog(HOR, 40, 110);
   camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 600);
 
   scene.add(new THREE.HemisphereLight(0xdff1ff, 0x5a6a3a, 1.5));
@@ -730,6 +825,7 @@ function initWorld() {
 
   initBlockRender();
   const { C } = genWorld();
+  const saved = loadSaved(); if (saved) applySaved(saved);
   rebuild();
 
   // vann og havbunn
@@ -751,12 +847,15 @@ function initWorld() {
 
   // spiller
   player = { x: C + 0.5, z: C + 0.5, y: 6, vy: 0, h: 0, ground: true, walk: 0, swing: 0, ch: buildCharacter() };
+  if (saved && saved.p) { player.x = saved.p[0]; player.z = saved.p[2]; player.h = saved.p[3] || 0; }
   player.y = supportAt(player.x, player.z, 30);
   scene.add(player.ch.root); addAxe();
 
   // bil
   car = buildCar(); car.x = C + 4.5; car.z = C + 1.5; car.h = Math.PI / 2; car.v = 0; car.y = supportAt(car.x, car.z, 30); car.pitch = 0; car.roll = 0; car.spin = 0;
+  if (saved && saved.car) { car.x = saved.car[0]; car.z = saved.car[1]; car.h = saved.car[2]; car.y = supportAt(car.x, car.z, 30); }
   scene.add(car.g);
+  player.blob = makeBlob(0.42); car.blob = makeBlob(1.35);
 
   // knuseoverlegg og omriss
   crackMats = [1, 2, 3].map(stage => {
@@ -774,7 +873,7 @@ function initWorld() {
   parts.setColorAt(0, new THREE.Color(1, 1, 1)); parts.count = 0; parts.frustumCulled = false; scene.add(parts);
 
   setupHud(); setupInput();
-  worldReady = true;
+  worldReady = true; applyQuality();
   hint('Gå med spaken. Trykk på et tre for å hugge med øksa! 🪓', 6000);
 }
 
@@ -789,6 +888,84 @@ function addAxe() {
   edge.position.set(0, 0.1, 0.62); axe.add(edge);
   axe.position.set(0, -11 * u, 0.05); axe.traverse(o => { if (o.isMesh) o.castShadow = true; });
   arm.add(axe); player.axe = axe;
+}
+
+// ---------- Lagring på iPaden ----------
+// Endringer i verden lagres som { rute: blokk } i forhold til den genererte verdenen, pluss sekk, figur og bil.
+const WKEY = 'blokkverden-verden';
+const changes = new Map();
+function change(x, y, z, v) {
+  const k = id3(x, y, z);
+  set(x, y, z, v); changes.set(k, v);
+  decos.delete(k); if (!v) decos.delete(id3(x, y + 1, z));
+  rebuildAt(x, z); saveSoon();
+}
+let saveT = 0;
+function saveSoon() { clearTimeout(saveT); saveT = setTimeout(saveWorld, 800); }
+function saveWorld() {
+  if (!worldReady) return;
+  try {
+    localStorage.setItem(WKEY, JSON.stringify({ v: 1, ch: [...changes], inv,
+      p: [+player.x.toFixed(2), +player.y.toFixed(2), +player.z.toFixed(2), +player.h.toFixed(2)],
+      car: [+car.x.toFixed(2), +car.z.toFixed(2), +car.h.toFixed(2)] }));
+  } catch (e) {}
+}
+function loadSaved() {
+  try { const d = JSON.parse(localStorage.getItem(WKEY)); return d && d.v === 1 ? d : null; } catch (e) { return null; }
+}
+function applySaved(d) {
+  for (const [k, v] of d.ch || []) {
+    if (k < 0 || k >= world.length) continue;
+    world[k] = v; changes.set(k, v); decos.delete(k); if (!v) decos.delete(k + N * N);
+  }
+  if (d.inv) for (const k in d.inv) inv[k] = Math.max(0, d.inv[k] | 0);
+}
+addEventListener('pagehide', saveWorld);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveWorld(); });
+
+// ---------- Grafikknivå ----------
+// «fin»: myke skygger som følger figuren, kantutjevning, skarpere bilde.
+// «rask»: for eldre iPad. Oppløsning 1, skyggekartet tegnes bare når sola flytter seg et stykke eller en blokk endres,
+// figuren og bilen får en enkel rund skygge, og tåka kommer nærmere.
+const QKEY = 'blokkverden-kvalitet';
+let Q = 'fin', Qmanual = false;
+try { const q = JSON.parse(localStorage.getItem(QKEY)); if (q && (q.q === 'fin' || q.q === 'rask')) { Q = q.q; Qmanual = !!q.m; } } catch (e) {}
+function saveQ() { try { localStorage.setItem(QKEY, JSON.stringify({ q: Q, m: Qmanual })); } catch (e) {} }
+const HOR = 0xcfe9ff;
+let blobs = [];
+function applyQuality() {
+  if (!renderer) return;
+  const fin = Q === 'fin';
+  renderer.setPixelRatio(fin ? Math.min(devicePixelRatio, 1.5) : 1); renderer.setSize(innerWidth, innerHeight);
+  const size = fin ? 2048 : 1024;
+  if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  renderer.shadowMap.autoUpdate = fin; shadowDirty = true;
+  scene.fog.near = fin ? 40 : 26; scene.fog.far = fin ? 110 : 78;
+  const cast = o => { if (o.isMesh) o.castShadow = fin; };
+  player.ch.root.traverse(cast); car.g.traverse(cast);
+  blobs.forEach(b => b.visible = !fin);
+  $('qBtn').textContent = fin ? '✨ Fin' : '⚡ Rask';
+}
+function setQuality(q, manual) { Q = q; if (manual) Qmanual = true; saveQ(); applyQuality(); }
+// Mål bildefrekvensen litt etter start. Går det tregt, byttes det til «rask» (med mindre noen har valgt selv).
+const fps = { t0: 0, n: 0, done: false };
+function measureFps(t) {
+  if (fps.done || Qmanual || Q !== 'fin') return;
+  if (!fps.t0) { fps.t0 = t + 2500; return; }
+  if (t < fps.t0) return;
+  fps.n++;
+  if (t - fps.t0 > 3000) {
+    fps.done = true;
+    const f = fps.n / ((t - fps.t0) / 1000);
+    if (f < 42) { setQuality('rask', false); hint('Bytter til rask grafikk ⚡', 2500); }
+  }
+}
+function makeBlob(r) {
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(0,0,0,0.42)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
+  m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 1; scene.add(m); blobs.push(m); return m;
 }
 
 // ---------- HUD ----------
@@ -850,6 +1027,7 @@ function setupInput() {
 
   $('jumpBtn').addEventListener('pointerdown', e => { e.preventDefault(); ac(); wantJump = true; });
   $('carBtn').addEventListener('click', toggleCar);
+  $('qBtn').addEventListener('click', () => { setQuality(Q === 'fin' ? 'rask' : 'fin', true); hint(Q === 'fin' ? 'Fin grafikk ✨' : 'Rask grafikk ⚡ (for eldre iPad)', 2000); });
   addEventListener('keydown', e => {
     if (mode !== 'world') return;
     keys[e.code] = true;
@@ -885,10 +1063,10 @@ function act(cx, cy) {
     spawnParticles(h.x, h.y, h.z, TEXOF[t]);
     thock(t === B.LOG || t === B.PLANKS ? 520 : t === B.LEAVES ? 2600 : t === B.GLASS ? 3500 : 1200, 0.12, 0.4);
     if (dmg.n >= HITS[t]) {
-      set(h.x, h.y, h.z, 0); decos.delete(id3(h.x, h.y + 1, h.z));
+      change(h.x, h.y, h.z, 0);
       const d = DROP[t]; inv[d] = (inv[d] || 0) + 1; updateHud();
       tone(t === B.GLASS ? 1400 : 300, 0.15, 'triangle', 0.08, -150);
-      crack.visible = false; dmg = { k: -1, n: 0 }; rebuild();
+      crack.visible = false; dmg = { k: -1, n: 0 };
       const sl = $('hotbar').children[SLOTS.indexOf(d)]; if (sl) { const r = sl.getBoundingClientRect(); popText('+1', r.left + r.width / 2, r.top - 20); }
     } else {
       crack.material = crackMats[Math.min(2, Math.floor(dmg.n / HITS[t] * 3))]; crack.visible = true; crack.position.set(h.x + 0.5, h.y + 0.5, h.z + 0.5);
@@ -900,7 +1078,7 @@ function act(cx, cy) {
     if (x < 0 || z < 0 || x >= N || z >= N || y < 1 || y >= HMAX || get(x, y, z)) return;
     if (x + 1 > player.x - PR && x < player.x + PR && z + 1 > player.z - PR && z < player.z + PR && y + 1 > player.y && y < player.y + PH) { hint('Du står i veien! Gå litt til siden.', 1600); return; }
     if (Math.hypot(x + 0.5 - car.x, z + 0.5 - car.z) < 1.8 && y < car.y + 2) { hint('Bilen står i veien 🚗', 1600); return; }
-    set(x, y, z, bt); decos.delete(id3(x, y, z)); inv[bt]--; updateHud(); rebuild();
+    inv[bt]--; change(x, y, z, bt); updateHud();
     thock(700, 0.08, 0.35); tone(440, 0.06, 'sine', 0.05);
   }
 }
@@ -919,7 +1097,7 @@ function toggleCar() {
       const s = supportAt(x, z, car.y + 2.5); if (!blocked(x, z, s)) { player.x = x; player.z = z; player.y = s; break; }
     }
     inCar = false; $('carBtn').textContent = '🚗 Kjør'; $('jumpBtn').classList.remove('hidden'); $('hotbar').classList.remove('hidden'); $('speed').classList.add('hidden');
-    player.axe.visible = slot === 0; stopEngine(); car.v = 0;
+    player.axe.visible = slot === 0; stopEngine(); car.v = 0; saveWorld();
     const p = player.ch.parts; p.legR.rotation.x = p.legL.rotation.x = 0; player.ch.root.rotation.set(0, player.h, 0);
   }
 }
@@ -1014,21 +1192,30 @@ function updateCar(dt) {
   }
 }
 
-const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3();
+const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), _t = new THREE.Vector3(), _dir = new THREE.Vector3(), _q = new THREE.Vector3(), sunAt = { x: NaN, z: NaN };
 function updateCamera(dt) {
-  const t = inCar ? new THREE.Vector3(car.x, car.y + 1.4, car.z) : new THREE.Vector3(player.x, player.y + 1.45, player.z);
+  const t = inCar ? _t.set(car.x, car.y + 1.4, car.z) : _t.set(player.x, player.y + 1.45, player.z);
   camTarget.lerp(t, Math.min(1, dt * 14)); if (camTarget.distanceTo(t) > 6) camTarget.copy(t);
   if (inCar && Math.abs(car.v) > 1 && performance.now() - (cam.dragT || 0) > 1500) {
     const want = car.h + Math.PI; let d = want - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); cam.yaw += d * Math.min(1, dt * 2.2);
   }
   const dist = inCar ? Math.max(cam.dist, 8) : cam.dist;
-  const dir = new THREE.Vector3(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
+  const dir = _dir.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
   // ikke la kameraet gå inn i blokker
-  let d = dist; for (let s = 0.4; s <= dist; s += 0.15) { const q = camTarget.clone().addScaledVector(dir, s); const b = get(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z)); if (b && b !== B.GLASS) { d = Math.max(0.6, s - 0.35); break; } }
+  let d = dist; for (let s = 0.4; s <= dist; s += 0.15) { const q = _q.copy(camTarget).addScaledVector(dir, s); const b = get(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z)); if (b && b !== B.GLASS) { d = Math.max(0.6, s - 0.35); break; } }
   camPos.copy(camTarget).addScaledVector(dir, d);
   camera.position.copy(camPos); camera.lookAt(camTarget);
   // sola følger etter, skyggene oppdateres
-  sun.position.set(camTarget.x + 25, camTarget.y + 40, camTarget.z + 18); sun.target.position.copy(camTarget);
+  if (Q === 'fin') { sun.position.set(camTarget.x + 25, camTarget.y + 40, camTarget.z + 18); sun.target.position.copy(camTarget); }
+  else {
+    // rask: sola flytter seg i hopp på 8 ruter, og skyggekartet tegnes bare da (eller når en blokk er endret)
+    const sx = Math.round(camTarget.x / 8) * 8, sz = Math.round(camTarget.z / 8) * 8;
+    if (sx !== sunAt.x || sz !== sunAt.z) { sunAt.x = sx; sunAt.z = sz; shadowDirty = true; }
+    sun.position.set(sx + 25, 46, sz + 18); sun.target.position.set(sx, 6, sz);
+    if (shadowDirty) { sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
+    player.blob.position.set(player.x, supportAt(player.x, player.z, player.y + 0.5) + 0.03, player.z); player.blob.visible = !inCar;
+    car.blob.position.set(car.x, car.y + 0.05, car.z); car.blob.rotation.z = car.h;
+  }
   scene.userData.sky.position.copy(camera.position);
 }
 
@@ -1037,6 +1224,7 @@ function loop(t) {
   requestAnimationFrame(loop);
   if (mode !== 'world' || !worldReady) { lastT = t; return; }
   const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016); lastT = t;
+  measureFps(t);
   if (!inCar) updatePlayer(dt);
   updateCar(dt);
   updateCamera(dt); updateParticles(dt);
@@ -1053,7 +1241,7 @@ function showWorld() {
   else {
     // ny tegning: bygg figuren på nytt
     const old = player.ch; scene.remove(old.root); disposeChar(old);
-    player.ch = buildCharacter(); scene.add(player.ch.root); addAxe(); player.axe.visible = slot === 0 && !inCar;
+    player.ch = buildCharacter(); scene.add(player.ch.root); addAxe(); player.axe.visible = slot === 0 && !inCar; applyQuality();
   }
   resizeWorld(); if (inCar) startEngine();
 }

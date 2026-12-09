@@ -19,7 +19,7 @@ Planlagt 9. desember 2026. Startet samme kveld. Bygges i denne rekkefølgen, og 
 - Maihaugenspillet uten nett: andre spillere, parkkasse, toppliste og felles bygging står stille. Lommebok, stjerner og målere lagres lokalt.
 - Må sjekkes før bygging: at lokal fremgang sendes opp når nettet kommer tilbake, og ikke blir skrevet over av serveren. Fikses hvis det skrives over.
 
-## 3. Blokkverden for eldre iPad
+## 3. Blokkverden for eldre iPad (ferdig)
 
 Funn i blokkverden/index.html:
 1. Skygger: sola følger figuren, så hele verden tegnes to ganger i hvert bilde. Skyggekart 2048 × 2048 med myke kanter. Største kostnad.
