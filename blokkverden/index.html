@@ -65,10 +65,27 @@
   #home2 { top: 12px; left: 12px; }
   #back { top: 12px; left: 100px; }
   #qBtn { top: 12px; right: 12px; border: none; }
+  #craftBtn { top: 12px; left: 236px; border: none; }
+  #camBtn { top: 12px; right: 112px; border: none; }
+  #compass { position: absolute; top: 60px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: 8px;
+             background: #0008; color: #fff; padding: 6px 14px; border-radius: 16px; font-weight: bold; font-size: 17px; pointer-events: none; }
+  #carrow { display: inline-block; font-size: 24px; transition: transform .15s; }
+  #flash { position: absolute; inset: 0; z-index: 30; background: #fff; opacity: 0; pointer-events: none; }
+  #flash.go { animation: flash .5s ease-out; }
+  @keyframes flash { 0% { opacity: .9; } 100% { opacity: 0; } }
+  #boatBtn { width: auto; height: auto; border-radius: 16px; font-size: 20px; padding: 12px 18px; background: #2f8fd6; border-color: #fff; }
+  #craft { position: absolute; z-index: 20; left: 50%; top: 50%; transform: translate(-50%, -50%); background: #fffffff2; border-radius: 22px; padding: 14px;
+           box-shadow: 0 10px 30px #0006; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 86vh; overflow: auto; width: min(560px, 94vw); }
+  #craft h3 { grid-column: 1 / -1; text-align: center; font-size: 24px; color: #333; }
+  .rec { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; padding: 8px 10px; border: none; border-radius: 14px; background: #e8f6d8;
+         font-weight: 900; font-size: 18px; color: #222; box-shadow: 0 4px 0 #0002; }
+  .rec small { width: 100%; font-size: 13px; font-weight: bold; color: #555; text-align: left; }
+  .rec.off { opacity: .45; }
+  .rec.close { grid-column: 1 / -1; justify-content: center; background: #ffd0c0; }
   #hint { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5; background: #000a; color: #fff;
           padding: 9px 18px; border-radius: 14px; font-weight: bold; font-size: 17px; text-align: center; max-width: 60vw;
           transition: opacity .5s; pointer-events: none; opacity: 0; }
-  #hotbar { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; gap: 4px;
+  #hotbar { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; gap: 4px; max-width: calc(100vw - 20px); overflow-x: auto; scrollbar-width: none;
             background: #0007; padding: 5px; border-radius: 12px; }
   .slot { width: 52px; height: 52px; border-radius: 8px; border: 3px solid #fff3; background: #fff2; position: relative;
           display: grid; place-items: center; font-size: 28px; padding: 0; }
@@ -126,6 +143,11 @@
   <a class="pill" id="home2" href="/">⬅ Hjem</a>
   <button class="pill" id="back">🎨 Fargelegg</button>
   <button class="pill" id="qBtn" title="Grafikk">✨ Fin</button>
+  <button class="pill" id="craftBtn">🔨 Lag</button>
+  <button class="pill" id="camBtn" title="Ta bilde">📷</button>
+  <div id="compass" class="hidden"><span id="carrow">⬆️</span><span id="ctext"></span></div>
+  <div id="flash"></div>
+  <div id="craft" class="hidden"></div>
   <div id="hint"></div>
   <div id="hotbar"></div>
   <div id="joy"><div id="knob"></div></div>
@@ -133,6 +155,7 @@
   <div id="rpad">
     <button class="rb hidden" id="giftBtn">🎁 Gi</button>
     <button class="rb hidden" id="carBtn">🚗 Kjør</button>
+    <button class="rb hidden" id="boatBtn">⛵ Båt</button>
     <button class="rb" id="jumpBtn">⤒</button>
   </div>
   <div id="speed" class="hidden"></div>
@@ -465,13 +488,19 @@ layoutPaint();
 //  BLOKKVERDEN
 // ============================================================
 let renderer, scene, camera, sun, world, N = 56, HMAX = 24, SEA = 3.8;
-const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, SAND: 4, LOG: 5, LEAVES: 6, PLANKS: 7, BRICK: 8, GLASS: 9, COBBLE: 10 };
-const BNAME = ['', 'Gress', 'Jord', 'Stein', 'Sand', 'Tømmer', 'Løv', 'Planker', 'Murstein', 'Glass', 'Brostein'];
-const HITS = [0, 2, 2, 4, 1, 3, 1, 2, 4, 1, 4];
-const DROP = [0, 1, 2, 10, 4, 5, 6, 7, 8, 9, 10];
-const SEE_THROUGH = new Set([B.AIR, B.LEAVES, B.GLASS]);
-const inv = { 1: 0, 2: 0, 4: 0, 5: 0, 6: 0, 7: 30, 8: 30, 9: 12, 10: 0 };
-const SLOTS = [0, B.GRASS, B.DIRT, B.COBBLE, B.SAND, B.LOG, B.PLANKS, B.LEAVES, B.BRICK, B.GLASS];
+const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, SAND: 4, LOG: 5, LEAVES: 6, PLANKS: 7, BRICK: 8, GLASS: 9, COBBLE: 10,
+  TORCH: 11, DOOR: 12, DOOR_OPEN: 13, TNT: 14, TRAMP: 15, WATER: 16, RAMP: 17, CHEST: 18, PUMP: 19 };
+// 30–39 er merker som ikke tegnes (brukes til skattejakten)
+const BNAME = ['', 'Gress', 'Jord', 'Stein', 'Sand', 'Tømmer', 'Løv', 'Planker', 'Murstein', 'Glass', 'Brostein',
+  'Fakkel', 'Dør', 'Dør', 'TNT', 'Trampoline', 'Vann', 'Hopprampe', 'Skattekiste', 'Bensinpumpe'];
+const HITS = [0, 2, 2, 4, 1, 3, 1, 2, 4, 1, 4, 1, 2, 2, 1, 2, 1, 2, 99, 99];
+const DROP = [0, 1, 2, 10, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 14, 15, 0, 17, 0, 0];
+const SEE_THROUGH = new Set([B.AIR, B.LEAVES, B.GLASS, B.TORCH, B.DOOR_OPEN, B.WATER]);
+const NONSOLID = new Set([0, B.TORCH, B.DOOR_OPEN, B.WATER]);
+const SPECIAL = new Set([B.TORCH, B.DOOR_OPEN]);   // tegnes for seg, ikke som kloss
+const INFINITE = new Set([B.WATER]);               // vann tar aldri slutt
+const inv = { 1: 0, 2: 0, 4: 0, 5: 0, 6: 0, 7: 30, 8: 30, 9: 12, 10: 0, 11: 8, 12: 2, 14: 3, 15: 2, 16: 1, 17: 2 };
+const SLOTS = [0, B.GRASS, B.DIRT, B.COBBLE, B.SAND, B.LOG, B.PLANKS, B.LEAVES, B.BRICK, B.GLASS, B.TORCH, B.DOOR, B.TNT, B.TRAMP, B.WATER, B.RAMP];
 let slot = 0;
 
 const id3 = (x, y, z) => (y * N + z) * N + x;
@@ -524,6 +553,27 @@ function makeTextures() {
     for (let k = 0; k < 14; k++) { const x = Math.floor(r() * 14), y = Math.floor(r() * 14), w = 2 + Math.floor(r() * 4), h = 2 + Math.floor(r() * 3);
       g.fillStyle = pick(['#8d8d8d', '#9b9b9b', '#7f7f7f', '#a6a6a6']); g.fillRect(x, y, w, h); g.fillStyle = '#ffffff22'; g.fillRect(x, y, w, 1); } });
   T.water = tex16('water', fillN(['#2f7fd0', '#3388d8', '#2a74c4', '#3b92e0']));
+  T.waterB = tex16('waterB', (g, r, pick, px) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, pick(['#3b8fe0cc', '#4a9be8cc', '#3280d4cc', '#5aa8f0cc'])); });
+  T.torch = tex16('torch', (g, r, pick, px) => { for (let y = 6; y < 16; y++) { px(7, y, '#7a4a24'); px(8, y, '#5e3a1c'); }
+    [[7, 3], [8, 3], [6, 4], [7, 4], [8, 4], [9, 4], [7, 5], [8, 5], [7, 2], [8, 1]].forEach(([x, y], i) => px(x, y, i < 4 ? '#ffd92e' : i < 8 ? '#ff8a1f' : '#fff3b0')); });
+  T.door = tex16('door', (g, r, pick, px) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const edge = x === 0 || x === 15 || y === 0 || y === 15; const win = x >= 4 && x <= 11 && y >= 2 && y <= 6;
+      px(x, y, edge ? '#5e3a1c' : win ? (x === 7 || x === 8 || y === 4 ? '#5e3a1c' : '#bfe6ff') : pick(['#8a5a2b', '#7d5126', '#94622f'])); }
+    px(12, 9, '#ffd92e'); px(12, 10, '#e0b020'); });
+  T.tntSide = tex16('tntSide', (g, r, pick, px) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, y >= 5 && y <= 10 ? '#f4f4f4' : pick(['#d8322a', '#c42a22', '#e0453a']));
+    g.fillStyle = '#151515'; [[2, 6, 3, 1], [3, 6, 1, 4], [6, 6, 1, 4], [7, 7, 1, 1], [8, 8, 1, 1], [9, 6, 1, 4], [11, 6, 3, 1], [12, 6, 1, 4]].forEach(([x, y, w, h]) => g.fillRect(x, y, w, h)); });
+  T.tntTop = tex16('tntTop', (g, r, pick, px) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, pick(['#d8322a', '#c42a22'])); px(7, 7, '#333'); px(8, 7, '#333'); px(7, 8, '#333'); px(8, 8, '#333'); px(8, 6, '#ccc'); });
+  T.trampTop = tex16('trampTop', (g, r, pick, px) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const e = x < 2 || y < 2 || x > 13 || y > 13;
+    px(x, y, e ? (((x + y) >> 1) % 2 ? '#2f6ff0' : '#ffd92e') : pick(['#1c1c24', '#23232c'])); } });
+  T.trampSide = tex16('trampSide', (g, r, pick, px) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, y < 3 ? '#2f6ff0' : (x % 5 === 1 && y > 3 ? '#8d8d8d' : '#00000000')); });
+  T.ramp = tex16('ramp', (g, r, pick, px) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, ((x + y) >> 2) % 2 ? '#151515' : '#ffd92e'); });
+  T.chestSide = tex16('chestSide', (g, r, pick, px) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const e = x === 0 || x === 15 || y === 0 || y === 15 || y === 5; px(x, y, e ? '#4a2e14' : pick(['#9a6430', '#8a5a2b', '#a56d35'])); }
+    for (let y = 4; y < 9; y++) for (let x = 6; x < 10; x++) px(x, y, y === 4 || y === 8 || x === 6 || x === 9 ? '#c99a1a' : '#ffd92e'); px(7, 6, '#4a2e14'); px(8, 6, '#4a2e14'); });
+  T.pump = tex16('pump', (g, r, pick, px) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, pick(['#e0312b', '#d42a24']));
+    g.fillStyle = '#f4f4f4'; g.fillRect(3, 2, 10, 6); g.fillStyle = '#151515'; g.fillRect(4, 3, 8, 4); g.fillStyle = '#5fd35f'; g.fillRect(5, 4, 5, 2);
+    g.fillStyle = '#151515'; g.fillRect(12, 9, 2, 5); g.fillRect(10, 13, 3, 1); });
+  T.chestTop = tex16('chestTop', (g, r, pick, px) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, x === 0 || x === 15 || y === 0 || y === 15 ? '#4a2e14' : pick(['#9a6430', '#8a5a2b'])); });
   T.tallGrass = tex16('tallGrass', (g, r, pick, px) => { for (let k = 0; k < 7; k++) { let x = 2 + Math.floor(r() * 12); const h = 5 + Math.floor(r() * 9);
       for (let y = 15; y > 15 - h; y--) { px(x, y, pick(['#5fa83a', '#6fbd47', '#4c9a2c'])); if (r() < 0.2) x += r() < 0.5 ? -1 : 1; x = Math.max(0, Math.min(15, x)); } } });
   const flower = (petal, mid) => (g, r, pick, px) => { for (let y = 8; y < 16; y++) px(7, y, '#3f8f2a'); px(6, 12, '#4da033'); px(8, 11, '#4da033');
@@ -558,6 +608,11 @@ function genWorld() {
       set(x, y, z, t);
     }
   }
+  // bensinstasjon: grått dekke og to pumper ved starten
+  const px0 = Math.floor(C) + 4, pz0 = Math.floor(C) - 8;
+  for (let z = pz0; z < pz0 + 4; z++) for (let x = px0; x < px0 + 5; x++) { for (let y = 6; y < HMAX; y++) set(x, y, z, 0); for (let y = 1; y < 5; y++) if (!get(x, y, z)) set(x, y, z, B.DIRT); set(x, 5, z, B.COBBLE); hm[z * N + x] = 6; }
+  set(px0 + 1, 6, pz0 + 1, B.PUMP); set(px0 + 3, 6, pz0 + 1, B.PUMP);
+  PUMPS.length = 0; PUMPS.push([px0 + 1.5, pz0 + 1.5], [px0 + 3.5, pz0 + 1.5]);
   // liten hytte
   const hx = Math.floor(C) - 10, hz = Math.floor(C) - 3, base = 6;
   for (let z = hz - 1; z <= hz + 6; z++) for (let x = hx - 1; x <= hx + 6; x++) {
@@ -604,7 +659,7 @@ function genWorld() {
   }
   return { C };
 }
-const decos = new Map();
+const decos = new Map(), PUMPS = [];
 
 // ---------- Tegning av blokker ----------
 // Verden deles i biter på 16 × 16 ruter. Hver bit er én modell der bare synlige sider er med.
@@ -627,7 +682,7 @@ const FACES = (() => {
   });
 })();
 const AOL = [0.5, 0.68, 0.84, 1];
-const occ = (x, y, z) => { const t = get(x, y, z); return t !== 0 && t !== B.GLASS && t !== B.LEAVES ? 1 : 0; };
+const occ = (x, y, z) => { const t = get(x, y, z); return t !== 0 && t < 30 && !SEE_THROUGH.has(t) ? 1 : 0; };
 
 function initBlockRender() {
   T = makeTextures();
@@ -641,8 +696,17 @@ function initBlockRender() {
     [B.PLANKS]: L(T.planks), [B.BRICK]: L(T.brick),
     [B.GLASS]: L(T.glass, { alphaTest: 0.5, side: THREE.DoubleSide }),
     [B.COBBLE]: L(T.cobble),
+    [B.DOOR]: L(T.door),
+    [B.TNT]: (() => { const sd = L(T.tntSide), tp = L(T.tntTop); return [sd, sd, tp, tp, sd, sd]; })(),
+    [B.TRAMP]: (() => { const sd = L(T.trampSide, { alphaTest: 0.5, side: THREE.DoubleSide }), tp = L(T.trampTop); return [sd, sd, tp, L(T.planks), sd, sd]; })(),
+    [B.WATER]: L(T.waterB, { transparent: true, depthWrite: false, opacity: 0.85 }),
+    [B.RAMP]: L(T.ramp),
+    [B.PUMP]: L(T.pump),
+    [B.CHEST]: (() => { const sd = L(T.chestSide), tp = L(T.chestTop); return [sd, sd, tp, tp, sd, sd]; })(),
   };
   // én liste med materialer, og hvilket materiale hver side av hver blokktype bruker
+  // fakler og åpne dører tegnes for seg (se rebuildDecos)
+  specialMeshes = makeSpecialMeshes();
   for (const k in MATS) for (let f = 0; f < 6; f++) {
     const m = Array.isArray(MATS[k]) ? MATS[k][f] : MATS[k];
     let i = MATLIST.indexOf(m); if (i < 0) { i = MATLIST.length; MATLIST.push(m); }
@@ -666,7 +730,7 @@ function buildChunk(cx, cz) {
   const per = MATLIST.map(() => ({ p: [], n: [], u: [], c: [], i: [], v: 0 }));
   const x0 = cx * CS, z0 = cz * CS, x1 = Math.min(N, x0 + CS), z1 = Math.min(N, z0 + CS);
   for (let y = 0; y < HMAX; y++) for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) {
-    const t = world[id3(x, y, z)]; if (!t) continue;
+    const t = world[id3(x, y, z)]; if (!t || t >= 30 || SPECIAL.has(t)) continue;
     for (let f = 0; f < 6; f++) {
       const F = FACES[f], nx = x + F.n[0], ny = y + F.n[1], nz = z + F.n[2];
       if (f === 3 && y === 0) continue;
@@ -726,13 +790,39 @@ function rebuildDecos() {
     _m.makeRotationY((x * 7 + z * 13) % 6 * 0.5); _m.setPosition(x + 0.5, y, z + 0.5); m.setMatrixAt(cnt[t]++, _m);
   }
   decoMeshes.forEach((m, i) => { m.count = cnt[i]; m.instanceMatrix.needsUpdate = true; });
-  shadowDirty = true;
+  rebuildSpecials(); shadowDirty = true;
 }
 let shadowDirty = true;
+let specialMeshes = null;
+function makeSpecialMeshes() {
+  const L = (map, extra = {}) => new THREE.MeshLambertMaterial({ map, ...extra });
+  const tg = new THREE.BoxGeometry(0.16, 0.7, 0.16); tg.translate(0, 0.35, 0);
+  const torch = new THREE.InstancedMesh(tg, L(T.torch, { emissive: 0xffc060, emissiveIntensity: 0.35 }), 400);
+  const dg = new THREE.BoxGeometry(1, 1, 0.12); dg.translate(0, 0.5, -0.44);
+  const door = new THREE.InstancedMesh(dg, L(T.door), 200);
+  const flame = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.22, 0.2), new THREE.MeshBasicMaterial({ color: 0xffc23a }), 400);
+  [torch, door, flame].forEach(m => { m.count = 0; m.frustumCulled = false; scene.add(m); });
+  door.castShadow = true;
+  return { torch, door, flame, torches: [] };
+}
+function rebuildSpecials() {
+  const S = specialMeshes; if (!S) return;
+  let nt = 0, nd = 0; S.torches = [];
+  for (const [k, v] of changes) {
+    if (v !== B.TORCH && v !== B.DOOR_OPEN) continue;
+    const x = k % N, z = Math.floor(k / N) % N, y = Math.floor(k / (N * N));
+    if (v === B.TORCH && nt < 400) {
+      _m.makeTranslation(x + 0.5, y, z + 0.5); S.torch.setMatrixAt(nt, _m);
+      _m.makeTranslation(x + 0.5, y + 0.8, z + 0.5); S.flame.setMatrixAt(nt, _m); nt++; S.torches.push([x + 0.5, y + 0.9, z + 0.5]);
+    } else if (v === B.DOOR_OPEN && nd < 200) { _m.makeTranslation(x + 0.5, y, z + 0.5); S.door.setMatrixAt(nd++, _m); }
+  }
+  S.torch.count = S.flame.count = nt; S.door.count = nd;
+  [S.torch, S.flame, S.door].forEach(m => m.instanceMatrix.needsUpdate = true);
+}
 
 const PR = 0.28, PH = 1.75;
 function corners(x, z) { return [[x - PR, z - PR], [x + PR, z - PR], [x - PR, z + PR], [x + PR, z + PR]]; }
-function solid(x, y, z) { const t = get(x, y, z); return t !== 0; }
+function solid(x, y, z) { return !NONSOLID.has(get(x, y, z)); }
 function topBelow(ix, iz, y) { for (let k = Math.min(HMAX - 1, Math.floor(y + 0.001) - 1); k >= 0; k--) if (solid(ix, k, iz)) return k + 1; return 0; }
 function supportAt(x, z, y) { let s = 0; for (const [cx, cz] of corners(x, z)) s = Math.max(s, topBelow(Math.floor(cx), Math.floor(cz), y)); return s; }
 function blocked(x, z, feet, h = PH) {
@@ -837,7 +927,7 @@ function updateParticles(dt) {
 }
 
 // ---------- Oppstart av verdenen ----------
-let player, car, crack, crackMats, outline, clouds = [], water, waterTex, cam = { yaw: 0.6, pitch: 0.35, dist: 6.5, dragging: false };
+let hemi, cloudMat, player, car, crack, crackMats, outline, clouds = [], water, waterTex, cam = { yaw: 0.6, pitch: 0.35, dist: 6.5, dragging: false };
 function initWorld() {
   renderer = new THREE.WebGLRenderer({ antialias: Q === 'fin', powerPreference: 'high-performance' });
   renderer.setPixelRatio(Q === 'fin' ? Math.min(devicePixelRatio, 1.5) : 1); renderer.setSize(innerWidth, innerHeight);
@@ -847,7 +937,7 @@ function initWorld() {
   scene.background = new THREE.Color(HOR); scene.fog = new THREE.Fog(HOR, 40, 110);
   camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 600);
 
-  scene.add(new THREE.HemisphereLight(0xdff1ff, 0x5a6a3a, 1.5));
+  hemi = new THREE.HemisphereLight(0xdff1ff, 0x5a6a3a, 1.5); scene.add(hemi);
   sun = new THREE.DirectionalLight(0xfff1d6, 2.4); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 140 });
@@ -879,7 +969,7 @@ function initWorld() {
   floor.rotation.x = -Math.PI / 2; floor.position.set(N / 2, 0.98, N / 2); scene.add(floor);
 
   // skyer
-  const cm = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.55, transparent: true, opacity: 0.92 });
+  const cm = cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.55, transparent: true, opacity: 0.92 });
   const cr = rngF(99);
   for (let i = 0; i < 22; i++) {
     const g = new THREE.Group(); const k = 2 + Math.floor(cr() * 4);
@@ -914,6 +1004,7 @@ function initWorld() {
   parts = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), 120);
   parts.setColorAt(0, new THREE.Color(1, 1, 1)); parts.count = 0; parts.frustumCulled = false; scene.add(parts);
 
+  initDayNight(); initAnimals(); initBoat();
   setupHud(); setupInput();
   worldReady = true; applyQuality();
   hint('Gå med spaken. Trykk på et tre for å hugge med øksa! 🪓', 6000);
@@ -963,6 +1054,16 @@ function change(x, y, z, v) {
   NET.queue.push([k, v]); markInv();
   rebuildAt(x, z); saveSoon(); netSoon();
 }
+function changeMany(list) {
+  if (!list.length) return;
+  const cols = new Map();
+  for (const [x, y, z, v] of list) {
+    const k = id3(x, y, z); set(x, y, z, v); changes.set(k, v); decos.delete(k); if (!v) decos.delete(id3(x, y + 1, z));
+    NET.queue.push([k, v]); cols.set(Math.floor(x / CS) + ',' + Math.floor(z / CS), [x, z]);
+  }
+  for (const [x, z] of cols.values()) rebuildAt(x, z);
+  saveSoon(); netSoon();
+}
 let saveT = 0;
 function saveSoon() { clearTimeout(saveT); saveT = setTimeout(saveWorld, 800); }
 function saveWorld() {
@@ -970,6 +1071,7 @@ function saveWorld() {
   if (!worldReady || !P) return;
   lsSet(WKEY, { v: 2, ch: [...changes], ver: NET.ver, car: [+car.x.toFixed(2), +car.z.toFixed(2), +car.h.toFixed(2)] });
   lsSet('blokkverden-sekk-' + P, { inv, ts: NET.invTs });
+  lsSet('blokkverden-bensin', Math.round(fuel));
   lsSet('blokkverden-pos-' + P, [+player.x.toFixed(2), +player.y.toFixed(2), +player.z.toFixed(2), +player.h.toFixed(2)]);
 }
 // Legg endringer oppå den genererte verdenen: fra serveren hvis vi har den, ellers fra iPaden. Usendte endringer til slutt.
@@ -1011,7 +1113,7 @@ async function netTick() {
   NET.busy = true;
   const inWorld = mode === 'world' && worldReady;
   const body = { p: P, since: NET.ver };
-  if (inWorld) body.pos = { x: +player.x.toFixed(2), y: +player.y.toFixed(2), z: +player.z.toFixed(2), h: +player.h.toFixed(2), c: inCar ? 1 : riding ? 2 : 0, s: slot, w: +(player.speed || 0).toFixed(1) };
+  if (inWorld) body.pos = { x: +player.x.toFixed(2), y: +player.y.toFixed(2), z: +player.z.toFixed(2), h: +player.h.toFixed(2), c: inCar ? 1 : riding ? 2 : boat.on ? 3 : 0, s: slot, w: +(player.speed || 0).toFixed(1) };
   const nOps = Math.min(NET.queue.length, 300); if (nOps) body.ops = NET.queue.slice(0, nOps);
   const sendInv = NET.invDirty; if (sendInv) body.inv = { ts: NET.invTs, inv };
   const sendSkin = skinDirty; if (sendSkin) body.skin = skin;
@@ -1023,7 +1125,7 @@ async function netTick() {
   try {
     const r = await fetch('/api/bv', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (r.ok) {
-      const j = await r.json(); ok = true; NET.online = true; NET.now = j.now;
+      const j = await r.json(); ok = true; NET.online = true; NET.now = j.now; clockOff = j.now - Date.now();
       NET.queue.splice(0, nOps); lsSet(QKEY_OPS, NET.queue);
       if (sendInv) NET.invDirty = false;
       if (sendSkin && skin === body.skin) { skinDirty = false; lsSet(SKEY + '-' + P, { s: skin, dirty: false }); }
@@ -1037,12 +1139,13 @@ async function netTick() {
         hint(`🎁 Du fikk ${n} ${BNAME[t] ? BNAME[t].toLowerCase() : 'blokker'}!`, 2600); tone(880, 0.12, 'triangle', 0.07, 300);
       }
       NET.sv = j.sv || {};
-      if (worldReady) { updateOthers(j.others || {}); handleCar(j.car); }
+      if (worldReady) { updateOthers(j.others || {}); handleCar(j.car); if (!NET.queue.length) ensureChests(); }
     }
   } catch (e) {}
   if (!ok) NET.online = false;
   NET.busy = false;
   const net = $('net'); if (net) net.textContent = NET.online === false ? '📶 Uten nett – lagres på iPaden' : Object.keys(OTH).length ? '👥 ' + Object.keys(OTH).join(' ') : '';
+  if (!ok && worldReady && !chestsChecked && performance.now() > 20000) ensureChests();
   netSoon(!ok ? 4000 : inWorld ? 500 : 2000);
 }
 // Endringer fra de andre. Ruter vi selv har usendte endringer på, hoppes over (vår endring kommer etterpå).
@@ -1080,7 +1183,7 @@ function setOtherChar(o, q) {
   o.root.add(o.ch.root);
 }
 function updateOthers(list) {
-  for (const q of Object.keys(OTH)) if (!list[q]) { scene.remove(OTH[q].root); disposeChar(OTH[q].ch); delete OTH[q]; }
+  for (const q of Object.keys(OTH)) if (!list[q]) { scene.remove(OTH[q].root); if (OTH[q].boat) scene.remove(OTH[q].boat); disposeChar(OTH[q].ch); delete OTH[q]; }
   for (const [q, d] of Object.entries(list)) {
     let o = OTH[q];
     if (!o) {
@@ -1102,6 +1205,8 @@ function animOthers(dt) {
     o.x += (t.x - o.x) * k; o.y += (t.y - o.y) * k; o.z += (t.z - o.z) * k;
     let dh = t.h - o.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); o.h += dh * k;
     const p = o.ch.parts, r = o.ch.root;
+    if (t.c === 3) { if (!o.boat) { o.boat = buildBoat(); scene.add(o.boat); } o.boat.visible = true; o.boat.position.set(o.x, SEA - 0.3, o.z); o.boat.rotation.set(0, o.h, 0); }
+    else if (o.boat) o.boat.visible = false;
     if (t.c === 1 || t.c === 2) {
       // sitter i bilen (sjåfør til venstre, passasjer til høyre)
       o.root.position.set(0, 0, 0); o.root.rotation.set(0, 0, 0);
@@ -1135,6 +1240,7 @@ function giveTo(q) {
 // ---------- Felles bil ----------
 // Den som kjører, sender bilens plass. Kjører en annen, følger bilen etter, og du kan sitte på.
 let remoteCar = null, riding = false;
+const boat = { on: false };
 function handleCar(c) {
   if (!c || inCar) { remoteCar = null; return; }
   if (c.by && c.by !== P && NET.now - c.t < 3000) { remoteCar = c; return; }
@@ -1195,13 +1301,265 @@ function makeBlob(r) {
   m.rotation.x = -Math.PI / 2; m.visible = false; m.renderOrder = 1; scene.add(m); blobs.push(m); return m;
 }
 
+
+// ---------- Dag og natt ----------
+// Et døgn varer 12 minutter: 8 minutter dag, så kveld, natt og morgen. Alle ser samme tid (klokka på serveren).
+// Om natta lyser faklene (de tre nærmeste har ekte lys), og det kommer stjerner.
+const DAYLEN = 720;
+let stars, torchLights = [], dn = { L: 1, lastHint: -1, t: 0 }, clockOff = 0;
+const C_TOP = [new THREE.Color(0x0b1030), new THREE.Color(0x3a8ee8)], C_HOR = [new THREE.Color(0x1a2348), new THREE.Color(0xcfe9ff)], C_DUSK = new THREE.Color(0xff9a5a);
+let clockTest = 0;
+function serverNow() { return Date.now() + clockOff + clockTest; }
+function initDayNight() {
+  const g = new THREE.BufferGeometry(), pos = [], r = rngF(5);
+  for (let i = 0; i < 500; i++) { const u = r() * 2 - 1, a = r() * 6.283, h = Math.abs(u) * 0.95 + 0.05, q = Math.sqrt(1 - h * h);
+    pos.push(Math.cos(a) * q * 280, h * 280, Math.sin(a) * q * 280); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  stars.renderOrder = -1; scene.add(stars);
+  for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0xffb050, 0, 10, 1.4); scene.add(l); torchLights.push(l); }
+}
+const _c1 = new THREE.Color(), _c2 = new THREE.Color();
+function updateDayNight(t) {
+  const f = ((serverNow() / 1000) % DAYLEN) / DAYLEN;
+  // f 0–0,7: dag (sola opp og ned), 0,7–1: natt
+  const elev = f < 0.7 ? Math.sin(Math.PI * f / 0.7) : -Math.sin(Math.PI * (f - 0.7) / 0.3) * 0.6;
+  const L = Math.min(1, Math.max(0, (elev + 0.08) / 0.33)); dn.L = L;
+  const dusk = Math.max(0, 1 - Math.abs(elev) * 5) * (L > 0.05 ? 1 : 0.4);
+  sun.intensity = 2.4 * L; hemi.intensity = 0.42 + 1.08 * L;
+  const u = scene.userData.sky.material.uniforms;
+  u.top.value.copy(C_TOP[0]).lerp(C_TOP[1], L);
+  _c1.copy(C_HOR[0]).lerp(C_HOR[1], L).lerp(C_DUSK, dusk * 0.6); u.hor.value.copy(_c1);
+  scene.background.copy(_c1); scene.fog.color.copy(_c1);
+  const sa = f < 0.7 ? Math.PI * f / 0.7 : Math.PI + Math.PI * (f - 0.7) / 0.3;
+  u.sd.value.set(Math.cos(sa) * 0.8, Math.sin(sa), 0.35).normalize();
+  stars.material.opacity = Math.max(0, 1 - L * 1.6); stars.position.copy(camera.position);
+  cloudMat.emissiveIntensity = 0.1 + 0.45 * L;
+  // fakkellys: de tre nærmeste faklene
+  if (t - dn.t > 400) {
+    dn.t = t;
+    const list = (specialMeshes ? specialMeshes.torches : []).map(p => [p, (p[0] - player.x) ** 2 + (p[2] - player.z) ** 2]).sort((a, b) => a[1] - b[1]);
+    torchLights.forEach((l, i) => { const e = list[i]; if (e && e[1] < 900) { l.position.set(e[0][0], e[0][1], e[0][2]); l.userData.on = 1; } else l.userData.on = 0; });
+  }
+  const flick = 0.9 + Math.sin(t * 0.017) * 0.06 + Math.sin(t * 0.041) * 0.05;
+  torchLights.forEach(l => { l.intensity = l.userData.on ? (0.5 + 3.2 * (1 - L)) * flick : 0; });
+  const cyc = Math.floor(serverNow() / 1000 / DAYLEN);
+  if (f > 0.64 && f < 0.7 && dn.lastHint !== cyc) { dn.lastHint = cyc; hint('Det blir kveld 🌙 Sett ut fakler!', 3500); }
+}
+
+// ---------- Dyr ----------
+// Sauer, griser og høner går rundt. Hvor de går, regnes ut fra klokka på serveren, så alle ser dem på samme sted.
+// Holder du gress, følger de etter deg (bare hos deg).
+const animals = [];
+function hash2(a, b) { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function mkBox(w, h, d, col, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: col })); m.position.set(x, y, z); m.castShadow = true; return m; }
+function buildAnimal(kind) {
+  const g = new THREE.Group(), legs = [];
+  const leg = (col, w, h, x, z, y0) => { const p = new THREE.Group(); p.position.set(x, y0, z); const m = mkBox(w, h, w, col, 0, -h / 2, 0); p.add(m); g.add(p); legs.push(p); };
+  if (kind === 'sau') {
+    g.add(mkBox(0.8, 0.62, 1.15, 0xf2efe6, 0, 0.78, 0)); g.add(mkBox(0.42, 0.42, 0.4, 0x3d3530, 0, 1.02, 0.7)); g.add(mkBox(0.46, 0.2, 0.3, 0xf2efe6, 0, 1.24, 0.62));
+    [[-0.25, 0.38], [0.25, 0.38], [-0.25, -0.38], [0.25, -0.38]].forEach(([x, z]) => leg(0x3d3530, 0.16, 0.48, x, z, 0.48));
+  } else if (kind === 'gris') {
+    g.add(mkBox(0.72, 0.55, 1.05, 0xf4a6b8, 0, 0.62, 0)); g.add(mkBox(0.5, 0.48, 0.42, 0xf4a6b8, 0, 0.72, 0.68)); g.add(mkBox(0.24, 0.16, 0.08, 0xe07a94, 0, 0.66, 0.92));
+    g.add(mkBox(0.06, 0.06, 0.02, 0x222222, -0.12, 0.84, 0.9)); g.add(mkBox(0.06, 0.06, 0.02, 0x222222, 0.12, 0.84, 0.9));
+    [[-0.22, 0.32], [0.22, 0.32], [-0.22, -0.32], [0.22, -0.32]].forEach(([x, z]) => leg(0xf4a6b8, 0.18, 0.35, x, z, 0.35));
+  } else {
+    g.add(mkBox(0.34, 0.32, 0.44, 0xfafafa, 0, 0.42, 0)); g.add(mkBox(0.22, 0.24, 0.2, 0xfafafa, 0, 0.66, 0.2));
+    g.add(mkBox(0.08, 0.1, 0.12, 0xe8312f, 0, 0.82, 0.2)); g.add(mkBox(0.08, 0.06, 0.1, 0xff9a1f, 0, 0.64, 0.34));
+    [[-0.08, 0], [0.08, 0]].forEach(([x, z]) => leg(0xffb030, 0.05, 0.26, x, z, 0.26));
+  }
+  return { g, legs };
+}
+function initAnimals() {
+  const kinds = ['sau', 'sau', 'sau', 'sau', 'gris', 'gris', 'gris', 'høne', 'høne', 'høne', 'høne', 'høne'];
+  const r = rngF(31), C = N / 2;
+  kinds.forEach((kind, i) => {
+    let hx = C, hz = C;
+    for (let a = 0; a < 200; a++) { const x = 4 + r() * (N - 8), z = 4 + r() * (N - 8);
+      const s = topBelow(Math.floor(x), Math.floor(z), HMAX); if (s > SEA + 0.5 && Math.hypot(x - C, z - C) > 6) { hx = x; hz = z; break; } }
+    const m = buildAnimal(kind); scene.add(m.g);
+    animals.push({ kind, i, hx, hz, x: hx, z: hz, y: topBelow(Math.floor(hx), Math.floor(hz), HMAX), h: 0, walk: 0, ...m, nextSound: 5000 + r() * 20000, follow: false });
+  });
+}
+function okSpot(x, z) { if (x < 1 || z < 1 || x > N - 1 || z > N - 1) return false; const s = topBelow(Math.floor(x), Math.floor(z), HMAX); return s > SEA + 0.4 && !solid(Math.floor(x), s, Math.floor(z)); }
+function animalTarget(a, seg) {
+  // én plass per 5-sekunders bit, valgt fra en fast tilfeldighet. Ugyldig plass: bli stående der den var.
+  let x = a.hx, z = a.hz;
+  for (let k = seg - 4; k <= seg; k++) {
+    if (hash2(a.i * 97 + 13, k) < 0.3) continue;
+    const ang = hash2(a.i, k * 3 + 1) * 6.283, rad = 1 + hash2(a.i, k * 3 + 2) * 6;
+    const nx = a.hx + Math.cos(ang) * rad, nz = a.hz + Math.sin(ang) * rad;
+    if (okSpot(nx, nz)) { x = nx; z = nz; }
+  }
+  return [x, z];
+}
+const SOUNDS = { sau: () => { tone(310, 0.45, 'sawtooth', 0.025, -30); setTimeout(() => tone(290, 0.35, 'sawtooth', 0.02, -30), 120); },
+  gris: () => { tone(170, 0.12, 'square', 0.035, -50); setTimeout(() => tone(150, 0.14, 'square', 0.035, -40), 160); },
+  'høne': () => { [0, 110, 220].forEach((d, k) => setTimeout(() => tone(820 + k * 60, 0.07, 'square', 0.02, 250), d)); } };
+function updateAnimals(dt, t) {
+  const T = serverNow() / 1000, seg = Math.floor(T / 5), fr = Math.min(1, (T / 5 - seg) / 0.6);
+  const grass = slot > 0 && SLOTS[slot] === B.GRASS && !inCar && !riding && !boat.on;
+  for (const a of animals) {
+    const [x0, z0] = animalTarget(a, seg - 1), [x1, z1] = animalTarget(a, seg);
+    let tx = x0 + (x1 - x0) * fr, tz = z0 + (z1 - z0) * fr;
+    const dP = Math.hypot(player.x - a.x, player.z - a.z);
+    if (grass && dP < 7) {
+      if (!a.follow) { a.follow = true; SOUNDS[a.kind](); }
+      const k = Math.max(0, dP - 1.5) / (dP || 1); tx = a.x + (player.x - a.x) * k; tz = a.z + (player.z - a.z) * k;
+    } else a.follow = false;
+    const dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz), maxS = (a.follow ? 3.2 : 2.2) * dt;
+    if (d > 15) { a.x = tx; a.z = tz; }
+    else if (d > 0.01) { const st = Math.min(d, maxS); const nx = a.x + dx / d * st, nz = a.z + dz / d * st;
+      if (okSpot(nx, nz)) { a.x = nx; a.z = nz; } a.walk += st * 7;
+      let dh = Math.atan2(dx, dz) - a.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); if (d > 0.05) a.h += dh * Math.min(1, dt * 6); }
+    const gy = topBelow(Math.floor(a.x), Math.floor(a.z), a.y + 1.2); a.y += (gy - a.y) * Math.min(1, dt * 10);
+    a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.h;
+    const sw = Math.sin(a.walk) * 0.6 * Math.min(1, d * 8);
+    a.legs.forEach((l, k) => l.rotation.x = (k % 2 === (k < 2 ? 0 : 1) ? sw : -sw));
+    a.nextSound -= dt * 1000;
+    if (a.nextSound < 0) { a.nextSound = 12000 + Math.random() * 20000; if (dP < 10) SOUNDS[a.kind](); }
+  }
+}
+
+// ---------- Skattejakt ----------
+// Hver dag gjemmes fem nye kister. Et merke øverst i hjørnet av verden sier hvilken dag kistene er lagt ut for,
+// så det skjer bare én gang per dag for alle. Pila oppe viser vei til nærmeste kiste.
+const MARK_K = () => id3(0, HMAX - 1, 0);
+let chestsChecked = false;
+function ensureChests() {
+  if (chestsChecked || !worldReady) return;
+  chestsChecked = true;
+  const day = Math.floor((serverNow() + 3600000) / 86400000), mark = 30 + day % 10;
+  if (world[MARK_K()] === mark) return;
+  const r = rngF(day % 2147483646 + 1), list = [], C = N / 2;
+  for (let a = 0; a < 300 && list.length < 5; a++) {
+    const x = 2 + Math.floor(r() * (N - 4)), z = 2 + Math.floor(r() * (N - 4)), y = topBelow(x, z, HMAX - 2);
+    const under = get(x, y - 1, z);
+    if (y < SEA || y >= HMAX - 2 || ![B.GRASS, B.SAND, B.DIRT, B.STONE].includes(under) || Math.hypot(x - C, z - C) < 6) continue;
+    if (list.some(c => Math.abs(c[0] - x) + Math.abs(c[2] - z) < 8)) continue;
+    decos.delete(id3(x, y, z)); list.push([x, y, z, B.CHEST]);
+  }
+  list.push([0, HMAX - 1, 0, mark]);
+  changeMany(list);
+  hint('🧭 Fem nye skattekister er gjemt! Følg pila.', 4000);
+}
+function openChest(x, y, z) {
+  change(x, y, z, 0);
+  const prizes = [[11, 3], [14, 1], [7, 6], [9, 4], [8, 5], [15, 1], [17, 1], [12, 1], [10, 4]], got = [];
+  for (let i = 0; i < 3; i++) { const [t, n] = prizes[Math.floor(Math.random() * prizes.length)]; inv[t] = (inv[t] || 0) + n; got.push(n + ' ' + BNAME[t].toLowerCase()); }
+  markInv(); updateHud();
+  for (let i = 0; i < 4; i++) spawnParticles(x, y, z, 'chestSide');
+  [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.18, 'triangle', 0.07), i * 110));
+  hint('🎉 Skattekiste! Du fikk ' + got.join(', '), 4000);
+}
+const _fw = { x: 0, z: 0 };
+function updateCompass() {
+  let best = null, bd = 1e9, n = 0;
+  for (const [k, v] of changes) { if (v !== B.CHEST) continue; n++;
+    const x = k % N + 0.5, z = Math.floor(k / N) % N + 0.5, d = Math.hypot(x - player.x, z - player.z); if (d < bd) { bd = d; best = [x, z]; } }
+  const el = $('compass');
+  if (!best) { el.classList.add('hidden'); return; }
+  el.classList.remove('hidden');
+  const a = Math.atan2(best[0] - player.x, best[1] - player.z), af = Math.atan2(-Math.sin(cam.yaw), -Math.cos(cam.yaw));
+  $('carrow').style.transform = `rotate(${(af - a)}rad)`;
+  $('ctext').textContent = `${Math.round(bd)} m · ${n} ${n === 1 ? 'kiste' : 'kister'}`;
+}
+
+// ---------- Bensin ----------
+let fuel = Math.min(100, Math.max(0, Number(lsGet('blokkverden-bensin', 100)) || 0));
+function updateFuel(dt) {
+  if (inCar) { fuel = Math.max(0, fuel - Math.abs(car.v) * dt * 0.22);
+    if (fuel <= 0 && !dn.noFuel) { dn.noFuel = true; hint('Tom for bensin! Trill sakte til bensinstasjonen ⛽', 3500); } }
+  const atPump = PUMPS.some(([x, z]) => Math.hypot(car.x - x, car.z - z) < 3);
+  if (atPump && fuel < 100) { fuel = Math.min(100, fuel + 25 * dt); dn.noFuel = false; if (!dn.fillHint) { dn.fillHint = true; hint('⛽ Fyller bensin…', 2000); tone(500, 0.3, 'sine', 0.04, 300); } }
+  else dn.fillHint = false;
+}
+
+// ---------- Båt ----------
+// En robåt ligger ved stranda. Den går bare på vannet rundt øya.
+function buildBoat() {
+  const g = new THREE.Group(), wood = 0x9a6430, dark = 0x5e3a1c;
+  g.add(mkBox(1.3, 0.25, 2.6, dark, 0, 0.12, 0)); g.add(mkBox(0.14, 0.45, 2.6, wood, -0.6, 0.4, 0)); g.add(mkBox(0.14, 0.45, 2.6, wood, 0.6, 0.4, 0));
+  g.add(mkBox(1.3, 0.45, 0.14, wood, 0, 0.4, -1.25)); g.add(mkBox(1.0, 0.45, 0.3, wood, 0, 0.4, 1.3)); g.add(mkBox(1.1, 0.1, 0.3, wood, 0, 0.45, -0.2));
+  const mast = mkBox(0.1, 2.2, 0.1, dark, 0, 1.3, 0.95); g.add(mast);
+  const sail = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.4), new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide })); sail.position.set(0, 1.6, 0.45); sail.rotation.y = Math.PI / 2; g.add(sail);
+  return g;
+}
+const isSea = (x, z) => x > -30 && z > -30 && x < N + 30 && z < N + 30 && topBelow(Math.floor(x), Math.floor(z), SEA + 0.5) < SEA - 0.3;
+function initBoat() {
+  boat.g = buildBoat(); scene.add(boat.g); boat.v = 0; boat.h = 0;
+  const sv = lsGet('blokkverden-baat', null);
+  if (sv && isSea(sv[0], sv[1])) { boat.x = sv[0]; boat.z = sv[1]; boat.h = sv[2]; }
+  else { // nærmeste vann ved land, ut fra midten mot hytta
+    const C = N / 2; let best = null, bd = 1e9;
+    for (let z = -3; z < N + 3; z++) for (let x = -3; x < N + 3; x++) {
+      if (!isSea(x + 0.5, z + 0.5) || !isSea(x + 1.5, z + 0.5) || !isSea(x - 0.5, z + 0.5) || !isSea(x + 0.5, z + 1.5) || !isSea(x + 0.5, z - 0.5)) continue;
+      const nearLand = [[3, 0], [-3, 0], [0, 3], [0, -3]].some(([a, b]) => !isSea(x + 0.5 + a, z + 0.5 + b));
+      const d = Math.hypot(x - C, z - C); if (nearLand && d < bd) { bd = d; best = [x + 0.5, z + 0.5]; } }
+    if (best) { boat.x = best[0]; boat.z = best[1]; } else { boat.x = -5; boat.z = N / 2; }
+  }
+}
+function toggleBoat() {
+  if (!boat.on) {
+    boat.on = true; boat.v = 0; $('jumpBtn').classList.add('hidden'); $('hotbar').classList.add('hidden'); $('carBtn').classList.add('hidden'); $('giftBtn').classList.add('hidden');
+    player.axe.visible = false; crack.visible = false; outline.visible = false; $('boatBtn').textContent = '🏖️ Gå i land';
+    hint('Ro med spaken! ⛵', 2500); tone(260, 0.3, 'sine', 0.05, -80);
+  } else {
+    // finn land like ved
+    for (let r = 1.2; r < 4; r += 0.4) for (let a = 0; a < 6.28; a += 0.4) {
+      const x = boat.x + Math.cos(a) * r, z = boat.z + Math.sin(a) * r, s = supportAt(x, z, HMAX);
+      if (s > SEA && !blocked(x, z, s)) {
+        player.x = x; player.z = z; player.y = s; boat.on = false; boat.v = 0;
+        $('jumpBtn').classList.remove('hidden'); $('hotbar').classList.remove('hidden'); $('boatBtn').textContent = '⛵ Båt'; player.axe.visible = slot === 0;
+        const p = player.ch.parts; p.legR.rotation.x = p.legL.rotation.x = p.armR.rotation.x = p.armL.rotation.x = 0;
+        lsSet('blokkverden-baat', [+boat.x.toFixed(2), +boat.z.toFixed(2), +boat.h.toFixed(2)]); return;
+      }
+    }
+    hint('Ro nærmere land først 🏝️', 1800);
+  }
+}
+function updateBoat(dt, t) {
+  if (boat.on) {
+    const { x: ax, y: ay } = axis();
+    boat.v += ay * 5 * dt; boat.v *= Math.pow(0.5, dt); boat.v = Math.max(-2, Math.min(5.5, boat.v));
+    boat.h -= ax * 1.6 * dt * (0.4 + Math.min(1, Math.abs(boat.v) / 2));
+    const nx = boat.x + Math.sin(boat.h) * boat.v * dt, nz = boat.z + Math.cos(boat.h) * boat.v * dt;
+    const fx = nx + Math.sin(boat.h) * 1.4 * Math.sign(boat.v || 1), fz = nz + Math.cos(boat.h) * 1.4 * Math.sign(boat.v || 1);
+    if (isSea(fx, fz) && isSea(nx, nz)) { boat.x = nx; boat.z = nz; } else { if (Math.abs(boat.v) > 2) thock(160, 0.15, 0.3); boat.v = 0; }
+  }
+  const bob = Math.sin(t * 0.002 + boat.x) * 0.05;
+  boat.g.position.set(boat.x, SEA - 0.3 + bob, boat.z); boat.g.rotation.set(Math.sin(t * 0.0017) * 0.03, boat.h, Math.sin(t * 0.0013) * 0.04);
+  if (boat.on) {
+    player.x = boat.x; player.z = boat.z; player.y = SEA - 0.05; player.h = boat.h;
+    const r = player.ch.root; r.position.copy(boat.g.position); r.quaternion.copy(boat.g.quaternion); r.translateY(0.2); r.translateZ(-0.6);
+    const p = player.ch.parts, s = Math.sin(t * 0.006) * 0.6 * Math.min(1, Math.abs(boat.v));
+    p.legR.rotation.x = p.legL.rotation.x = -1.45; p.armR.rotation.x = -1.2 + s; p.armL.rotation.x = -1.2 + s;
+  }
+  $('boatBtn').classList.toggle('hidden', !boat.on && (inCar || riding || Math.hypot(player.x - boat.x, player.z - boat.z) > 3.2));
+}
+
+// ---------- Kamera: ta bilde ----------
+async function takePhoto() {
+  renderer.render(scene, camera);
+  const url = renderer.domElement.toDataURL('image/jpeg', 0.9);
+  const fl = $('flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go');
+  tone(1800, 0.05, 'square', 0.05); setTimeout(() => tone(1200, 0.08, 'square', 0.04), 60);
+  try {
+    const blob = await (await fetch(url)).blob();
+    const file = new File([blob], 'blokkverden-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.jpg', { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Blokkverden' }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = url; a.download = 'blokkverden.jpg'; document.body.appendChild(a); a.click(); a.remove();
+  hint('📷 Bildet er lagret', 1800);
+}
+
 // ---------- HUD ----------
 function setupHud() {
   const hb = $('hotbar');
   SLOTS.forEach((t, i) => {
     const b = document.createElement('button'); b.className = 'slot';
     if (t === 0) b.textContent = '🪓';
-    else { const key = { 1: 'grassSide', 2: 'dirt', 3: 'stone', 4: 'sand', 5: 'logSide', 6: 'leaves', 7: 'planks', 8: 'brick', 9: 'glass', 10: 'cobble' }[t];
+    else { const key = TEXOF[t];
       const c = document.createElement('canvas'); c.width = c.height = 16; c.getContext('2d').drawImage(TEXCANV[key], 0, 0);
       if (t === B.GLASS) { const g = c.getContext('2d'); g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#9fd3ff'; g.fillRect(0, 0, 16, 16); }
       b.appendChild(c); b.appendChild(document.createElement('b')); }
@@ -1219,7 +1577,7 @@ function selectSlot(i) {
   if (i > 0 && worldReady) hint(`Bygg med ${BNAME[SLOTS[i]].toLowerCase()}: trykk der du vil sette blokken`, 2500);
 }
 function updateHud() {
-  [...$('hotbar').children].forEach((b, k) => { const t = SLOTS[k]; if (!t) return; const n = inv[t] || 0; b.querySelector('b').textContent = n; b.classList.toggle('empty', n === 0); });
+  [...$('hotbar').children].forEach((b, k) => { const t = SLOTS[k]; if (!t) return; const n = INFINITE.has(t) ? Infinity : inv[t] || 0; b.querySelector('b').textContent = n === Infinity ? '∞' : n; b.classList.toggle('empty', n === 0); });
 }
 let hintT = 0;
 function hint(text, ms = 2500) { const h = $('hint'); h.textContent = text; h.style.opacity = 1; clearTimeout(hintT); hintT = setTimeout(() => h.style.opacity = 0, ms); }
@@ -1254,6 +1612,9 @@ function setupInput() {
 
   $('jumpBtn').addEventListener('pointerdown', e => { e.preventDefault(); ac(); wantJump = true; });
   $('carBtn').addEventListener('click', toggleCar);
+  $('camBtn').addEventListener('click', e => { e.stopPropagation(); takePhoto(); });
+  $('boatBtn').addEventListener('click', e => { e.stopPropagation(); toggleBoat(); });
+  $('craftBtn').addEventListener('click', e => { e.stopPropagation(); if ($('craft').classList.contains('hidden')) openCraft(); else $('craft').classList.add('hidden'); });
   $('giftBtn').addEventListener('click', e => { e.stopPropagation(); giveTo($('giftBtn').dataset.q); });
   $('qBtn').addEventListener('click', () => { setQuality(Q === 'fin' ? 'rask' : 'fin', true); hint(Q === 'fin' ? 'Fin grafikk ✨' : 'Rask grafikk ⚡ (for eldre iPad)', 2000); });
   addEventListener('keydown', e => {
@@ -1276,39 +1637,131 @@ function pick(cx, cy) { ndc.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2
 function hover(cx, cy) { if (inCar) { outline.visible = false; return; } const h = pick(cx, cy); outline.visible = !!h && near(h); if (h) outline.position.set(h.x + 0.5, h.y + 0.5, h.z + 0.5); }
 function near(h) { return Math.hypot(h.x + 0.5 - player.x, h.y + 0.5 - (player.y + 1.2), h.z + 0.5 - player.z) < 6.5; }
 let dmg = { k: -1, n: 0, t: 0 };
-const TEXOF = { 1: 'grassSide', 2: 'dirt', 3: 'stone', 4: 'sand', 5: 'logSide', 6: 'leaves', 7: 'planks', 8: 'brick', 9: 'glass', 10: 'cobble' };
+const TEXOF = { 1: 'grassSide', 2: 'dirt', 3: 'stone', 4: 'sand', 5: 'logSide', 6: 'leaves', 7: 'planks', 8: 'brick', 9: 'glass', 10: 'cobble',
+  11: 'torch', 12: 'door', 13: 'door', 14: 'tntSide', 15: 'trampTop', 16: 'water', 17: 'ramp', 18: 'chestSide', 19: 'pump' };
 function act(cx, cy) {
-  if (inCar) return;
+  if (inCar || riding || boat.on) return;
   const h = pick(cx, cy); if (!h) return;
   if (!near(h)) { hint('For langt unna – gå nærmere! 🚶', 1800); return; }
   player.h = Math.atan2(h.x + 0.5 - player.x, h.z + 0.5 - player.z); player.swing = 1;
   const t = get(h.x, h.y, h.z);
+  if (t === B.CHEST) { openChest(h.x, h.y, h.z); return; }
+  if (slot === 0 && t === B.TNT) { lightTnt(h.x, h.y, h.z, 2.2); return; }
+  if (slot !== 0 && (t === B.DOOR || t === B.DOOR_OPEN)) {
+    change(h.x, h.y, h.z, t === B.DOOR ? B.DOOR_OPEN : B.DOOR); thock(t === B.DOOR ? 420 : 300, 0.12, 0.35); return;
+  }
   if (slot === 0) {
     if (h.y === 0) { hint('Bunnen av verden er for hard 😅', 1600); thock(300, 0.1, 0.2); return; }
     const k = id3(h.x, h.y, h.z);
     if (dmg.k === k && performance.now() - dmg.t < 4000) dmg.n++; else dmg = { k, n: 1 };
     dmg.t = performance.now();
-    spawnParticles(h.x, h.y, h.z, TEXOF[t]);
-    thock(t === B.LOG || t === B.PLANKS ? 520 : t === B.LEAVES ? 2600 : t === B.GLASS ? 3500 : 1200, 0.12, 0.4);
+    if (TEXOF[t]) spawnParticles(h.x, h.y, h.z, TEXOF[t]);
+    thock(t === B.LOG || t === B.PLANKS ? 520 : t === B.LEAVES ? 2600 : t === B.GLASS ? 3500 : t === B.WATER ? 200 : 1200, 0.12, 0.4);
     if (dmg.n >= HITS[t]) {
       change(h.x, h.y, h.z, 0);
-      const d = DROP[t]; inv[d] = (inv[d] || 0) + 1; updateHud();
+      const d = DROP[t];
+      if (d && !INFINITE.has(d)) { inv[d] = (inv[d] || 0) + 1; updateHud();
+        const sl = $('hotbar').children[SLOTS.indexOf(d)]; if (sl) { const r = sl.getBoundingClientRect(); popText('+1', r.left + r.width / 2, r.top - 20); } }
       tone(t === B.GLASS ? 1400 : 300, 0.15, 'triangle', 0.08, -150);
       crack.visible = false; dmg = { k: -1, n: 0 };
-      const sl = $('hotbar').children[SLOTS.indexOf(d)]; if (sl) { const r = sl.getBoundingClientRect(); popText('+1', r.left + r.width / 2, r.top - 20); }
     } else {
       crack.material = crackMats[Math.min(2, Math.floor(dmg.n / HITS[t] * 3))]; crack.visible = true; crack.position.set(h.x + 0.5, h.y + 0.5, h.z + 0.5);
     }
   } else {
     const bt = SLOTS[slot];
-    if (!(inv[bt] > 0)) { hint(`Du har ikke flere ${BNAME[bt].toLowerCase()}. Hugg noen først! 🪓`, 2200); tone(200, 0.15, 'square', 0.04); return; }
-    const x = h.x + h.n[0], y = h.y + h.n[1], z = h.z + h.n[2];
-    if (x < 0 || z < 0 || x >= N || z >= N || y < 1 || y >= HMAX || get(x, y, z)) return;
-    if (x + 1 > player.x - PR && x < player.x + PR && z + 1 > player.z - PR && z < player.z + PR && y + 1 > player.y && y < player.y + PH) { hint('Du står i veien! Gå litt til siden.', 1600); return; }
-    if (Math.hypot(x + 0.5 - car.x, z + 0.5 - car.z) < 1.8 && y < car.y + 2) { hint('Bilen står i veien 🚗', 1600); return; }
-    inv[bt]--; change(x, y, z, bt); updateHud();
-    thock(700, 0.08, 0.35); tone(440, 0.06, 'sine', 0.05);
+    if (!INFINITE.has(bt) && !(inv[bt] > 0)) { hint(`Du har ikke flere ${BNAME[bt].toLowerCase()}. Hugg eller lag noen! 🔨`, 2200); tone(200, 0.15, 'square', 0.04); return; }
+    // i vann settes blokken der vannet er
+    let x = h.x + h.n[0], y = h.y + h.n[1], z = h.z + h.n[2];
+    if (t === B.WATER) { x = h.x; y = h.y; z = h.z; }
+    if (x < 0 || z < 0 || x >= N || z >= N || y < 1 || y >= HMAX) return;
+    const there = get(x, y, z); if (there && there !== B.WATER) return;
+    if (bt === B.WATER) { while (y > 1 && get(x, y - 1, z) === 0) y--; }   // vannet renner ned
+    if (!NONSOLID.has(bt)) {
+      if (x + 1 > player.x - PR && x < player.x + PR && z + 1 > player.z - PR && z < player.z + PR && y + 1 > player.y && y < player.y + PH) { hint('Du står i veien! Gå litt til siden.', 1600); return; }
+      if (Math.hypot(x + 0.5 - car.x, z + 0.5 - car.z) < 1.8 && y < car.y + 2) { hint('Bilen står i veien 🚗', 1600); return; }
+    }
+    if (!INFINITE.has(bt)) inv[bt]--;
+    change(x, y, z, bt); updateHud();
+    if (bt === B.WATER) tone(300, 0.25, 'sine', 0.06, -150); else { thock(700, 0.08, 0.35); tone(440, 0.06, 'sine', 0.05); }
   }
+}
+
+// ---------- TNT ----------
+const fuses = new Map();   // rute -> { x, y, z, at, mesh }
+let flashMat = null;
+function lightTnt(x, y, z, sec) {
+  const k = id3(x, y, z); if (fuses.has(k)) return;
+  if (!flashMat) flashMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.02, 1.02), flashMat); m.position.set(x + 0.5, y + 0.5, z + 0.5); scene.add(m);
+  fuses.set(k, { x, y, z, at: performance.now() + sec * 1000, mesh: m });
+  tone(1200, sec, 'sawtooth', 0.025, -900);
+  if (sec > 1) hint('Tsssss… Løp! 🏃💨', 1800);
+}
+function updateFuses(t) {
+  for (const [k, f] of fuses) {
+    f.mesh.visible = Math.floor(t / 150) % 2 === 0;
+    if (t < f.at) continue;
+    scene.remove(f.mesh); f.mesh.geometry.dispose(); fuses.delete(k);
+    if (get(f.x, f.y, f.z) === B.TNT) explode(f.x, f.y, f.z);
+  }
+}
+function explode(cx, cy, cz) {
+  const R = 2.6, list = [], got = {};
+  for (let y = Math.max(1, cy - 3); y <= cy + 3; y++) for (let z = cz - 3; z <= cz + 3; z++) for (let x = cx - 3; x <= cx + 3; x++) {
+    if (Math.hypot(x - cx, (y - cy) * 1.2, z - cz) > R + (((x * 7 + z * 13 + y) % 5) - 2) * 0.15) continue;
+    const t = get(x, y, z); if (!t || t >= 30 || t === B.CHEST) continue;
+    if (t === B.TNT && (x !== cx || y !== cy || z !== cz)) { lightTnt(x, y, z, 0.35 + Math.random() * 0.3); continue; }
+    list.push([x, y, z, 0]);
+    const d = DROP[t]; if (d && !INFINITE.has(d) && Math.random() < 0.6) got[d] = (got[d] || 0) + 1;
+    if (TEXOF[t] && Math.random() < 0.25) spawnParticles(x, y, z, TEXOF[t]);
+  }
+  changeMany(list);
+  for (const d in got) inv[d] = (inv[d] || 0) + got[d];
+  updateHud(); markInv();
+  // lyd, risting og dytt
+  const a = ac(); if (a) { const len = 0.8, b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), ch = b.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 2.5);
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); f.type = 'lowpass'; f.frequency.value = 700; g.gain.value = 0.9;
+    src.buffer = b; src.connect(f).connect(g).connect(a.destination); src.start(); }
+  thock(90, 0.4, 0.6);
+  const dd = Math.hypot(player.x - cx - 0.5, player.z - cz - 0.5);
+  cam.shake = Math.max(cam.shake || 0, Math.max(0, 0.7 - dd * 0.05));
+  if (dd < 5 && !inCar && !riding) { player.vy = 9; player.ground = false; player.push = { x: (player.x - cx - 0.5) / (dd || 1) * 6, z: (player.z - cz - 0.5) / (dd || 1) * 6 }; }
+  hint('💥 BOOM!', 1500);
+}
+
+// ---------- Lag ting (snekring og ovn) ----------
+const RECIPES = [
+  { need: { 5: 1 }, get: [7, 4], txt: 'Sag tømmer til planker' },
+  { need: { 4: 2 }, get: [9, 1], txt: 'Smelt sand til glass i ovnen 🔥' },
+  { need: { 7: 1, 5: 1 }, get: [11, 4], txt: 'Lag fakler' },
+  { need: { 7: 6 }, get: [12, 1], txt: 'Snekre en dør' },
+  { need: { 10: 3 }, get: [8, 2], txt: 'Brenn murstein 🔥' },
+  { need: { 7: 3, 6: 2 }, get: [15, 1], txt: 'Lag en trampoline' },
+  { need: { 7: 3, 10: 1 }, get: [17, 1], txt: 'Lag en hopprampe' },
+  { need: { 4: 4, 10: 1 }, get: [14, 1], txt: 'Lag TNT 💣' },
+];
+function iconCanvas(t, size = 28) {
+  const c = document.createElement('canvas'); c.width = c.height = 16; c.style.width = c.style.height = size + 'px'; c.style.imageRendering = 'pixelated';
+  if (TEXCANV[TEXOF[t]]) c.getContext('2d').drawImage(TEXCANV[TEXOF[t]], 0, 0); return c;
+}
+function openCraft() {
+  const box = $('craft'); box.innerHTML = '<h3>🔨 Lag ting</h3>';
+  RECIPES.forEach(r => {
+    const can = Object.entries(r.need).every(([t, n]) => (inv[t] || 0) >= n);
+    const row = document.createElement('button'); row.className = 'rec' + (can ? '' : ' off');
+    for (const [t, n] of Object.entries(r.need)) { row.append(n + '×', iconCanvas(t), ' '); }
+    row.append('➜ ' + r.get[1] + '×', iconCanvas(r.get[0]));
+    const sm = document.createElement('small'); sm.textContent = r.txt; row.append(sm);
+    row.onclick = e => { e.stopPropagation();
+      if (!Object.entries(r.need).every(([t, n]) => (inv[t] || 0) >= n)) { hint('Du har ikke nok 😅', 1500); tone(200, 0.15, 'square', 0.04); return; }
+      for (const [t, n] of Object.entries(r.need)) inv[t] -= n;
+      inv[r.get[0]] = (inv[r.get[0]] || 0) + r.get[1]; markInv(); updateHud();
+      tone(660, 0.08, 'triangle', 0.06); tone(990, 0.12, 'triangle', 0.06); openCraft(); };
+    box.appendChild(row);
+  });
+  const close = document.createElement('button'); close.className = 'rec close'; close.textContent = 'Lukk ✖'; close.onclick = e => { e.stopPropagation(); box.classList.add('hidden'); };
+  box.appendChild(close); box.classList.remove('hidden');
 }
 
 function toggleCar() {
@@ -1346,7 +1799,7 @@ function updatePlayer(dt) {
   const { x: ax, y: ay } = axis();
   const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
   let mx = fx * ay + rx * ax, mz = fz * ay + rz * ax; const ml = Math.hypot(mx, mz);
-  const inWater = player.y < SEA - 0.4;
+  const inWater = player.y < SEA - 0.4 || get(Math.floor(player.x), Math.floor(player.y + 0.4), Math.floor(player.z)) === B.WATER;
   const spd = (inWater ? 2.4 : 4.6) * Math.min(1, ml);
   if (ml > 0.05) {
     mx /= ml; mz /= ml;
@@ -1361,6 +1814,11 @@ function updatePlayer(dt) {
     if (tryMove(player.x, nz)) player.z = nz;
     player.walk += dt * spd * 2.2;
   } else player.walk *= 0.85;
+  if (player.push) {   // dytt fra en eksplosjon
+    const px = player.x + player.push.x * dt, pz = player.z + player.push.z * dt;
+    if (!blocked(px, pz, player.y)) { player.x = px; player.z = pz; }
+    player.push.x *= Math.pow(0.05, dt); player.push.z *= Math.pow(0.05, dt); if (Math.hypot(player.push.x, player.push.z) < 0.2) player.push = null;
+  }
   // tyngdekraft og hopp
   if (wantJump && (player.ground || inWater)) { player.vy = inWater ? 5 : 7.4; player.ground = false; tone(330, 0.12, 'sine', 0.05, 200); }
   wantJump = false;
@@ -1369,7 +1827,10 @@ function updatePlayer(dt) {
   if (player.vy > 0 && blocked(player.x, player.z, ny + 0.05, PH)) player.vy = 0;
   else {
     const g = supportAt(player.x, player.z, player.y + 0.01);
-    if (ny <= g) { if (!player.ground && player.vy < -9) thock(200, 0.1, 0.25); player.y = g; player.vy = 0; player.ground = true; }
+    const under = get(Math.floor(player.x), Math.floor(g) - 1, Math.floor(player.z));
+    if (ny <= g && under === B.TRAMP && !inWater) {   // trampoline: sprett!
+      player.y = g; player.vy = Math.min(17, Math.max(11, -player.vy * 0.95)); player.ground = false; tone(300, 0.18, 'sine', 0.07, 500);
+    } else if (ny <= g) { if (!player.ground && player.vy < -9) thock(200, 0.1, 0.25); player.y = g; player.vy = 0; player.ground = true; }
     else { player.y = ny; player.ground = false; }
   }
   // animasjon
@@ -1392,7 +1853,7 @@ function updateCar(dt) {
   if (ay > 0.05) car.v += ay * (car.v < 0 ? 22 : 11) * dt;
   else if (ay < -0.05) car.v += ay * (car.v > 0 ? 22 : 7) * dt;
   else car.v *= Math.pow(0.35, dt);
-  car.v = Math.max(-5, Math.min(14, car.v));
+  car.v = Math.max(-5, Math.min(fuel > 0 ? 14 : 2, car.v));
   const turn = ax * Math.max(-1, Math.min(1, car.v / 3)) * 1.9; car.h -= turn * dt;
   const dx = Math.sin(car.h), dz = Math.cos(car.h);
   const nx = car.x + dx * car.v * dt, nz = car.z + dz * car.v * dt;
@@ -1413,7 +1874,13 @@ function updateCar(dt) {
   const gf = Math.max(gAt(-0.7, 1.1), gAt(0.7, 1.1)), gb = Math.max(gAt(-0.7, -1.1), gAt(0.7, -1.1));
   const gl = Math.max(gAt(-0.8, 1), gAt(-0.8, -1)), gr = Math.max(gAt(0.8, 1), gAt(0.8, -1));
   const tgt = Math.max(gf, gb, gl, gr) - (Math.max(gf, gb) - Math.min(gf, gb)) * 0.5;
-  car.y += (tgt - car.y) * Math.min(1, dt * (tgt > car.y ? 12 : 7));
+  // hopprampe: fart over rampen gir et hopp
+  const rampUnder = get(Math.floor(car.x + dx * 1.2), Math.floor(tgt) - 1, Math.floor(car.z + dz * 1.2)) === B.RAMP;
+  if (!car.air && rampUnder && car.v > 5) { car.air = true; car.vy = car.v * 0.8; tone(200, 0.3, 'sawtooth', 0.05, 400); hint('Wiii! 🚀', 1000); }
+  if (car.air) {
+    car.vy -= 22 * dt; car.y += car.vy * dt;
+    if (car.y <= tgt) { car.y = tgt; car.air = false; if (car.vy < -6) { thock(140, 0.25, 0.5); cam.shake = 0.25; } car.vy = 0; }
+  } else car.y += (tgt - car.y) * Math.min(1, dt * (tgt > car.y ? 12 : 7));
   car.pitch += (-Math.atan2(gf - gb, 2.2) - car.pitch) * Math.min(1, dt * 8);
   car.roll += (Math.atan2(gr - gl, 1.6) * 0.6 - car.roll) * Math.min(1, dt * 8);
   car.g.position.set(car.x, car.y, car.z); car.g.rotation.set(0, 0, 0); car.g.rotateY(car.h); car.g.rotateX(car.pitch); car.g.rotateZ(car.roll);
@@ -1421,7 +1888,7 @@ function updateCar(dt) {
   car.wheelS.rotation.z = -ax * 1.2;
   car.body.position.y = Math.sin(performance.now() * 0.03) * 0.012 * Math.min(1, Math.abs(car.v));
   if (eng) { eng.o.frequency.value = 45 + Math.abs(car.v) * 9; eng.g.gain.value = 0.03 + Math.abs(car.v) * 0.003; }
-  $('speed').textContent = Math.round(Math.abs(car.v) * 7) + ' km/t';
+  $('speed').textContent = Math.round(Math.abs(car.v) * 7) + ' km/t  ⛽ ' + '▮'.repeat(Math.ceil(fuel / 20)) + '▯'.repeat(5 - Math.ceil(fuel / 20));
   // spilleren sitter i bilen
   if (inCar) seatPlayer(-0.35); else if (riding) seatPlayer(0.35);
 }
@@ -1435,16 +1902,17 @@ function seatPlayer(side) {
 
 const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), _t = new THREE.Vector3(), _dir = new THREE.Vector3(), _q = new THREE.Vector3(), sunAt = { x: NaN, z: NaN };
 function updateCamera(dt) {
-  const t = inCar || riding ? _t.set(car.x, car.y + 1.4, car.z) : _t.set(player.x, player.y + 1.45, player.z);
+  const t = boat.on ? _t.set(boat.x, SEA + 1.2, boat.z) : inCar || riding ? _t.set(car.x, car.y + 1.4, car.z) : _t.set(player.x, player.y + 1.45, player.z);
   camTarget.lerp(t, Math.min(1, dt * 14)); if (camTarget.distanceTo(t) > 6) camTarget.copy(t);
   if ((inCar && Math.abs(car.v) > 1 || riding && remoteCar) && performance.now() - (cam.dragT || 0) > 1500) {
     const want = car.h + Math.PI; let d = want - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); cam.yaw += d * Math.min(1, dt * 2.2);
   }
-  const dist = inCar || riding ? Math.max(cam.dist, 8) : cam.dist;
+  const dist = inCar || riding || boat.on ? Math.max(cam.dist, 8) : cam.dist;
   const dir = _dir.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
   // ikke la kameraet gå inn i blokker
   let d = dist; for (let s = 0.4; s <= dist; s += 0.15) { const q = _q.copy(camTarget).addScaledVector(dir, s); const b = get(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z)); if (b && b !== B.GLASS) { d = Math.max(0.6, s - 0.35); break; } }
   camPos.copy(camTarget).addScaledVector(dir, d);
+  if (cam.shake > 0) { cam.shake = Math.max(0, cam.shake - dt * 1.5); camPos.x += (Math.random() - 0.5) * cam.shake; camPos.y += (Math.random() - 0.5) * cam.shake; }
   camera.position.copy(camPos); camera.lookAt(camTarget);
   // sola følger etter, skyggene oppdateres
   if (Q === 'fin') { sun.position.set(camTarget.x + 25, camTarget.y + 40, camTarget.z + 18); sun.target.position.copy(camTarget); }
@@ -1466,9 +1934,10 @@ function loop(t) {
   if (mode !== 'world' || !worldReady) { lastT = t; return; }
   const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016); lastT = t;
   measureFps(t);
-  if (!inCar && !riding) updatePlayer(dt);
+  if (!inCar && !riding && !boat.on) updatePlayer(dt);
   updateCar(dt);
-  animOthers(dt); updateCamera(dt); updateParticles(dt);
+  updateBoat(dt, t); updateAnimals(dt, t); updateFuel(dt); updateDayNight(t);
+  animOthers(dt); updateFuses(t); updateCamera(dt); if ((t | 0) % 4 === 0) updateCompass(); updateParticles(dt);
   if (crack.visible && performance.now() - dmg.t > 4000) { crack.visible = false; dmg.k = -1; }
   for (const c of clouds) { c.position.x += dt * 1.5; if (c.position.x > N / 2 + 140) c.position.x -= 280; }
   waterTex.offset.x = (t * 0.00004) % 1; waterTex.offset.y = Math.sin(t * 0.0005) * 0.02;
@@ -1496,7 +1965,7 @@ function showWorld() {
   prev.r.render(prev.s, prev.c);
 })(0);
 requestAnimationFrame(loop);
-window.__bv = { pick, blocked, get dmg() { return dmg; },  get player() { return player; }, get car() { return car; }, toggleCar, act, keys, joy, cam, get, inv, support: supportAt,
+window.__bv = { get boat() { return boat; }, toggleBoat, explode, lightTnt, ensureChests, get animals() { return animals; }, setClock: v => { clockTest = v; }, change, get changes() { return changes; }, selectSlot, openCraft, pick, blocked, get dmg() { return dmg; },  get player() { return player; }, get car() { return car; }, toggleCar, act, keys, joy, cam, get, inv, support: supportAt,
   screen: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
 </script>
 </body>

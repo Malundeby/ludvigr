@@ -1,6 +1,6 @@
 # Byggeplan for ludvigr
 
-Planlagt 9. desember 2026. Startet samme kveld. Bygges i denne rekkefølgen, og bare når Ludvigs pappa sier «bygg».
+Planlagt og bygget 9. desember 2026. Bygges i denne rekkefølgen, og bare når Ludvigs pappa sier «bygg».
 
 ## 1. Login varer 1 uke (ferdig)
 
@@ -53,7 +53,7 @@ Bygges etter steg 3, fordi flere figurer gir mer å tegne.
 - Leke sammen: bygge og hugge i samme verden, sitte på i bilen og gi blokker til hverandre.
 - Alle kan rive alt, også det andre har bygget.
 
-## 5. Blokkverden: nye funksjoner
+## 5. Blokkverden: nye funksjoner (ferdig)
 
 Bygges etter steg 3 og 4. Forslag i anbefalt rekkefølge; pappa velger hvilke som bygges. Det som endrer verden (dyr, TNT, kister), må virke i den felles verdenen fra steg 4.
 
