@@ -53,6 +53,23 @@ Bygges etter steg 3, fordi flere figurer gir mer å tegne.
 - Leke sammen: bygge og hugge i samme verden, sitte på i bilen og gi blokker til hverandre.
 - Alle kan rive alt, også det andre har bygget.
 
+## 5. Blokkverden: nye funksjoner
+
+Bygges etter steg 3 og 4. Forslag i anbefalt rekkefølge; pappa velger hvilke som bygges. Det som endrer verden (dyr, TNT, kister), må virke i den felles verdenen fra steg 4.
+
+1. Dyr: sauer, griser og høner vandrer rundt og lager lyd. De følger etter deg hvis du har gress i hånda.
+2. Dag og natt: sola går ned, det blir stjernehimmel, og fakler og lykter man setter ut lyser. Må bruke enkel belysning så eldre iPad tåler det.
+3. Nye blokker:
+   - Fakkel som lyser om natta.
+   - Dør som kan åpnes og lukkes.
+   - TNT som smeller og lager et krater (blokkene havner i sekken).
+   - Trampoline som spretter deg høyt.
+   - Vann man kan helle ut.
+4. Mer med bilen: rampe å hoppe med, bensinstasjon, og en båt på vannet rundt øya.
+5. Skattejakt: kister gjemt rundt i verden, med en pil eller et lite kart som viser hvor nærme du er.
+6. Enkel snekring: tømmer blir planker, og sand blir glass i en ovn. Gir en grunn til å samle ting.
+7. Kameraknapp: tar bilde av byggverket og lagrer det på iPaden.
+
 ## Åpne spørsmål
 
 - Hvilken iPad og iOS-versjon har Ludvig? (Påvirker nivå 3, og om three.js-versjonen virker.)
