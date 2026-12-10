@@ -143,7 +143,7 @@
   <a class="pill" id="home2" href="/">⬅ Hjem</a>
   <button class="pill" id="back">🎨 Fargelegg</button>
   <button class="pill" id="qBtn" title="Grafikk">✨ Fin</button>
-  <button class="pill" id="craftBtn">🔨 Lag</button>
+  <button class="pill hidden" id="craftBtn">🔨 Lag</button>
   <button class="pill" id="camBtn" title="Ta bilde">📷</button>
   <div id="compass" class="hidden"><span id="carrow">⬆️</span><span id="ctext"></span></div>
   <div id="flash"></div>
@@ -498,9 +498,10 @@ const DROP = [0, 1, 2, 10, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 14, 15, 0, 17, 0, 0
 const SEE_THROUGH = new Set([B.AIR, B.LEAVES, B.GLASS, B.TORCH, B.DOOR_OPEN, B.WATER]);
 const NONSOLID = new Set([0, B.TORCH, B.DOOR_OPEN, B.WATER]);
 const SPECIAL = new Set([B.TORCH, B.DOOR_OPEN]);   // tegnes for seg, ikke som kloss
-const INFINITE = new Set([B.WATER]);               // vann tar aldri slutt
 const inv = { 1: 0, 2: 0, 4: 0, 5: 0, 6: 0, 7: 30, 8: 30, 9: 12, 10: 0, 11: 8, 12: 2, 14: 3, 15: 2, 16: 1, 17: 2 };
 const SLOTS = [0, B.GRASS, B.DIRT, B.COBBLE, B.SAND, B.LOG, B.PLANKS, B.LEAVES, B.BRICK, B.GLASS, B.TORCH, B.DOOR, B.TNT, B.TRAMP, B.WATER, B.RAMP];
+// Ubegrenset med byggeklosser: alle blokker i sekken tar aldri slutt. (Var før bare vann.)
+const INFINITE = new Set(SLOTS.filter(t => t));
 let slot = 0;
 
 const id3 = (x, y, z) => (y * N + z) * N + x;
@@ -1446,11 +1447,10 @@ function ensureChests() {
 function openChest(x, y, z) {
   change(x, y, z, 0);
   const prizes = [[11, 3], [14, 1], [7, 6], [9, 4], [8, 5], [15, 1], [17, 1], [12, 1], [10, 4]], got = [];
-  for (let i = 0; i < 3; i++) { const [t, n] = prizes[Math.floor(Math.random() * prizes.length)]; inv[t] = (inv[t] || 0) + n; got.push(n + ' ' + BNAME[t].toLowerCase()); }
   markInv(); updateHud();
   for (let i = 0; i < 4; i++) spawnParticles(x, y, z, 'chestSide');
   [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.18, 'triangle', 0.07), i * 110));
-  hint('🎉 Skattekiste! Du fikk ' + got.join(', '), 4000);
+  hint('🎉 Du fant en skattekiste!', 4000);
 }
 const _fw = { x: 0, z: 0 };
 function updateCompass() {
@@ -1843,7 +1843,7 @@ function updatePlayer(dt) {
   $('carBtn').classList.toggle('hidden', Math.hypot(player.x - car.x, player.z - car.z) > 3.2);
   $('carBtn').textContent = remoteCar ? '🚗 Sitt på' : '🚗 Kjør';
   player.speed = spd * (ml > 0.05 ? 1 : 0);
-  const gq = slot > 0 && inv[SLOTS[slot]] > 0 ? nearestOther(3.2) : null, gb = $('giftBtn');
+  const gq = null, gb = $('giftBtn');   // ingen gaver når alt er ubegrenset
   gb.classList.toggle('hidden', !gq); if (gq) { gb.textContent = `🎁 Gi ${BNAME[SLOTS[slot]].toLowerCase()} til ${gq}`; gb.dataset.q = gq; }
 }
 
