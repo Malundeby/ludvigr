@@ -1198,7 +1198,8 @@
   function top5Table(g, rank) {
     return '<table class="top">' + top5(g).map((e, i) => `<tr class="${e.me ? 'me' : ''}${rank === i + 1 ? ' new' : ''}"><td class="n">${i < 3 ? MEDAL[i + 1] : i + 1 + '.'}</td><td>${e.me ? `<b style="background:${SHIRT[P]}">${P}</b>` : `<span class="bot">${e.n.toUpperCase()}</span>`}</td><td class="s">${fmt(g, e.s)}</td></tr>`).join('') + '</table>';
   }
-  // et nytt resultat: inn i topp 5, medalje, penger første gang og slededel for gull
+  // et nytt resultat: inn i topp 5, medalje, penger første gang og slededel for topp 5 eller tredje forsøk
+  const PART_PLAYS = 3; // så mange ganger man spiller et delespill før man får delen uansett plass
   function scoreGame(g, sc) {
     G.tried[g] = 1;
     const low = REC[g].low, l = top5(g), e = { n: P, s: sc, t: Date.now(), me: 1 };
@@ -1210,14 +1211,22 @@
       G.medalPaid = G.medalPaid || {}; const key = g + place;
       out.head = `${MEDAL[place]} ${MEDAL_NAME[place]}!`; out.say = ` Du fikk ${MEDAL_NAME[place].toLowerCase()}!`;
       if (!G.medalPaid[key]) { G.medalPaid[key] = 1; G.coins += MEDAL_KR[place]; hud(); out.head += ` +${MEDAL_KR[place]} KR`; out.say += ` Du får ${MEDAL_KR[place]} kroner.`; }
-      const pid = place === 1 && JUL.GAME_PART[g];
-      if (pid && !JUL.has(G, pid)) {
+    } else if (place) { out.head = `DU KOM PÅ ${place}. PLASS!`; out.say = ` Du kom på ${place}. plass.`; }
+    // slededelen: topp 5, eller spill det samme spillet 3 ganger
+    G.spilt = G.spilt || {}; G.spilt[g] = (G.spilt[g] || 0) + 1;
+    const pid = JUL.GAME_PART[g];
+    if (pid && !JUL.has(G, pid)) {
+      if (place || G.spilt[g] >= PART_PLAYS) {
         const st = gotPart(pid), nm = JUL.PART[pid].name;
         out.head += `<br>🛷 ${st === 'ny' ? 'DU FANT SLEDEDELEN' : 'JULENISSEN TAR VARE PÅ'} ${nm.toUpperCase()}!`;
         out.say += st === 'ny' ? ` Og du fant sledededelen ${nm}!` : ` Julenissen tar vare på ${nm}. ${waitSay()}`;
         if (st !== 'ny') out.head += '<br>🎁 ' + waitText();
+      } else {
+        const left = PART_PLAYS - G.spilt[g];
+        out.head += `<br>🛷 SPILL ${left} ${left === 1 ? 'GANG' : 'GANGER'} TIL, SÅ FÅR DU ${JUL.PART[pid].name.toUpperCase()}!`;
+        out.say += ` Spill ${left === 1 ? 'én gang' : left + ' ganger'} til, så får du ${JUL.PART[pid].name}!`;
       }
-    } else if (place) { out.head = `DU KOM PÅ ${place}. PLASS!`; out.say = ` Du kom på ${place}. plass.`; }
+    }
     markDirty();
     return out;
   }
@@ -1485,7 +1494,7 @@
     const has = !!GAMES[s.n];
     $('cSoon').style.display = has ? 'none' : ''; $('cWhere').style.display = has ? 'none' : ''; $('cGo').style.display = has ? '' : 'none';
     const tg = GAMES[s.n], md = G.medal[tg], part = JUL.GAME_PART[tg] && JUL.PART[JUL.GAME_PART[tg]];
-    $('cStars').innerHTML = REC[tg] ? (md ? `<span class="medal">${MEDAL[md]}</span>` : '') + (part ? `<div class="cPart">${JUL.has(G, part.id) ? '✅' : '🥇'} ${JUL.has(G, part.id) ? 'DU HAR' : 'GULL GIR'} ${part.em} ${part.name.toUpperCase()}</div>` : '') : '';
+    $('cStars').innerHTML = REC[tg] ? (md ? `<span class="medal">${MEDAL[md]}</span>` : '') + (part ? `<div class="cPart">${JUL.has(G, part.id) ? '✅' : '🏆'} ${JUL.has(G, part.id) ? 'DU HAR' : 'TOPP 5 GIR'} ${part.em} ${part.name.toUpperCase()}${JUL.has(G, part.id) ? '' : `<br>ELLER SPILL ${Math.max(1, PART_PLAYS - ((G.spilt || {})[tg] || 0))} ${PART_PLAYS - ((G.spilt || {})[tg] || 0) === 1 ? 'GANG' : 'GANGER'} TIL`}</div>` : '') : '';
     $('cTop').innerHTML = REC[tg] ? `<h4>🏆 DIN TOPP 5</h4>` + top5Table(tg) : '';
     const gname = GAMES[s.n], cost = gname && !FREE_GAMES[gname] ? COST : 0, low = cost && (G.energi == null ? 100 : G.energi) < cost;
     $('cGo').textContent = low ? '⚡ HENT ENERGI' : cost ? `SPILL! ⚡${cost}` : 'SPILL!';

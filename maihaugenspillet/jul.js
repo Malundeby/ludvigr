@@ -40,7 +40,7 @@
   const canStart = t => t >= START;
 
   // ---------- de 24 slededelene ----------
-  // kind: buy (kjøpes i sledeverkstedet), hidden (gjemt på kartet), gold (vinnes med gull)
+  // kind: buy (kjøpes i sledeverkstedet), hidden (gjemt på kartet), gold (vinnes med topp 5 eller tre forsøk i spillet)
   const PARTS = [
     { id: 'meiV', name: 'venstre mei', em: '🛷', kind: 'gold', game: 'fiske' },
     { id: 'meiH', name: 'høyre mei', em: '🛷', kind: 'gold', game: 'ved' },
@@ -82,7 +82,7 @@
     if (!list.length) { const b = BUY_ORDER.find(p => !has(G, p.id)); return b ? { part: b, text: `I sledeverkstedet kan du kjøpe ${b.name} for ${b.price} kroner.` } : { part: null, text: 'Du har funnet alle delene. Så flink du er!' }; }
     const p = list[((d || 1) - 1 + (k || 0)) % list.length];
     if (p.kind === 'hidden') return { part: p, text: `Noe er gjemt ${p.where}. Følg termometeret: jo varmere, jo nærmere!` };
-    return { part: p, text: `Vinner du gull i ${GAME_NAME[p.game]}, får du ${p.name}!` };
+    return { part: p, text: `Kommer du på topp 5 i ${GAME_NAME[p.game]}, eller spiller det 3 ganger, får du ${p.name}!` };
   }
 
   // ---------- tegning ----------
@@ -586,7 +586,7 @@
     down(x, y) {
       for (const tl of this.tiles()) if (Math.abs(x - tl.x) < 31 && Math.abs(y - tl.y) < 31) {
         const p = tl.p, G = this.o.G, own = (G.deler || []).includes(p.id), wait = (G.venter || []).includes(p.id);
-        const how = p.kind === 'buy' ? `Den kan du kjøpe her for ${p.price} kroner.` : p.kind === 'gold' ? `Den får du for gull i ${GAME_NAME[p.game]}.` : `Den er gjemt ${p.where}.`;
+        const how = p.kind === 'buy' ? `Den kan du kjøpe her for ${p.price} kroner.` : p.kind === 'gold' ? `Den får du for topp 5 i ${GAME_NAME[p.game]}, eller hvis du spiller det 3 ganger.` : `Den er gjemt ${p.where}.`;
         this.say(own ? `${p.name[0].toUpperCase() + p.name.slice(1)}. Den har du allerede!` : wait ? `${p.name[0].toUpperCase() + p.name.slice(1)}. Den venter hos meg til neste luke åpnes.` : `${p.name[0].toUpperCase() + p.name.slice(1)}. ${how}`, 'tick');
         return;
       }
@@ -621,7 +621,7 @@
         D.rr(tl.x - 29, tl.y - 29, 58, 58, 12, got ? '#fff6d6' : 'rgba(255,255,255,.18)', got ? '#ffcf2e' : 'rgba(255,255,255,.3)', 3);
         g.globalAlpha = got ? 1 : wait ? .8 : .3; MG.emo(g, tl.p.em, tl.x, tl.y, 34); g.globalAlpha = 1;
         if (wait) MG.emo(g, '🎁', tl.x + 18, tl.y - 18, 20);
-        if (!got && !wait) D.text(tl.p.kind === 'buy' ? '🛒' : tl.p.kind === 'gold' ? '🥇' : '🔍', tl.x + 18, tl.y + 18, 14);
+        if (!got && !wait) D.text(tl.p.kind === 'buy' ? '🛒' : tl.p.kind === 'gold' ? '🏆' : '🔍', tl.x + 18, tl.y + 18, 14);
       }
       D.text('TRYKK PÅ EN DEL FOR Å HØRE HVOR DEN ER', 420, 784, 18, 'rgba(255,255,255,.7)');
       D.vignette(.25);
