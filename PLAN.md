@@ -70,6 +70,19 @@ Bygges etter steg 3 og 4. Forslag i anbefalt rekkefølge; pappa velger hvilke so
 6. Enkel snekring: tømmer blir planker, og sand blir glass i en ovn. Gir en grunn til å samle ting.
 7. Kameraknapp: tar bilde av byggverket og lagrer det på iPaden.
 
+## 6. Blokkverden: stor verden, kart, fly og folk (ferdig)
+
+Planlagt og bygget 10. desember 2026. Valg fra pappa: kontinent med snø i nord og ørken i sør, fly og helikopter på øya, ingen krasj, «Gå dit» virker overalt. Der pappa ikke rakk å svare, er dette valgt: nye dyr (hest, ku, hund), man kan ri på hesten, lagrede figurer er felles for alle.
+
+1. Større verden: 256 × 256 blokker. Dagens øy ligger uendret i midten, så alt som er bygget blir med (rutenumrene regnes om én gang, nye nøkler «bv2:» i databasen).
+2. Nytt kontinent i vest over havet: snø, fjell, granskog og iglo i nord, gress og skog i midten, ørken med kaktus og pyramide i sør. Mye åpent hav i øst.
+3. Bygge egen øy: fra båten kan man sette blokker i havet. Én blokk fyller søylen opp til vannflaten.
+4. Kart: lite kart i hjørnet. Trykk på det, så åpnes hele verden ovenfra. Dra og zoom. Trykk på et sted, så kommer en nål og knappen «Gå dit». Virvelvind tar deg dit. Lander du på havet, får du båten. Dyr og menn som følger deg, blir med.
+5. Flyplass på øya (østover): helikopter på landingsplass, og fly på rullebane. Hver spiller har sitt eget. Ingen krasj, man spretter bare.
+6. Lagre figurer: «Lagre»-knapp i tegneskjermen og en liste med lagrede figurer for alle spillerne. Trykk for å hente en figur.
+7. Dyr: hest, ku og hund i tillegg. Dyr kommer og følger etter deg når du er nær. Man kan sette ut dyr fra sekken, og ri på hesten.
+8. Menn som går rundt på øya og kontinentet. Vink til dem, så følger de etter. Vink igjen, så blir de stående.
+
 ## Åpne spørsmål
 
 - Hvilken iPad og iOS-versjon har Ludvig? (Påvirker nivå 3, og om three.js-versjonen virker.)

@@ -20,8 +20,23 @@
   #room { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
   .pill { position: absolute; z-index: 5; color: #fff; text-decoration: none; font-weight: bold; font-size: 16px;
           background: #0008; padding: 9px 16px; border-radius: 999px; border: none; }
-  #home1 { top: 12px; left: 12px; }
-  #clear { top: 12px; left: 110px; }
+  #ptop { position: absolute; z-index: 5; top: 12px; left: 12px; display: flex; gap: 8px; flex-wrap: wrap; max-width: calc(100vw - 90px); }
+  #ptop .pill { position: static; }
+  #saveFig { background: #2f8f30; }
+  #figs { position: absolute; z-index: 40; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(640px, 94vw); max-height: 88vh; overflow: auto;
+          background: #fffffff4; border-radius: 22px; padding: 14px; box-shadow: 0 10px 30px #0006; }
+  #figs h3 { text-align: center; font-size: 24px; color: #333; margin-bottom: 10px; }
+  #figList { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+  .figItem { position: relative; border: none; border-radius: 14px; background: #e8f6d8; padding: 8px 4px 22px; box-shadow: 0 4px 0 #0002; }
+  .figItem canvas { width: 48px; height: 96px; image-rendering: pixelated; display: block; margin: 0 auto; }
+  .figItem b { position: absolute; left: 0; right: 0; bottom: 3px; font-size: 13px; color: #444; }
+  .figItem .del { position: absolute; top: -6px; right: -6px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; background: #d33; color: #fff; font-size: 15px; padding: 0; }
+  .figItem .del.armed { background: #900; width: auto; padding: 0 8px; border-radius: 15px; }
+  #figBtns { display: flex; gap: 10px; justify-content: center; margin-bottom: 12px; }
+  #figBtns button, #figClose { font-size: 19px; font-weight: bold; padding: 10px 16px; border-radius: 14px; border: none; box-shadow: 0 4px 0 #0002; }
+  #figSaveBig { background: #5fd35f; color: #0d3310; }
+  #figClose { display: block; margin: 12px auto 0; background: #ffd0c0; }
+  #figEmpty { text-align: center; color: #666; font-weight: bold; padding: 20px; }
   #whoPill { top: 12px; right: 12px; border: none; }
   #who { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
          background: radial-gradient(circle at 50% 30%, #3b4fb8, #141a3e 75%); color: #fff; }
@@ -107,7 +122,29 @@
   #pop.go { animation: up 0.9s ease-out; }
   @keyframes up { 0% { opacity: 1; transform: translate(-50%, 0) scale(1.3); } 100% { opacity: 0; transform: translate(-50%, -50px) scale(1); } }
   @media (max-width: 700px) { .slot { width: 36px; height: 36px; font-size: 20px; } .slot canvas { width: 24px; height: 24px; } #joy { width: 120px; height: 120px; } .rb { width: 66px; height: 66px; font-size: 26px; } }
-  #speed { position: absolute; right: 28px; bottom: 170px; z-index: 5; color: #fff; font-weight: 900; font-size: 28px; text-shadow: 2px 2px 0 #000; }
+  #speed { position: absolute; left: 50%; transform: translateX(-50%); top: 106px; z-index: 5; color: #fff; font-weight: 900; font-size: 26px; text-shadow: 2px 2px 0 #000; white-space: nowrap; pointer-events: none; }
+  #rpad .wide { width: auto; height: auto; border-radius: 16px; font-size: 20px; padding: 12px 18px; border-color: #fff; }
+  #heliBtn { background: #e0a020; } #planeBtn { background: #2f6ff0; } #rideBtn { background: #8a5a2b; } #waveBtn { background: #17a2a2; }
+  #flyPad { display: flex; gap: 12px; }
+  /* kart */
+  #mini { position: absolute; top: 62px; left: 12px; z-index: 5; width: 124px; height: 124px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 4px 10px #0006;
+          background: #2f7fd0; cursor: pointer; }
+  #map { position: absolute; inset: 0; z-index: 25; background: #1d5fa8; touch-action: none; }
+  #mapCv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #map .pill { position: absolute; }
+  #mapClose { top: 12px; left: 12px; } #mapMe { top: 12px; left: 110px; }
+  #mapZoom { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 12px; }
+  #mapZoom button { width: 64px; height: 64px; border-radius: 50%; border: 3px solid #fff; background: #0007; color: #fff; font-size: 34px; font-weight: bold; }
+  #mapTitle { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); color: #fff; font-weight: 900; font-size: 22px; text-shadow: 2px 2px 0 #0008; pointer-events: none; white-space: nowrap; }
+  #goBtn { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 900; padding: 16px 34px; border-radius: 20px; border: none;
+           background: #ffd92e; color: #4a3500; box-shadow: 0 7px 0 #b08d00; white-space: nowrap; }
+  #goBtn:active { transform: translate(-50%, 4px); box-shadow: 0 3px 0 #b08d00; }
+  #whirl { position: absolute; inset: 0; z-index: 28; pointer-events: none; opacity: 0;
+           background: radial-gradient(circle at 50% 50%, #ffffff 0%, #e8f4ff 45%, #b8d8f0 100%); }
+  #pets { position: absolute; bottom: 84px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; gap: 6px; background: #0008; padding: 6px; border-radius: 14px; }
+  #pets button { width: 58px; height: 58px; border-radius: 12px; border: 3px solid #fff4; background: #fff2; font-size: 32px; padding: 0; }
+  #pets button.on { border-color: #fff; background: #fff6; }
+  @media (max-width: 700px) { #mini { width: 92px; height: 92px; } #pets button { width: 44px; height: 44px; font-size: 24px; } }
 </style>
 </head>
 <body>
@@ -116,8 +153,18 @@
 <div id="who"><h2>Hvem spiller? 🧱</h2><div id="whoBtns"></div></div>
 <div id="paint" class="screen">
   <canvas id="room"></canvas>
-  <a class="pill" id="home1" href="/">⬅ Hjem</a>
-  <button class="pill" id="clear">🗑️ Start på nytt</button>
+  <div id="ptop">
+    <a class="pill" id="home1" href="/">⬅ Hjem</a>
+    <button class="pill" id="clear">🗑️ Start på nytt</button>
+    <button class="pill" id="saveFig">💾 Lagre</button>
+    <button class="pill" id="openFigs">🖼️ Figurer</button>
+  </div>
+  <div id="figs" class="hidden">
+    <h3>🖼️ Lagrede figurer</h3>
+    <div id="figBtns"><button id="figSaveBig">💾 Lagre denne figuren</button></div>
+    <div id="figList"></div>
+    <button id="figClose">Lukk ✖</button>
+  </div>
   <button class="pill" id="whoPill" title="Bytt spiller">👤</button>
   <div id="title"><span>FARGELEGG</span><span>FIGUREN DIN!</span></div>
   <canvas id="fig"></canvas>
@@ -146,6 +193,17 @@
   <button class="pill hidden" id="craftBtn">🔨 Lag</button>
   <button class="pill" id="camBtn" title="Ta bilde">📷</button>
   <div id="compass" class="hidden"><span id="carrow">⬆️</span><span id="ctext"></span></div>
+  <canvas id="mini" width="248" height="248" title="Kart"></canvas>
+  <div id="map" class="hidden">
+    <canvas id="mapCv"></canvas>
+    <button class="pill" id="mapClose">✖ Lukk</button>
+    <button class="pill" id="mapMe">📍 Meg</button>
+    <div id="mapTitle">🗺️ Trykk der du vil dra</div>
+    <div id="mapZoom"><button id="zoomIn">+</button><button id="zoomOut">−</button></div>
+    <button id="goBtn" class="hidden">🌪️ Gå dit!</button>
+  </div>
+  <div id="whirl"></div>
+  <div id="pets" class="hidden"></div>
   <div id="flash"></div>
   <div id="craft" class="hidden"></div>
   <div id="hint"></div>
@@ -156,6 +214,11 @@
     <button class="rb hidden" id="giftBtn">🎁 Gi</button>
     <button class="rb hidden" id="carBtn">🚗 Kjør</button>
     <button class="rb hidden" id="boatBtn">⛵ Båt</button>
+    <button class="rb wide hidden" id="heliBtn">🚁 Fly</button>
+    <button class="rb wide hidden" id="planeBtn">✈️ Fly</button>
+    <button class="rb wide hidden" id="rideBtn">🐴 Ri</button>
+    <button class="rb wide hidden" id="waveBtn">👋 Vink</button>
+    <div id="flyPad" class="hidden"><button class="rb" id="downBtn">⬇</button><button class="rb" id="upBtn">⬆</button></div>
     <button class="rb" id="jumpBtn">⤒</button>
   </div>
   <div id="speed" class="hidden"></div>
@@ -458,6 +521,58 @@ function changed() { saveSkin(); clearTimeout(changeT); changeT = setTimeout(reb
 rebuildPreview();
 
 // ============================================================
+//  Lagrede figurer (felles for alle spillerne)
+// ============================================================
+// Lagres på iPaden med en gang (blokkverden-figurer) og sendes til databasen (bv:figs) når det er nett.
+const FKEY = 'blokkverden-figurer';
+const FIG = (() => { const d = lsGet(FKEY, null) || {}; const list = Array.isArray(d.list) ? d.list.filter(f => f && okSkin(f.s)) : [];
+  return { list, q: list.filter(f => f.pend), del: Array.isArray(d.del) ? d.del : [] }; })();
+function figSave() { lsSet(FKEY, { list: FIG.list, del: FIG.del }); }
+function saveFigure() {
+  if (!skin.some(c => c)) { flashBtn($('saveFig'), '🎨 Mal først!'); tone(200, 0.15, 'square', 0.04); return; }
+  const last = FIG.list[0]; if (last && last.by === P && JSON.stringify(last.s) === JSON.stringify(skin)) { flashBtn($('saveFig'), '✔ Allerede lagret'); return; }
+  const f = { id: 'f' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0'), by: P, s: skin.slice(), t: Date.now(), pend: 1 };
+  FIG.list.unshift(f); FIG.q.push(f); figSave(); netSoon(50);
+  flashBtn($('saveFig'), '✔ Lagret!'); [660, 880, 1100].forEach((fq, i) => setTimeout(() => tone(fq, 0.1, 'triangle', 0.06), i * 80));
+  if (!$('figs').classList.contains('hidden')) renderFigs();
+}
+function flashBtn(b, text) { const old = b.dataset.t || b.textContent; b.dataset.t = old; b.textContent = text; clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = old; }, 1600); }
+function figThumb(sk) {
+  const c = document.createElement('canvas'); c.width = GW; c.height = GH; const g = c.getContext('2d');
+  for (let i = 0; i < GW * GH; i++) { if (partAt[i] < 0) continue; g.fillStyle = sk[i] || BLANK3D; g.fillRect(i % GW, Math.floor(i / GW), 1, 1); }
+  return c;
+}
+function renderFigs() {
+  const box = $('figList'); box.innerHTML = '';
+  if (!FIG.list.length) { box.innerHTML = '<div id="figEmpty" style="grid-column:1/-1">Ingen lagrede figurer ennå. Trykk «Lagre» når du har malt en figur! 🎨</div>'; return; }
+  for (const f of FIG.list) {
+    const b = document.createElement('button'); b.className = 'figItem'; b.appendChild(figThumb(f.s));
+    const who = document.createElement('b'); who.textContent = f.by || ''; who.style.color = SHIRT[f.by] || '#444'; b.appendChild(who);
+    b.onclick = () => { undo.push(skin.slice()); skin = f.s.slice(); drawFig(); changed(); $('figs').classList.add('hidden'); tone(700, 0.1, 'triangle', 0.06, 300); };
+    const del = document.createElement('button'); del.className = 'del'; del.textContent = '✖'; del.title = 'Slett';
+    del.onclick = e => { e.stopPropagation();
+      if (!del.classList.contains('armed')) { del.classList.add('armed'); del.textContent = 'Slett?'; setTimeout(() => { del.classList.remove('armed'); del.textContent = '✖'; }, 2500); return; }
+      FIG.list = FIG.list.filter(q => q !== f);
+      if (f.pend) FIG.q = FIG.q.filter(q => q !== f); else FIG.del.push(f.id);
+      figSave(); netSoon(50); thock(400, 0.2, 0.3); renderFigs(); };
+    b.appendChild(del); box.appendChild(b);
+  }
+}
+async function openFigs() {
+  $('figs').classList.remove('hidden'); renderFigs(); tone(520, 0.08, 'triangle', 0.05);
+  try {
+    const r = await fetch('/api/bv?figs=1', { cache: 'no-store' }); const j = await r.json(); if (!Array.isArray(j.figs)) return;
+    const del = new Set(FIG.del), have = new Set(j.figs.map(f => f.id));
+    FIG.list = j.figs.filter(f => !del.has(f.id) && okSkin(f.s)).concat(FIG.list.filter(f => f.pend && !have.has(f.id))).sort((a, b) => b.t - a.t);
+    figSave(); if (!$('figs').classList.contains('hidden')) renderFigs();
+  } catch (e) {}
+}
+$('saveFig').onclick = () => { ac(); saveFigure(); };
+$('figSaveBig').onclick = () => { ac(); saveFigure(); flashBtn($('figSaveBig'), '✔ Lagret!'); };
+$('openFigs').onclick = () => { ac(); openFigs(); };
+$('figClose').onclick = () => { $('figs').classList.add('hidden'); };
+
+// ============================================================
 //  Skjermbytte
 // ============================================================
 let mode = 'paint', worldReady = false;
@@ -487,21 +602,29 @@ layoutPaint();
 // ============================================================
 //  BLOKKVERDEN
 // ============================================================
-let renderer, scene, camera, sun, world, N = 56, HMAX = 24, SEA = 3.8;
+// Verden er 256 × 256. Den gamle øya (56 × 56) ligger i midten, flyttet OFF ruter, akkurat som før.
+// Kontinentet ligger i vest, flyplassen øst på øya, og resten er hav.
+let renderer, scene, camera, sun, world, N = 256, HMAX = 24, SEA = 3.8;
+const OFF = 100, N0 = 56;
 const B = { AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, SAND: 4, LOG: 5, LEAVES: 6, PLANKS: 7, BRICK: 8, GLASS: 9, COBBLE: 10,
-  TORCH: 11, DOOR: 12, DOOR_OPEN: 13, TNT: 14, TRAMP: 15, WATER: 16, RAMP: 17, CHEST: 18, PUMP: 19 };
+  TORCH: 11, DOOR: 12, DOOR_OPEN: 13, TNT: 14, TRAMP: 15, WATER: 16, RAMP: 17, CHEST: 18, PUMP: 19,
+  SNOW: 20, SANDSTONE: 21, CACTUS: 22, ICE: 23, SPRUCE: 24, ASPHALT: 25, LINE: 26 };
 // 30–39 er merker som ikke tegnes (brukes til skattejakten)
 const BNAME = ['', 'Gress', 'Jord', 'Stein', 'Sand', 'Tømmer', 'Løv', 'Planker', 'Murstein', 'Glass', 'Brostein',
-  'Fakkel', 'Dør', 'Dør', 'TNT', 'Trampoline', 'Vann', 'Hopprampe', 'Skattekiste', 'Bensinpumpe'];
-const HITS = [0, 2, 2, 4, 1, 3, 1, 2, 4, 1, 4, 1, 2, 2, 1, 2, 1, 2, 99, 99];
-const DROP = [0, 1, 2, 10, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 14, 15, 0, 17, 0, 0];
-const SEE_THROUGH = new Set([B.AIR, B.LEAVES, B.GLASS, B.TORCH, B.DOOR_OPEN, B.WATER]);
+  'Fakkel', 'Dør', 'Dør', 'TNT', 'Trampoline', 'Vann', 'Hopprampe', 'Skattekiste', 'Bensinpumpe',
+  'Snø', 'Sandstein', 'Kaktus', 'Is', 'Granbar', 'Asfalt', 'Stripe'];
+const HITS = [0, 2, 2, 4, 1, 3, 1, 2, 4, 1, 4, 1, 2, 2, 1, 2, 1, 2, 99, 99, 1, 3, 1, 2, 1, 4, 4];
+const DROP = [0, 1, 2, 10, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 14, 15, 0, 17, 0, 0, 20, 21, 0, 23, 6, 25, 26];
+const SEE_THROUGH = new Set([B.AIR, B.LEAVES, B.GLASS, B.TORCH, B.DOOR_OPEN, B.WATER, B.SPRUCE]);
 const NONSOLID = new Set([0, B.TORCH, B.DOOR_OPEN, B.WATER]);
 const SPECIAL = new Set([B.TORCH, B.DOOR_OPEN]);   // tegnes for seg, ikke som kloss
 const inv = { 1: 0, 2: 0, 4: 0, 5: 0, 6: 0, 7: 30, 8: 30, 9: 12, 10: 0, 11: 8, 12: 2, 14: 3, 15: 2, 16: 1, 17: 2 };
-const SLOTS = [0, B.GRASS, B.DIRT, B.COBBLE, B.SAND, B.LOG, B.PLANKS, B.LEAVES, B.BRICK, B.GLASS, B.TORCH, B.DOOR, B.TNT, B.TRAMP, B.WATER, B.RAMP];
+// Plass 1 i lista (PET_SLOT) er dyr som kan settes ut; resten er blokker.
+const PET_SLOT = -1;
+const SLOTS = [0, PET_SLOT, B.GRASS, B.DIRT, B.COBBLE, B.SAND, B.LOG, B.PLANKS, B.LEAVES, B.BRICK, B.GLASS, B.TORCH, B.DOOR, B.TNT, B.TRAMP, B.WATER, B.RAMP,
+  B.SNOW, B.ICE, B.SANDSTONE, B.ASPHALT, B.LINE];
 // Ubegrenset med byggeklosser: alle blokker i sekken tar aldri slutt. (Var før bare vann.)
-const INFINITE = new Set(SLOTS.filter(t => t));
+const INFINITE = new Set(SLOTS.filter(t => t > 0));
 let slot = 0;
 
 const id3 = (x, y, z) => (y * N + z) * N + x;
@@ -582,43 +705,81 @@ function makeTextures() {
   T.flowerRed = tex16('flowerRed', flower('#e8312f', '#ffd92e'));
   T.flowerYellow = tex16('flowerYellow', flower('#ffd92e', '#ff8a1f'));
   T.flowerBlue = tex16('flowerBlue', flower('#5fa0ff', '#ffffff'));
+  const SNOWP = ['#f4f8fb', '#ffffff', '#e8f0f6', '#eef4f8'];
+  T.snowTop = tex16('snowTop', fillN(SNOWP));
+  T.snowSide = tex16('snowSide', (g, r, pick, px) => { fillN(PAL.dirt)(g, r, pick, px);
+    for (let x = 0; x < 16; x++) { const d = 3 + Math.floor(r() * 3); for (let y = 0; y < d; y++) px(x, y, pick(SNOWP)); } });
+  T.sandstone = tex16('sandstone', (g, r, pick, px) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++)
+    px(x, y, y % 5 === 4 ? '#c4a96a' : pick(['#e0c98c', '#d8c080', '#e6d096'])); });
+  T.cactus = tex16('cactus', (g, r, pick, px) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++)
+    px(x, y, x === 0 || x === 15 ? '#2c6b22' : x % 4 === 2 ? '#3f8f2a' : pick(['#4fa83a', '#5bb544', '#48a034']));
+    for (let k = 0; k < 6; k++) px(1 + Math.floor(r() * 14), Math.floor(r() * 16), '#e8f0c0'); });
+  T.cactusTop = tex16('cactusTop', (g, r, pick, px) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++)
+    px(x, y, x === 0 || x === 15 || y === 0 || y === 15 ? '#2c6b22' : pick(['#5bb544', '#66c050'])); });
+  T.ice = tex16('ice', (g, r, pick, px) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) px(x, y, pick(['#a8d8f4', '#b4e0f8', '#9fd0ee']));
+    for (let k = 0; k < 5; k++) { px(2 + k, 10 - k, '#e8f8ff'); px(9 + k, 7 - k, '#e8f8ff'); } });
+  T.spruce = tex16('spruce', (g, r, pick, px) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (r() > 0.15) px(x, y, pick(['#1f5a2a', '#246632', '#1a4d24', '#2c6f38'])); });
+  T.asphalt = tex16('asphalt', fillN(['#3a3c40', '#34363a', '#404246', '#2f3134']));
+  T.line = tex16('line', fillN(['#f4f4f4', '#ffffff', '#e6e6e6']));
   return T;
 }
 
 // ---------- Generer verden ----------
+// Øya lages nøyaktig som før (samme tilfeldige tall i samme rekkefølge), bare flyttet OFF ruter.
+// Derfor havner alle gamle endringer på riktig sted. Utenfor den gamle firkanten fortsetter øya ned i havet.
+// Så kommer flyplassen øst på øya og kontinentet i vest. Havbunnen (y = 0) er sand overalt.
+const AIRFIELD = { plane: [OFF + 66, OFF + 17, Math.PI / 2], heli: [OFF + 60.5, OFF + 26.5, Math.PI / 2] };
+function vnoise(x, z, s) {
+  const xi = Math.floor(x), zi = Math.floor(z), fx = x - xi, fz = z - zi, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+  const h = (a, b) => hash2(a * 31 + s * 1013, b * 17 - s * 7);
+  const a = h(xi, zi), b = h(xi + 1, zi), c = h(xi, zi + 1), d = h(xi + 1, zi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const fbm = (x, z, s) => vnoise(x, z, s) * 0.65 + vnoise(x * 2.1, z * 2.1, s + 7) * 0.35;
 function genWorld() {
   world = new Uint8Array(N * HMAX * N);
+  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) world[id3(x, 0, z)] = B.SAND;
+  decos.clear();
+  genIsland(); genAirfield(); genContinent();
+  return { C: OFF + N0 / 2 };
+}
+function genIsland() {
   const r = rngF(4242);
-  const G = 9, grid = []; for (let i = 0; i < (G + 2) * (G + 2) * 4; i++) grid.push(r());
-  const lat = (x, z, o) => grid[((z % (G + 2)) * (G + 2) + (x % (G + 2))) + o * (G + 2) * (G + 2)];
+  const G = 9, M = G + 2, grid = []; for (let i = 0; i < M * M * 4; i++) grid.push(r());
+  const md = a => ((a % M) + M) % M;
+  const lat = (x, z, o) => grid[(md(z) * M + md(x)) + o * M * M];
   const sm = t => t * t * (3 - 2 * t);
   const vn = (x, z, o) => { const xi = Math.floor(x), zi = Math.floor(z), fx = sm(x - xi), fz = sm(z - zi);
     const a = lat(xi, zi, o), b = lat(xi + 1, zi, o), c = lat(xi, zi + 1, o), d = lat(xi + 1, zi + 1, o);
     return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fz; };
-  const C = N / 2; const hm = new Int8Array(N * N);
-  for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+  const C = N0 / 2, L = 24, W = N0 + 2 * L, hm = new Int8Array(W * W);   // hm: høyder i øyas egne ruter, fra -L
+  const H = (x, z) => hm[(z + L) * W + x + L];
+  const sx = (x, y, z, v) => set(x + OFF, y, z + OFF, v), gx = (x, y, z) => get(x + OFF, y, z + OFF);
+  for (let z = -L; z < N0 + L; z++) for (let x = -L; x < N0 + L; x++) {
     const dx = (x - C) / C, dz = (z - C) / C, d = Math.sqrt(dx * dx + dz * dz);
-    let n = vn(x / N * G, z / N * G, 0) * 0.7 + vn(x / N * G * 2 % G, z / N * G * 2 % G, 1) * 0.3;
+    let n = vn(x / N0 * G, z / N0 * G, 0) * 0.7 + vn(x / N0 * G * 2 % G, z / N0 * G * 2 % G, 1) * 0.3;
     let h = 4.2 + n * 8 - Math.max(0, d - 0.62) * 16;
     const flat = Math.min(1, Math.max(0, (0.36 - d) / 0.16)); h = h * (1 - flat) + 6 * flat;   // flatt rundt start, så bilen har plass
-    h = Math.max(1, Math.min(15, Math.round(h))); hm[z * N + x] = h;
+    h = Math.max(1, Math.min(15, Math.round(h))); hm[(z + L) * W + x + L] = h;
+    const inside = x >= 0 && z >= 0 && x < N0 && z < N0;
+    if (!inside && h <= 1) continue;
     for (let y = 0; y < h; y++) {
       let t = B.STONE;
       if (y === h - 1) t = h <= 4 ? B.SAND : (h >= 12 ? B.STONE : B.GRASS);
       else if (y >= h - 3) t = h <= 4 ? B.SAND : B.DIRT;
-      set(x, y, z, t);
+      sx(x, y, z, t);
     }
   }
   // bensinstasjon: grått dekke og to pumper ved starten
   const px0 = Math.floor(C) + 4, pz0 = Math.floor(C) - 8;
-  for (let z = pz0; z < pz0 + 4; z++) for (let x = px0; x < px0 + 5; x++) { for (let y = 6; y < HMAX; y++) set(x, y, z, 0); for (let y = 1; y < 5; y++) if (!get(x, y, z)) set(x, y, z, B.DIRT); set(x, 5, z, B.COBBLE); hm[z * N + x] = 6; }
-  set(px0 + 1, 6, pz0 + 1, B.PUMP); set(px0 + 3, 6, pz0 + 1, B.PUMP);
-  PUMPS.length = 0; PUMPS.push([px0 + 1.5, pz0 + 1.5], [px0 + 3.5, pz0 + 1.5]);
+  for (let z = pz0; z < pz0 + 4; z++) for (let x = px0; x < px0 + 5; x++) { for (let y = 6; y < HMAX; y++) sx(x, y, z, 0); for (let y = 1; y < 5; y++) if (!gx(x, y, z)) sx(x, y, z, B.DIRT); sx(x, 5, z, B.COBBLE); hm[(z + L) * W + x + L] = 6; }
+  sx(px0 + 1, 6, pz0 + 1, B.PUMP); sx(px0 + 3, 6, pz0 + 1, B.PUMP);
+  PUMPS.length = 0; PUMPS.push([px0 + 1.5 + OFF, pz0 + 1.5 + OFF], [px0 + 3.5 + OFF, pz0 + 1.5 + OFF]);
   // liten hytte
   const hx = Math.floor(C) - 10, hz = Math.floor(C) - 3, base = 6;
   for (let z = hz - 1; z <= hz + 6; z++) for (let x = hx - 1; x <= hx + 6; x++) {
-    for (let y = 0; y < HMAX; y++) set(x, y, z, y < base - 1 ? B.DIRT : (y === base - 1 ? (x < hx || x > hx + 5 || z < hz || z > hz + 5 ? B.GRASS : B.PLANKS) : 0));
-    hm[z * N + x] = base;
+    for (let y = 0; y < HMAX; y++) sx(x, y, z, y < base - 1 ? B.DIRT : (y === base - 1 ? (x < hx || x > hx + 5 || z < hz || z > hz + 5 ? B.GRASS : B.PLANKS) : 0));
+    hm[(z + L) * W + x + L] = base;
   }
   for (let z = hz; z <= hz + 5; z++) for (let x = hx; x <= hx + 5; x++) {
     const edge = x === hx || x === hx + 5 || z === hz || z === hz + 5, corner = (x === hx || x === hx + 5) && (z === hz || z === hz + 5);
@@ -628,37 +789,149 @@ function genWorld() {
       if (!corner && y === base + 1 && ((z === hz || z === hz + 5) && (x === hx + 2 || x === hx + 3) || (x === hx || x === hx + 5) && (z === hz + 2 || z === hz + 3))) t = B.GLASS;
       if (x === hx + 5 && (z === hz + 2 || z === hz + 3) && y < base + 2) t = 0;   // døråpning mot midten
       if (x === hx + 5 && (z === hz + 2 || z === hz + 3) && y === base + 1) t = 0;
-      set(x, y, z, t);
+      sx(x, y, z, t);
     }
   }
-  for (let k = 0; k < 3; k++) for (let z = hz - 1 + k; z <= hz + 6 - k; z++) for (let x = hx - 1 + k; x <= hx + 6 - k; x++) set(x, base + 4 + k, z, B.BRICK);
+  for (let k = 0; k < 3; k++) for (let z = hz - 1 + k; z <= hz + 6 - k; z++) for (let x = hx - 1 + k; x <= hx + 6 - k; x++) sx(x, base + 4 + k, z, B.BRICK);
   // trær
   const trees = [];
   for (let a = 0; a < 400 && trees.length < 46; a++) {
-    const x = 3 + Math.floor(r() * (N - 6)), z = 3 + Math.floor(r() * (N - 6)), h = hm[z * N + x];
-    if (get(x, h - 1, z) !== B.GRASS) continue;
+    const x = 3 + Math.floor(r() * (N0 - 6)), z = 3 + Math.floor(r() * (N0 - 6)), h = H(x, z);
+    if (gx(x, h - 1, z) !== B.GRASS) continue;
     if (Math.hypot(x - C, z - C) < 7) continue;
     if (x > hx - 4 && x < hx + 10 && z > hz - 4 && z < hz + 10) continue;
     if (trees.some(t => Math.abs(t[0] - x) < 4 && Math.abs(t[1] - z) < 4)) continue;
     trees.push([x, z]);
     const th = 4 + Math.floor(r() * 2);
-    for (let y = h; y < h + th; y++) set(x, y, z, B.LOG);
+    for (let y = h; y < h + th; y++) sx(x, y, z, B.LOG);
     for (let dy = -2; dy <= 1; dy++) { const rad = dy >= 0 ? 1 : 2, y = h + th + dy;
       for (let dz = -rad; dz <= rad; dz++) for (let dx = -rad; dx <= rad; dx++) {
         if (rad === 2 && Math.abs(dx) === 2 && Math.abs(dz) === 2 && r() < 0.6) continue;
         if (dy === 1 && Math.abs(dx) + Math.abs(dz) > 1) continue;
-        if (get(x + dx, y, z + dz) === 0 && y < HMAX) set(x + dx, y, z + dz, B.LEAVES);
+        if (gx(x + dx, y, z + dz) === 0 && y < HMAX) sx(x + dx, y, z + dz, B.LEAVES);
       } }
   }
   // blomster og gress
-  decos.clear();
   for (let a = 0; a < 900; a++) {
-    const x = Math.floor(r() * N), z = Math.floor(r() * N), h = hm[z * N + x];
-    if (get(x, h - 1, z) !== B.GRASS || get(x, h, z) !== 0) continue;
+    const x = Math.floor(r() * N0), z = Math.floor(r() * N0), h = H(x, z);
+    if (gx(x, h - 1, z) !== B.GRASS || gx(x, h, z) !== 0) continue;
     if (Math.hypot(x - C, z - C) < 3) continue;
+    decos.set(id3(x + OFF, h, z + OFF), r() < 0.7 ? 0 : 1 + Math.floor(r() * 3));
+  }
+}
+// Høyden (øverste faste blokk + 1) i en søyle
+function colTop(x, z) { for (let y = HMAX - 1; y >= 0; y--) { const t = get(x, y, z); if (t && t < 30 && !NONSOLID.has(t)) return y + 1; } return 0; }
+// Fyll en søyle opp til høyde h med topp-blokk og lag under, og tøm alt over
+function column(x, z, h, top, mid = B.DIRT, deep = B.STONE) {
+  for (let y = 0; y < HMAX; y++) set(x, y, z, y >= h ? 0 : y === h - 1 ? top : y >= h - 3 ? mid : deep);
+  decos.delete(id3(x, h, z));
+}
+// Flyplassen øst på øya: rullebane med fly, landingsplass med helikopter og et lite tårn
+function genAirfield() {
+  const X0 = OFF + 50, X1 = OFF + 118, Z0 = OFF + 12, Z1 = OFF + 31;
+  for (let z = Z0 - 1; z <= Z1 + 1; z++) for (let x = X0 - 1; x <= X1 + 1; x++) {
+    const h = colTop(x, z), edge = x < X0 || x > X1 || z < Z0 || z > Z1;
+    if (edge) { if (h < 4) column(x, z, 4, B.SAND, B.SAND); continue; }
+    if (x < OFF + N0) { if (h < 5) column(x, z, 5, B.GRASS); continue; }   // inne på den gamle øya: bare fyll opp stranda
+    column(x, z, 5, B.GRASS);
+  }
+  const lx = OFF, lz = OFF;
+  for (let z = 15; z <= 19; z++) for (let x = 62; x <= 114; x++) {
+    let t = B.ASPHALT;
+    if (z === 17 && x % 4 < 2 && x > 66 && x < 110) t = B.LINE;
+    if ((x === 63 || x === 64 || x === 112 || x === 113) && z !== 17) t = B.LINE;
+    set(lx + x, 4, lz + z, t);
+  }
+  for (let z = 23; z <= 29; z++) for (let x = 57; x <= 63; x++) {
+    const H = (x === 58 || x === 62) && z >= 24 && z <= 28 || z === 26 && x > 58 && x < 62;
+    set(lx + x, 4, lz + z, H ? B.LINE : B.ASPHALT);
+  }
+  // tårn
+  for (let y = 5; y < 12; y++) for (let z = 24; z <= 26; z++) for (let x = 70; x <= 72; x++) {
+    const edge = x !== 71 || z !== 25;
+    set(lx + x, y, lz + z, y < 9 ? (edge ? B.COBBLE : 0) : y < 11 ? (edge ? B.GLASS : 0) : B.BRICK);
+  }
+  set(lx + 71, 5, lz + 24, 0); set(lx + 71, 6, lz + 24, 0);   // døråpning
+}
+// Kontinentet i vest: snø og fjell i nord, gress og skog i midten, ørken i sør
+function genContinent() {
+  const cx = 46, cz = 128, rx = 38, rz = 110, r = rngF(777);
+  const tops = new Uint8Array(N * N);   // 1 snø, 2 gress, 3 ørken
+  for (let z = 0; z < N; z++) for (let x = 0; x < 96; x++) {
+    const d = Math.sqrt(((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2) + (fbm(x / 14, z / 14, 3) - 0.5) * 0.35;
+    if (d >= 1) continue;
+    const e = 1 - d;
+    const fN = Math.min(1, Math.max(0, (112 - z) / 24)), fS = Math.min(1, Math.max(0, (z - 146) / 22));
+    const base = 4.6 + Math.min(1, e * 5) * 1.8 + fbm(x / 10, z / 10, 11) * 2.2;
+    const mount = fN * Math.pow(fbm(x / 16, z / 16, 21), 2) * 26 * Math.min(1, e * 3);
+    const dune = fS * fbm(x / 7, z / 7, 31) * 1.6;
+    let h = Math.round(base + mount + dune);
+    if (e < 0.06) h = Math.min(h, 4);
+    h = Math.max(2, Math.min(HMAX - 3, h));
+    const dither = hash2(x * 3 + 1, z * 5 + 2);
+    const biome = fN > dither ? 1 : fS > dither ? 3 : 2;
+    tops[z * N + x] = biome;
+    if (h <= 4) { column(x, z, h, B.SAND, B.SAND); continue; }
+    if (biome === 1) column(x, z, h, B.SNOW, h >= 13 ? B.STONE : B.DIRT);
+    else if (biome === 3) column(x, z, h, B.SAND, B.SAND, B.SANDSTONE);
+    else column(x, z, h, B.GRASS);
+  }
+  // islagt vann i nord
+  const lake = [58, 80];
+  for (let z = lake[1] - 8; z <= lake[1] + 8; z++) for (let x = lake[0] - 8; x <= lake[0] + 8; x++) {
+    const d = Math.hypot(x - lake[0], (z - lake[1]) * 1.3) + (hash2(x, z) - 0.5) * 1.2;
+    if (d < 6.5 && colTop(x, z) >= 5) column(x, z, 5, B.ICE, B.DIRT);
+    else if (d < 8 && colTop(x, z) > 6) column(x, z, 6, B.SNOW);
+  }
+  // iglo
+  const ig = [34, 58], ih = colTop(ig[0], ig[1]);
+  for (let z = ig[1] - 5; z <= ig[1] + 5; z++) for (let x = ig[0] - 5; x <= ig[0] + 5; x++) column(x, z, ih, B.SNOW);
+  for (let y = 0; y <= 4; y++) for (let z = -4; z <= 4; z++) for (let x = -4; x <= 4; x++) {
+    const d = Math.hypot(x, y * 1.15, z);
+    if (d <= 4.2 && d > 3.1) set(ig[0] + x, ih + y, ig[1] + z, B.SNOW);
+  }
+  for (let x = 3; x <= 5; x++) for (let y = 0; y < 2; y++) set(ig[0] + x, ih + y, ig[1], 0);   // inngang mot øst
+  // pyramide i ørkenen, med et rom inni
+  const py = [44, 206], ph = colTop(py[0], py[1]);
+  for (let z = py[1] - 10; z <= py[1] + 10; z++) for (let x = py[0] - 10; x <= py[0] + 10; x++) column(x, z, ph, B.SAND, B.SAND, B.SANDSTONE);
+  for (let k = 0; k <= 8; k++) for (let z = -8 + k; z <= 8 - k; z++) for (let x = -8 + k; x <= 8 - k; x++) {
+    const inner = Math.abs(x) <= 3 - Math.max(0, k - 1) && Math.abs(z) <= 3 - Math.max(0, k - 1) && k < 4;
+    set(py[0] + x, ph + k, py[1] + z, inner ? 0 : B.SANDSTONE);
+  }
+  for (let x = 3; x <= 8; x++) for (let y = 0; y < 2; y++) set(py[0] + x, ph + y, py[1], 0);   // gang inn fra øst
+  // trær: gran i nord, løvtrær i midten, kaktus i sør
+  const used = new Set(), cell = (x, z) => Math.floor(x / 4) + ',' + Math.floor(z / 4);
+  for (let a = 0; a < 5000; a++) {
+    const x = 3 + Math.floor(r() * 90), z = 3 + Math.floor(r() * (N - 6)), b = tops[z * N + x], h = colTop(x, z), top = get(x, h - 1, z);
+    if (!b || h <= 5 || h > 15 || get(x, h, z)) continue;
+    if (Math.hypot(x - ig[0], z - ig[1]) < 8 || Math.abs(x - py[0]) < 12 && Math.abs(z - py[1]) < 12 || Math.hypot(x - lake[0], z - lake[1]) < 10) continue;
+    if (used.has(cell(x, z)) || r() < (b === 3 ? 0.75 : b === 1 ? 0.6 : 0.25)) continue;
+    used.add(cell(x, z));
+    if (b === 3 && top === B.SAND) { const th = 2 + Math.floor(r() * 2); for (let y = h; y < h + th; y++) set(x, y, z, B.CACTUS); }
+    else if (b === 1 && top === B.SNOW) {
+      const th = 6 + Math.floor(r() * 3);
+      for (let y = h; y < h + th && y < HMAX; y++) set(x, y, z, B.LOG);
+      for (let y = h + 2; y <= h + th && y < HMAX; y++) { const rad = Math.max(0, Math.round((h + th - y) / 2.2));
+        for (let dz = -rad; dz <= rad; dz++) for (let dx = -rad; dx <= rad; dx++) if (Math.abs(dx) + Math.abs(dz) <= rad + (rad > 1 ? 0 : 1) && !get(x + dx, y, z + dz)) set(x + dx, y, z + dz, B.SPRUCE); }
+      if (h + th < HMAX) set(x, h + th, z, B.SPRUCE);
+    } else if (b === 2 && top === B.GRASS) {
+      const th = 4 + Math.floor(r() * 2);
+      for (let y = h; y < h + th; y++) set(x, y, z, B.LOG);
+      for (let dy = -2; dy <= 1; dy++) { const rad = dy >= 0 ? 1 : 2, y = h + th + dy; if (y >= HMAX) continue;
+        for (let dz = -rad; dz <= rad; dz++) for (let dx = -rad; dx <= rad; dx++) {
+          if (rad === 2 && Math.abs(dx) === 2 && Math.abs(dz) === 2 && r() < 0.6) continue;
+          if (dy === 1 && Math.abs(dx) + Math.abs(dz) > 1) continue;
+          if (!get(x + dx, y, z + dz)) set(x + dx, y, z + dz, B.LEAVES);
+        } }
+    }
+  }
+  // blomster og gress i midten
+  for (let a = 0; a < 2500; a++) {
+    const x = Math.floor(r() * 96), z = Math.floor(r() * N);
+    if (tops[z * N + x] !== 2) continue;
+    const h = colTop(x, z); if (get(x, h - 1, z) !== B.GRASS || get(x, h, z)) continue;
     decos.set(id3(x, h, z), r() < 0.7 ? 0 : 1 + Math.floor(r() * 3));
   }
-  return { C };
 }
 const decos = new Map(), PUMPS = [];
 
@@ -667,7 +940,7 @@ const decos = new Map(), PUMPS = [];
 // Når en blokk endres, bygges bare biten (og naboen hvis blokken ligger i kanten) på nytt.
 // Hjørnene får litt skygge (AO), så det ser fint ut også uten skyggekart.
 let MATS, MATLIST = [], FACEMAT = {}, decoMeshes = [], T;
-const CS = 16, chunks = new Map();
+const CS = 16, chunks = new Map(), DECO_MAX = 2500;
 const FACES = (() => {
   const add = (a, b) => a.map((v, i) => v + b[i]), mul = (a, k) => a.map(v => v * k);
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -704,6 +977,12 @@ function initBlockRender() {
     [B.RAMP]: L(T.ramp),
     [B.PUMP]: L(T.pump),
     [B.CHEST]: (() => { const sd = L(T.chestSide), tp = L(T.chestTop); return [sd, sd, tp, tp, sd, sd]; })(),
+    [B.SNOW]: (() => { const sd = L(T.snowSide); return [sd, sd, L(T.snowTop), dirt, sd, sd]; })(),
+    [B.SANDSTONE]: L(T.sandstone),
+    [B.CACTUS]: (() => { const sd = L(T.cactus), tp = L(T.cactusTop); return [sd, sd, tp, tp, sd, sd]; })(),
+    [B.ICE]: L(T.ice),
+    [B.SPRUCE]: L(T.spruce, { alphaTest: 0.5, side: THREE.DoubleSide }),
+    [B.ASPHALT]: L(T.asphalt), [B.LINE]: L(T.line),
   };
   // én liste med materialer, og hvilket materiale hver side av hver blokktype bruker
   // fakler og åpne dører tegnes for seg (se rebuildDecos)
@@ -722,7 +1001,7 @@ function initBlockRender() {
   });
   pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); pg.computeVertexNormals();
   [T.tallGrass, T.flowerRed, T.flowerYellow, T.flowerBlue].forEach((t, i) => {
-    const m = new THREE.InstancedMesh(pg, new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide }), 1200);
+    const m = new THREE.InstancedMesh(pg, new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.5, side: THREE.DoubleSide }), DECO_MAX);
     m.frustumCulled = false; m.count = 0; scene.add(m); decoMeshes.push(m);
   });
 }
@@ -730,7 +1009,8 @@ function initBlockRender() {
 function buildChunk(cx, cz) {
   const per = MATLIST.map(() => ({ p: [], n: [], u: [], c: [], i: [], v: 0 }));
   const x0 = cx * CS, z0 = cz * CS, x1 = Math.min(N, x0 + CS), z1 = Math.min(N, z0 + CS);
-  for (let y = 0; y < HMAX; y++) for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) {
+  // y = 0 tegnes ikke: der ligger havbunnen (et eget flatt bilde) og bunnen av øyene
+  for (let y = 1; y < HMAX; y++) for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) {
     const t = world[id3(x, y, z)]; if (!t || t >= 30 || SPECIAL.has(t)) continue;
     for (let f = 0; f < 6; f++) {
       const F = FACES[f], nx = x + F.n[0], ny = y + F.n[1], nz = z + F.n[2];
@@ -766,12 +1046,27 @@ function buildChunk(cx, cz) {
   g.computeBoundingSphere(); g.computeBoundingBox();
   const key = cx + ',' + cz; let m = chunks.get(key);
   if (m) { m.geometry.dispose(); m.geometry = g; }
-  else { m = new THREE.Mesh(g, MATLIST); m.castShadow = true; m.receiveShadow = true; scene.add(m); chunks.set(key, m); }
+  else { m = new THREE.Mesh(g, MATLIST); m.castShadow = true; m.receiveShadow = true; m.userData.c = [cx * CS + CS / 2, cz * CS + CS / 2]; scene.add(m); chunks.set(key, m); }
+  m.visible = vis(m);
 }
+// Hele verden bygges i bakgrunnen: bitene nærmest figuren først, så resten litt i hvert bilde.
+const buildQ = [];
 function rebuild() {
-  for (let cz = 0; cz * CS < N; cz++) for (let cx = 0; cx * CS < N; cx++) buildChunk(cx, cz);
-  rebuildDecos();
+  buildQ.length = 0;
+  const px = player ? player.x : OFF + N0 / 2, pz = player ? player.z : OFF + N0 / 2;
+  for (let cz = 0; cz * CS < N; cz++) for (let cx = 0; cx * CS < N; cx++) buildQ.push([cx, cz, Math.hypot(cx * CS + 8 - px, cz * CS + 8 - pz)]);
+  buildQ.sort((a, b) => b[2] - a[2]);
+  while (buildQ.length && buildQ[buildQ.length - 1][2] < 40) { const [cx, cz] = buildQ.pop(); buildChunk(cx, cz); }
+  rebuildDecos(); mapDirtyAll();
 }
+function buildSome() {
+  const t0 = performance.now();
+  while (buildQ.length && performance.now() - t0 < 6) { const [cx, cz] = buildQ.pop(); buildChunk(cx, cz); }
+}
+// Biter langt unna (bak tåka) tegnes ikke
+let viewFar = 120;
+const vis = m => { const c = m.userData.c; return Math.hypot(c[0] - camera.position.x, c[1] - camera.position.z) < viewFar + 12; };
+function cullChunks() { for (const m of chunks.values()) m.visible = vis(m); }
 // Bygg bare bitene rundt en blokk som er endret (naboer også, siden sider og hjørneskygge kan endre seg)
 function rebuildAt(x, z) {
   const done = new Set();
@@ -779,6 +1074,7 @@ function rebuildAt(x, z) {
     const xx = x + dx, zz = z + dz; if (xx < 0 || zz < 0 || xx >= N || zz >= N) continue;
     const cx = Math.floor(xx / CS), cz = Math.floor(zz / CS), k = cx + ',' + cz;
     if (!done.has(k)) { done.add(k); buildChunk(cx, cz); }
+    mapDirty(xx, zz);
   }
   rebuildDecos();
 }
@@ -787,7 +1083,7 @@ function rebuildDecos() {
   const cnt = [0, 0, 0, 0];
   for (const [k, t] of decos) {
     const x = k % N, z = Math.floor(k / N) % N, y = Math.floor(k / (N * N));
-    const m = decoMeshes[t]; if (cnt[t] >= 1200) continue;
+    const m = decoMeshes[t]; if (cnt[t] >= DECO_MAX) continue;
     _m.makeRotationY((x * 7 + z * 13) % 6 * 0.5); _m.setPosition(x + 0.5, y, z + 0.5); m.setMatrixAt(cnt[t]++, _m);
   }
   decoMeshes.forEach((m, i) => { m.count = cnt[i]; m.instanceMatrix.needsUpdate = true; });
@@ -959,23 +1255,22 @@ function initWorld() {
   initBlockRender();
   const { C } = genWorld();
   applyWorldChanges(); NET.boot = null;
-  rebuild();
 
   // vann og havbunn
-  waterTex = T.water.clone(); waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping; waterTex.repeat.set(400, 400); waterTex.needsUpdate = true;
-  water = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ map: waterTex, transparent: true, opacity: 0.78, depthWrite: false }));
+  waterTex = T.water.clone(); waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping; waterTex.repeat.set(1000, 1000); waterTex.needsUpdate = true;
+  water = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), new THREE.MeshLambertMaterial({ map: waterTex, transparent: true, opacity: 0.78, depthWrite: false }));
   water.rotation.x = -Math.PI / 2; water.position.set(N / 2, SEA, N / 2); water.receiveShadow = true; water.renderOrder = 2; scene.add(water);
-  const sandT = T.sand.clone(); sandT.wrapS = sandT.wrapT = THREE.RepeatWrapping; sandT.repeat.set(400, 400); sandT.needsUpdate = true;
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ map: sandT, color: 0x9a9070 }));
+  const sandT = T.sand.clone(); sandT.wrapS = sandT.wrapT = THREE.RepeatWrapping; sandT.repeat.set(1000, 1000); sandT.needsUpdate = true;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), new THREE.MeshLambertMaterial({ map: sandT, color: 0x9a9070 }));
   floor.rotation.x = -Math.PI / 2; floor.position.set(N / 2, 0.98, N / 2); scene.add(floor);
 
   // skyer
   const cm = cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.55, transparent: true, opacity: 0.92 });
   const cr = rngF(99);
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 60; i++) {
     const g = new THREE.Group(); const k = 2 + Math.floor(cr() * 4);
     for (let j = 0; j < k; j++) { const b = new THREE.Mesh(new THREE.BoxGeometry(6 + cr() * 8, 2, 5 + cr() * 6), cm); b.position.set(j * 4 - k * 2, 0, (cr() - 0.5) * 6); g.add(b); }
-    g.position.set(N / 2 + (cr() - 0.5) * 260, 34 + cr() * 8, N / 2 + (cr() - 0.5) * 260); scene.add(g); clouds.push(g);
+    g.position.set(N / 2 + (cr() - 0.5) * 560, 34 + cr() * 8, N / 2 + (cr() - 0.5) * 560); scene.add(g); clouds.push(g);
   }
 
   // spiller
@@ -983,6 +1278,8 @@ function initWorld() {
   const myPos = lsGet('blokkverden-pos-' + P, null); if (myPos) { player.x = myPos[0]; player.z = myPos[2]; player.h = myPos[3] || 0; }
   player.y = supportAt(player.x, player.z, 30);
   scene.add(player.ch.root); addAxe();
+  camera.position.set(player.x, player.y + 4, player.z + 6);
+  rebuild();
 
   // bil
   car = buildCar(); car.x = C + 4.5; car.z = C + 1.5; car.h = Math.PI / 2; car.v = 0; car.y = supportAt(car.x, car.z, 30); car.pitch = 0; car.roll = 0; car.spin = 0;
@@ -1005,10 +1302,12 @@ function initWorld() {
   parts = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: 0xffffff }), 120);
   parts.setColorAt(0, new THREE.Color(1, 1, 1)); parts.count = 0; parts.frustumCulled = false; scene.add(parts);
 
-  initDayNight(); initAnimals(); initBoat();
+  initDayNight(); initAnimals(); initBoat(); initAir();
   setupHud(); setupInput();
   worldReady = true; applyQuality();
-  hint('Gå med spaken. Trykk på et tre for å hugge med øksa! 🪓', 6000);
+  if (NET.online) fetchPets();
+  hint(lsGet('blokkverden-kart-hint', 0) ? 'Gå med spaken. Trykk på et tre for å hugge med øksa! 🪓' : 'Nytt! Trykk på kartet oppe til venstre for å se hele verden 🗺️', 6000);
+  lsSet('blokkverden-kart-hint', 1);
 }
 
 function addAxe() {
@@ -1031,7 +1330,7 @@ function addAxe() {
 const WKEY = 'blokkverden-verden', QKEY_OPS = 'blokkverden-ko';
 const changes = new Map();
 const NET = { ver: 0, online: null, busy: false, queue: lsGet(QKEY_OPS, []), invDirty: false, invTs: 0, gifts: [], park: false,
-  boot: null, sv: {}, now: 0, timer: 0, ok: 0 };
+  boot: null, sv: {}, now: 0, timer: 0, ok: 0, pets: lsGet('blokkverden-dyr-ko', []), pv: -1, petsBusy: false };
 (function migrateWorld() {
   const d = lsGet(WKEY, null);
   if (d && d.v === 1) {   // lagring fra før felles verden: endringene sendes opp, sekken og plassen blir Ludvigs
@@ -1040,6 +1339,16 @@ const NET = { ver: 0, online: null, busy: false, queue: lsGet(QKEY_OPS, []), inv
     if (d.p && !lsGet('blokkverden-pos-L', null)) lsSet('blokkverden-pos-L', d.p);
     lsSet(WKEY, { v: 2, ch: d.ch || [], ver: 0, car: d.car || null }); lsSet(QKEY_OPS, NET.queue);
   }
+  // Stor verden (v3): rutenumre og plasser fra den lille øya flyttes OFF ruter, så alt havner på samme sted på øya.
+  const w = lsGet(WKEY, null);
+  if (w && w.v === 2) {
+    const mv = k => { const x = k % N0, z = Math.floor(k / N0) % N0, y = Math.floor(k / (N0 * N0)); return (y * N + z + OFF) * N + x + OFF; };
+    NET.queue = NET.queue.map(([k, v]) => [mv(k), v]); lsSet(QKEY_OPS, NET.queue);
+    const car = w.car ? [w.car[0] + OFF, w.car[1] + OFF, w.car[2]] : null;
+    lsSet(WKEY, { v: 3, ch: (w.ch || []).map(([k, v]) => [mv(k), v]), ver: 0, car });
+    for (const q of PLAYERS) { const p = lsGet('blokkverden-pos-' + q, null); if (p) lsSet('blokkverden-pos-' + q, [p[0] + OFF, p[1], p[2] + OFF, p[3] || 0]); }
+    const bt = lsGet('blokkverden-baat', null); if (bt) lsSet('blokkverden-baat', [bt[0] + OFF, bt[1] + OFF, bt[2]]);
+  } else if (!w) NET.queue = NET.queue.filter(([k]) => k < N * HMAX * N);
 })();
 const INV0 = { ...inv };
 function loadLocalInv(p) {
@@ -1114,7 +1423,11 @@ async function netTick() {
   NET.busy = true;
   const inWorld = mode === 'world' && worldReady;
   const body = { p: P, since: NET.ver };
-  if (inWorld) body.pos = { x: +player.x.toFixed(2), y: +player.y.toFixed(2), z: +player.z.toFixed(2), h: +player.h.toFixed(2), c: inCar ? 1 : riding ? 2 : boat.on ? 3 : 0, s: slot, w: +(player.speed || 0).toFixed(1) };
+  if (inWorld) body.pos = { x: +player.x.toFixed(2), y: +player.y.toFixed(2), z: +player.z.toFixed(2), h: +player.h.toFixed(2),
+    c: inCar ? 1 : riding ? 2 : boat.on ? 3 : air.cur ? (air.cur.kind === 'heli' ? 4 : 5) : horse ? 6 : 0, s: slot, w: +(player.speed || 0).toFixed(1), a: horse ? horse.id : '' };
+  const sendPets = NET.pets.slice(0, 30); if (sendPets.length) body.pets = sendPets;
+  const sendFig = FIG.q[0]; if (sendFig) body.fig = { id: sendFig.id, s: sendFig.s };
+  const sendDel = FIG.del[0]; if (sendDel) body.figDel = sendDel;
   const nOps = Math.min(NET.queue.length, 300); if (nOps) body.ops = NET.queue.slice(0, nOps);
   const sendInv = NET.invDirty; if (sendInv) body.inv = { ts: NET.invTs, inv };
   const sendSkin = skinDirty; if (sendSkin) body.skin = skin;
@@ -1132,6 +1445,10 @@ async function netTick() {
       if (sendSkin && skin === body.skin) { skinDirty = false; lsSet(SKEY + '-' + P, { s: skin, dirty: false }); }
       if (sendPark) NET.park = false;
       if (gift) NET.gifts.shift();
+      if (sendPets.length) { NET.pets = NET.pets.filter(o => !sendPets.includes(o)); lsSet('blokkverden-dyr-ko', NET.pets); }
+      if (sendFig) { FIG.q.shift(); sendFig.pend = 0; figSave(); }
+      if (sendDel) { FIG.del.shift(); figSave(); }
+      if (worldReady && j.pv !== NET.pv && !NET.petsBusy) fetchPets();
       if (j.full) { NET.busy = false; await netBoot(); return; }
       if (worldReady) applyRemoteOps(j.ops || []);
       NET.ver = j.ver;
@@ -1184,7 +1501,7 @@ function setOtherChar(o, q) {
   o.root.add(o.ch.root);
 }
 function updateOthers(list) {
-  for (const q of Object.keys(OTH)) if (!list[q]) { scene.remove(OTH[q].root); if (OTH[q].boat) scene.remove(OTH[q].boat); disposeChar(OTH[q].ch); delete OTH[q]; }
+  for (const q of Object.keys(OTH)) if (!list[q]) { scene.remove(OTH[q].root); if (OTH[q].boat) scene.remove(OTH[q].boat); if (OTH[q].air) scene.remove(OTH[q].air.g); disposeChar(OTH[q].ch); delete OTH[q]; }
   for (const [q, d] of Object.entries(list)) {
     let o = OTH[q];
     if (!o) {
@@ -1202,12 +1519,23 @@ function animOthers(dt) {
   for (const o of Object.values(OTH)) {
     const t = o.t; if (!t) continue;
     const px = o.x, pz = o.z;
-    if (Math.hypot(t.x - o.x, t.z - o.z) > 8) { o.x = t.x; o.z = t.z; o.y = t.y; }
+    if (Math.hypot(t.x - o.x, t.z - o.z) > (t.c === 4 || t.c === 5 ? 40 : 8)) { o.x = t.x; o.z = t.z; o.y = t.y; }
     o.x += (t.x - o.x) * k; o.y += (t.y - o.y) * k; o.z += (t.z - o.z) * k;
     let dh = t.h - o.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); o.h += dh * k;
     const p = o.ch.parts, r = o.ch.root;
     if (t.c === 3) { if (!o.boat) { o.boat = buildBoat(); scene.add(o.boat); } o.boat.visible = true; o.boat.position.set(o.x, SEA - 0.3, o.z); o.boat.rotation.set(0, o.h, 0); }
     else if (o.boat) o.boat.visible = false;
+    if (t.c === 4 || t.c === 5) {   // flyr helikopter eller fly
+      const kind = t.c === 4 ? 'heli' : 'plane';
+      if (!o.air || o.air.kind !== kind) { if (o.air) scene.remove(o.air.g); o.air = { kind, ...(kind === 'heli' ? buildHeli() : buildPlane()) }; scene.add(o.air.g); }
+      const A = o.air; A.g.visible = true; A.g.position.set(o.x, o.y, o.z); A.g.rotation.set(0, o.h, 0);
+      A.spin = (A.spin || 0) + dt * 25; if (A.rotor) A.rotor.rotation.y = A.spin; else A.prop.rotation.z = A.spin;
+      o.root.position.set(0, 0, 0); o.root.rotation.set(0, 0, 0); r.position.copy(A.g.position); r.quaternion.copy(A.g.quaternion);
+      if (kind === 'heli') { r.translateY(0.75); r.translateZ(1.25); } else { r.translateY(1.35); r.translateZ(0.85); }
+      p.legR.rotation.x = p.legL.rotation.x = -1.45; p.armR.rotation.x = p.armL.rotation.x = -1.1;
+      o.label.position.copy(r.position); o.label.position.y += 2.6;
+      continue;
+    } else if (o.air) o.air.g.visible = false;
     if (t.c === 1 || t.c === 2) {
       // sitter i bilen (sjåfør til venstre, passasjer til høyre)
       o.root.position.set(0, 0, 0); o.root.rotation.set(0, 0, 0);
@@ -1219,6 +1547,10 @@ function animOthers(dt) {
     }
     r.position.set(0, 0, 0); r.quaternion.identity(); o.label.position.set(0, 2.15, 0);
     o.root.position.set(o.x, o.y, o.z); o.root.rotation.set(0, o.h, 0);
+    if (t.c === 6) {   // rir på hest
+      r.position.y = 1.05; o.label.position.y = 3.2;
+      p.legR.rotation.x = p.legL.rotation.x = -1.2; p.armR.rotation.x = p.armL.rotation.x = -0.8; continue;
+    }
     const sp = Math.hypot(o.x - px, o.z - pz) / Math.max(dt, 0.001);
     o.walk += dt * sp * 2.2; const sw = Math.sin(o.walk) * 0.75 * Math.min(1, sp / 3);
     p.legR.rotation.x = sw; p.legL.rotation.x = -sw; p.armL.rotation.x = -sw * 0.8; p.armR.rotation.x = sw * 0.8;
@@ -1274,9 +1606,10 @@ function applyQuality() {
   const size = fin ? 2048 : 1024;
   if (sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   renderer.shadowMap.autoUpdate = fin; shadowDirty = true;
-  scene.fog.near = fin ? 40 : 26; scene.fog.far = fin ? 110 : 78;
+  applyFog();
   const cast = o => { if (o.isMesh) o.castShadow = fin; };
   player.ch.root.traverse(cast); car.g.traverse(cast); Object.values(OTH).forEach(o => o.ch && o.ch.root.traverse(cast));
+  animals.forEach(a => { if (a.parts) a.g.traverse(cast); });
   blobs.forEach(b => b.visible = !fin);
   $('qBtn').textContent = fin ? '✨ Fin' : '⚡ Rask';
 }
@@ -1348,10 +1681,14 @@ function updateDayNight(t) {
   if (f > 0.64 && f < 0.7 && dn.lastHint !== cyc) { dn.lastHint = cyc; hint('Det blir kveld 🌙 Sett ut fakler!', 3500); }
 }
 
-// ---------- Dyr ----------
-// Sauer, griser og høner går rundt. Hvor de går, regnes ut fra klokka på serveren, så alle ser dem på samme sted.
-// Holder du gress, følger de etter deg (bare hos deg).
-const animals = [];
+// ---------- Dyr og menn ----------
+// Dyr og menn går rundt et hjemsted. Hvor de går, regnes ut fra klokka på serveren, så alle ser dem på samme sted.
+// Dyr som er nær deg, kommer og følger etter (lenger unna hvis du holder gress). Menn følger etter når du vinker.
+// Hvem som følger hvem, nye hjemsteder og dyr man har satt ut, ligger i databasen (bv2:pets), så alle ser det samme.
+const animals = [], PETKINDS = ['sau', 'gris', 'høne', 'hest', 'ku', 'hund'];
+const PETEMOJI = { sau: '🐑', gris: '🐷', 'høne': '🐔', hest: '🐴', ku: '🐄', hund: '🐶', mann: '🧑' };
+const PETNAME = { sau: 'en sau', gris: 'en gris', 'høne': 'ei høne', hest: 'en hest', ku: 'ei ku', hund: 'en hund' };
+let petKind = 'sau', horse = null;
 function hash2(a, b) { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 function mkBox(w, h, d, col, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color: col })); m.position.set(x, y, z); m.castShadow = true; return m; }
 function buildAnimal(kind) {
@@ -1364,6 +1701,30 @@ function buildAnimal(kind) {
     g.add(mkBox(0.72, 0.55, 1.05, 0xf4a6b8, 0, 0.62, 0)); g.add(mkBox(0.5, 0.48, 0.42, 0xf4a6b8, 0, 0.72, 0.68)); g.add(mkBox(0.24, 0.16, 0.08, 0xe07a94, 0, 0.66, 0.92));
     g.add(mkBox(0.06, 0.06, 0.02, 0x222222, -0.12, 0.84, 0.9)); g.add(mkBox(0.06, 0.06, 0.02, 0x222222, 0.12, 0.84, 0.9));
     [[-0.22, 0.32], [0.22, 0.32], [-0.22, -0.32], [0.22, -0.32]].forEach(([x, z]) => leg(0xf4a6b8, 0.18, 0.35, x, z, 0.35));
+  } else if (kind === 'hest') {
+    const br = 0x8a5a2b, dk = 0x3b2414;
+    g.add(mkBox(0.7, 0.7, 1.7, br, 0, 1.35, 0));
+    const neck = mkBox(0.42, 0.9, 0.45, br, 0, 1.85, 0.85); neck.rotation.x = 0.45; g.add(neck);
+    g.add(mkBox(0.4, 0.4, 0.75, br, 0, 2.2, 1.25)); g.add(mkBox(0.1, 0.75, 0.5, dk, 0, 1.95, 0.7));   // hode og manke
+    g.add(mkBox(0.06, 0.06, 0.02, 0x111111, -0.2, 2.3, 1.45)); g.add(mkBox(0.06, 0.06, 0.02, 0x111111, 0.2, 2.3, 1.45));
+    g.add(mkBox(0.08, 0.16, 0.08, br, -0.14, 2.48, 1.05)); g.add(mkBox(0.08, 0.16, 0.08, br, 0.14, 2.48, 1.05));
+    const tail = mkBox(0.14, 0.75, 0.14, dk, 0, 1.25, -0.95); tail.rotation.x = -0.4; g.add(tail);
+    g.add(mkBox(0.74, 0.08, 0.6, 0xc0392b, 0, 1.72, -0.05));   // sal
+    [[-0.24, 0.62], [0.24, 0.62], [-0.24, -0.62], [0.24, -0.62]].forEach(([x, z]) => leg(br, 0.2, 1.0, x, z, 1.0));
+  } else if (kind === 'ku') {
+    g.add(mkBox(0.85, 0.75, 1.5, 0xf6f6f2, 0, 1.05, 0));
+    g.add(mkBox(0.5, 0.42, 0.52, 0x151515, 0.2, 1.2, 0.2)); g.add(mkBox(0.4, 0.5, 0.4, 0x151515, -0.25, 1.1, -0.45));
+    g.add(mkBox(0.55, 0.5, 0.5, 0xf6f6f2, 0, 1.25, 0.95)); g.add(mkBox(0.45, 0.22, 0.12, 0xf0a0a8, 0, 1.12, 1.22));
+    g.add(mkBox(0.08, 0.2, 0.08, 0xe8e0c8, -0.22, 1.58, 0.92)); g.add(mkBox(0.08, 0.2, 0.08, 0xe8e0c8, 0.22, 1.58, 0.92));
+    g.add(mkBox(0.06, 0.06, 0.02, 0x111111, -0.15, 1.36, 1.21)); g.add(mkBox(0.06, 0.06, 0.02, 0x111111, 0.15, 1.36, 1.21));
+    [[-0.28, 0.5], [0.28, 0.5], [-0.28, -0.5], [0.28, -0.5]].forEach(([x, z]) => leg(0xf6f6f2, 0.2, 0.68, x, z, 0.68));
+  } else if (kind === 'hund') {
+    const c = 0xb5793a;
+    g.add(mkBox(0.36, 0.34, 0.8, c, 0, 0.52, 0)); g.add(mkBox(0.34, 0.34, 0.36, c, 0, 0.78, 0.48)); g.add(mkBox(0.2, 0.16, 0.2, 0xd9a066, 0, 0.7, 0.72));
+    g.add(mkBox(0.08, 0.06, 0.04, 0x111111, 0, 0.76, 0.83)); g.add(mkBox(0.1, 0.2, 0.06, 0x5e3a1c, -0.18, 0.86, 0.44)); g.add(mkBox(0.1, 0.2, 0.06, 0x5e3a1c, 0.18, 0.86, 0.44));
+    g.add(mkBox(0.05, 0.05, 0.02, 0x111111, -0.09, 0.86, 0.66)); g.add(mkBox(0.05, 0.05, 0.02, 0x111111, 0.09, 0.86, 0.66));
+    const tail = new THREE.Group(); tail.position.set(0, 0.62, -0.4); const tm = mkBox(0.08, 0.08, 0.34, c, 0, 0.08, -0.14); tm.rotation.x = -0.6; tail.add(tm); g.add(tail); g.userData.tail = tail;
+    [[-0.12, 0.28], [0.12, 0.28], [-0.12, -0.28], [0.12, -0.28]].forEach(([x, z]) => leg(c, 0.12, 0.35, x, z, 0.35));
   } else {
     g.add(mkBox(0.34, 0.32, 0.44, 0xfafafa, 0, 0.42, 0)); g.add(mkBox(0.22, 0.24, 0.2, 0xfafafa, 0, 0.66, 0.2));
     g.add(mkBox(0.08, 0.1, 0.12, 0xe8312f, 0, 0.82, 0.2)); g.add(mkBox(0.08, 0.06, 0.1, 0xff9a1f, 0, 0.64, 0.34));
@@ -1371,24 +1732,81 @@ function buildAnimal(kind) {
   }
   return { g, legs };
 }
+// Menn: en tegning laget av et tall, med hår, ansikt, skjorte, bukse og sko
+function manSkin(seed) {
+  const r = rngF(seed * 7919 % 2147483646 + 1), pick = a => a[Math.floor(r() * a.length)];
+  const hair = pick(['#3b2414', '#151515', '#c99a3a', '#8a4a24', '#9a9a9a', '#e8c060']);
+  const skinC = pick(['#f2c49b', '#e0ac80', '#c68a5c', '#8d5a3a', '#f6d2b0']);
+  const shirt = pick(['#e8312f', '#2f6ff0', '#3dbb48', '#ffd92e', '#a43fd0', '#ff8a1f', '#17a2a2', '#f4f4f4']);
+  const pants = pick(['#2b3a6b', '#3b2a20', '#4a4a4a', '#1d4d8a', '#6b5a3a']);
+  const shoe = pick(['#151515', '#5e3a1c', '#7a7a7a']), hat = r() < 0.4 ? pick(['#c0392b', '#2f6ff0', '#e8b030', '#3d7a30']) : null;
+  const beard = r() < 0.35;
+  const sk = new Array(GW * GH).fill(null);
+  for (let i = 0; i < GW * GH; i++) {
+    const x = i % GW, y = Math.floor(i / GW), part = partAt[i]; if (part < 0) continue;
+    const n = PARTS[part].n; let c;
+    if (n === 'head') {
+      const lx = x - 4;
+      c = y <= 1 ? (hat && y === 0 ? hat : hair) : (lx === 0 || lx === 7) && y < 4 ? hair : skinC;
+      if (hat && y === 1) c = hat;
+      if (y === 3 && (lx === 2 || lx === 5)) c = '#151515';
+      if (y === 5 && lx >= 3 && lx <= 4) c = '#b5614a';
+      if (beard && y >= 5 && lx >= 1 && lx <= 6 && !(y === 5 && lx >= 3 && lx <= 4)) c = hair;
+    } else if (n === 'body') c = y >= 18 ? '#3b2a20' : shirt;
+    else if (n === 'armR' || n === 'armL') c = y >= 17 ? skinC : shirt;
+    else c = y >= 29 ? shoe : pants;
+    sk[i] = c;
+  }
+  return sk;
+}
+const seedOf = id => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 1000003; return h; };
+function addCreature(id, kind, hx, hz, placed) {
+  let m;
+  if (kind === 'mann') { const ch = buildCharacter(manSkin(seedOf(id))); m = { g: ch.root, legs: [], parts: ch.parts }; ch.root.traverse(o => { if (o.isMesh) o.castShadow = Q === 'fin'; }); }
+  else m = buildAnimal(kind);
+  scene.add(m.g);
+  const a = { id, kind, seed: seedOf(id), hx, hz, x: hx, z: hz, y: topBelow(Math.floor(hx), Math.floor(hz), HMAX), h: 0, walk: 0, ...m,
+    nextSound: 5000 + Math.random() * 20000, fol: '', cool: 0, placed: !!placed, wave: 0, bubble: null };
+  animals.push(a); return a;
+}
+function removeCreature(a) {
+  scene.remove(a.g); a.g.traverse(o => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } });
+  animals.splice(animals.indexOf(a), 1); if (horse === a) stopRide();
+}
+// Finn en ledig plass på land nær (x, z)
+function landNear(x, z, maxR = 10, roomy = false) {
+  for (let r = 0; r <= maxR; r += 0.7) for (let a = 0; a < 6.28; a += r ? 0.7 / r : 7) {
+    const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+    if (okSpot(px, pz) && (!roomy || !blocked(px, pz, supportAt(px, pz, HMAX)))) return [px, pz];
+  }
+  return null;
+}
 function initAnimals() {
+  // de første tolv er de samme som før på øya
   const kinds = ['sau', 'sau', 'sau', 'sau', 'gris', 'gris', 'gris', 'høne', 'høne', 'høne', 'høne', 'høne'];
-  const r = rngF(31), C = N / 2;
+  const r = rngF(31), C = OFF + N0 / 2;
   kinds.forEach((kind, i) => {
     let hx = C, hz = C;
-    for (let a = 0; a < 200; a++) { const x = 4 + r() * (N - 8), z = 4 + r() * (N - 8);
+    for (let a = 0; a < 200; a++) { const x = OFF + 4 + r() * (N0 - 8), z = OFF + 4 + r() * (N0 - 8);
       const s = topBelow(Math.floor(x), Math.floor(z), HMAX); if (s > SEA + 0.5 && Math.hypot(x - C, z - C) > 6) { hx = x; hz = z; break; } }
-    const m = buildAnimal(kind); scene.add(m.g);
-    animals.push({ kind, i, hx, hz, x: hx, z: hz, y: topBelow(Math.floor(hx), Math.floor(hz), HMAX), h: 0, walk: 0, ...m, nextSound: 5000 + r() * 20000, follow: false });
+    addCreature('a' + i, kind, hx, hz);
   });
+  // flere dyr og menn rundt i verden
+  const more = [['hest', OFF + 36, OFF + 34], ['hund', OFF + 22, OFF + 33], ['hest', OFF + 80, OFF + 26],
+    ['sau', 40, 120], ['sau', 44, 124], ['sau', 37, 130], ['ku', 55, 135], ['ku', 60, 128], ['ku', 50, 140], ['hest', 30, 112], ['hest', 62, 118],
+    ['hund', 36, 64], ['gris', 48, 145], ['høne', 52, 146], ['høne', 54, 144]];
+  more.forEach(([kind, x, z], i) => { const p = landNear(x, z, 14); if (p) addCreature('g' + i, kind, p[0], p[1]); });
+  const men = [[OFF + 24, OFF + 30], [OFF + 36, OFF + 22], [OFF + 72, OFF + 22], [OFF + 30, OFF + 40],
+    [40, 62], [30, 70], [46, 118], [36, 134], [52, 200], [36, 214]];
+  men.forEach(([x, z], i) => { const p = landNear(x, z, 14); if (p) addCreature('m' + i, 'mann', p[0], p[1]); });
 }
 function okSpot(x, z) { if (x < 1 || z < 1 || x > N - 1 || z > N - 1) return false; const s = topBelow(Math.floor(x), Math.floor(z), HMAX); return s > SEA + 0.4 && !solid(Math.floor(x), s, Math.floor(z)); }
 function animalTarget(a, seg) {
   // én plass per 5-sekunders bit, valgt fra en fast tilfeldighet. Ugyldig plass: bli stående der den var.
-  let x = a.hx, z = a.hz;
+  let x = a.hx, z = a.hz; const R = a.kind === 'mann' ? 9 : 6;
   for (let k = seg - 4; k <= seg; k++) {
-    if (hash2(a.i * 97 + 13, k) < 0.3) continue;
-    const ang = hash2(a.i, k * 3 + 1) * 6.283, rad = 1 + hash2(a.i, k * 3 + 2) * 6;
+    if (hash2(a.seed * 97 + 13, k) < 0.3) continue;
+    const ang = hash2(a.seed, k * 3 + 1) * 6.283, rad = 1 + hash2(a.seed, k * 3 + 2) * R;
     const nx = a.hx + Math.cos(ang) * rad, nz = a.hz + Math.sin(ang) * rad;
     if (okSpot(nx, nz)) { x = nx; z = nz; }
   }
@@ -1396,32 +1814,139 @@ function animalTarget(a, seg) {
 }
 const SOUNDS = { sau: () => { tone(310, 0.45, 'sawtooth', 0.025, -30); setTimeout(() => tone(290, 0.35, 'sawtooth', 0.02, -30), 120); },
   gris: () => { tone(170, 0.12, 'square', 0.035, -50); setTimeout(() => tone(150, 0.14, 'square', 0.035, -40), 160); },
-  'høne': () => { [0, 110, 220].forEach((d, k) => setTimeout(() => tone(820 + k * 60, 0.07, 'square', 0.02, 250), d)); } };
-function updateAnimals(dt, t) {
-  const T = serverNow() / 1000, seg = Math.floor(T / 5), fr = Math.min(1, (T / 5 - seg) / 0.6);
-  const grass = slot > 0 && SLOTS[slot] === B.GRASS && !inCar && !riding && !boat.on;
-  for (const a of animals) {
-    const [x0, z0] = animalTarget(a, seg - 1), [x1, z1] = animalTarget(a, seg);
-    let tx = x0 + (x1 - x0) * fr, tz = z0 + (z1 - z0) * fr;
-    const dP = Math.hypot(player.x - a.x, player.z - a.z);
-    if (grass && dP < 7) {
-      if (!a.follow) { a.follow = true; SOUNDS[a.kind](); }
-      const k = Math.max(0, dP - 1.5) / (dP || 1); tx = a.x + (player.x - a.x) * k; tz = a.z + (player.z - a.z) * k;
-    } else a.follow = false;
-    const dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz), maxS = (a.follow ? 3.2 : 2.2) * dt;
-    if (d > 15) { a.x = tx; a.z = tz; }
-    else if (d > 0.01) { const st = Math.min(d, maxS); const nx = a.x + dx / d * st, nz = a.z + dz / d * st;
-      if (okSpot(nx, nz)) { a.x = nx; a.z = nz; } a.walk += st * 7;
-      let dh = Math.atan2(dx, dz) - a.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); if (d > 0.05) a.h += dh * Math.min(1, dt * 6); }
-    const gy = topBelow(Math.floor(a.x), Math.floor(a.z), a.y + 1.2); a.y += (gy - a.y) * Math.min(1, dt * 10);
-    a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.h;
-    const sw = Math.sin(a.walk) * 0.6 * Math.min(1, d * 8);
-    a.legs.forEach((l, k) => l.rotation.x = (k % 2 === (k < 2 ? 0 : 1) ? sw : -sw));
-    a.nextSound -= dt * 1000;
-    if (a.nextSound < 0) { a.nextSound = 12000 + Math.random() * 20000; if (dP < 10) SOUNDS[a.kind](); }
-  }
+  'høne': () => { [0, 110, 220].forEach((d, k) => setTimeout(() => tone(820 + k * 60, 0.07, 'square', 0.02, 250), d)); },
+  hest: () => { [0, 90, 180, 270].forEach((d, k) => setTimeout(() => tone(700 - k * 90, 0.12, 'sawtooth', 0.025, 120), d)); },
+  ku: () => tone(140, 0.9, 'sawtooth', 0.03, -40),
+  hund: () => { tone(420, 0.08, 'square', 0.04, -150); setTimeout(() => tone(400, 0.1, 'square', 0.04, -150), 160); },
+  mann: () => { [0, 120].forEach((d, k) => setTimeout(() => tone(300 + k * 80, 0.1, 'triangle', 0.05, 40), d)); } };
+// Endringer sendes til de andre (dyr satt ut, nytt hjemsted, hvem det følger)
+function petSync(a, extra = {}) {
+  const o = { id: a.id, x: +a.hx.toFixed(1), z: +a.hz.toFixed(1), fol: a.fol, ...extra };
+  if (a.placed) o.k = a.kind;
+  NET.pets = NET.pets.filter(q => q.id !== a.id); NET.pets.push(o); lsSet('blokkverden-dyr-ko', NET.pets); netSoon(100);
 }
-
+function startFollow(a, quiet) { a.fol = P; if (!quiet) SOUNDS[a.kind](); petSync(a); }
+function stopFollow(a, cool = 0) { a.fol = ''; a.hx = a.x; a.hz = a.z; a.cool = performance.now() + cool; petSync(a); }
+function say(a, text, ms = 2600) {
+  if (a.bubble) { a.g.remove(a.bubble); a.bubble.material.map.dispose(); a.bubble.material.dispose(); }
+  const c = document.createElement('canvas'); c.width = 256; c.height = 72; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.strokeStyle = '#333'; g.lineWidth = 4; g.beginPath(); if (g.roundRect) g.roundRect(4, 4, 248, 52, 18); else g.rect(4, 4, 248, 52); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(118, 54); g.lineTo(128, 70); g.lineTo(140, 54); g.fill();
+  g.fillStyle = '#222'; g.font = 'bold 28px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 31);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); sp.scale.set(2.4, 0.68, 1); sp.position.y = a.kind === 'mann' ? 2.5 : 2.2; sp.renderOrder = 6;
+  a.g.add(sp); a.bubble = sp; a.bubbleT = performance.now() + ms;
+}
+// Den nærmeste som kan vinkes til (menn), eller som følger deg
+function nearestCreature(maxD, test) {
+  let best = null, bd = maxD;
+  for (const a of animals) { if (!test(a)) continue; const d = Math.hypot(a.x - player.x, a.z - player.z); if (d < bd) { bd = d; best = a; } }
+  return best;
+}
+function wave() {
+  const a = nearestCreature(8, a => a !== horse && (a.kind === 'mann' && (!a.fol || a.fol === P || !OTH[a.fol]) || a.fol === P)); if (!a) return;
+  player.waveT = 1.2; tone(660, 0.08, 'triangle', 0.05); tone(880, 0.1, 'triangle', 0.05);
+  if (a.fol === P) { stopFollow(a, 25000); a.wave = 1.2; say(a, a.kind === 'mann' ? 'Ok, jeg venter her! 👍' : PETEMOJI[a.kind] + ' blir her'); }
+  else { a.fol = ''; startFollow(a); a.wave = 1.6; say(a, ['Hei! Jeg blir med! 😊', 'Hallo! Vent på meg!', 'Ja, la oss gå! 👋'][a.seed % 3]); }
+}
+function placePet(x, z) {
+  const p = landNear(x, z, 1.5); if (!p) { hint('Dyr må stå på land 🏝️', 1800); return; }
+  const id = 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0');
+  const a = addCreature(id, petKind, p[0], p[1], true); a.cool = performance.now() + 6000;
+  petSync(a); SOUNDS[petKind](); thock(700, 0.08, 0.3);
+  hint(`Du satte ut ${PETNAME[petKind]}! ${PETEMOJI[petKind]}`, 2000);
+}
+// Ri på hesten: figuren styrer, hesten følger under
+function startRide(a) {
+  horse = a; a.fol = P; petSync(a); SOUNDS.hest();
+  $('rideBtn').textContent = '🐴 Gå av'; hint('Ri med spaken! Hopp går også 🐴', 2500); player.axe.visible = false;
+}
+function stopRide() {
+  const a = horse; if (!a) return; horse = null;
+  a.x = player.x; a.z = player.z; stopFollow(a, 15000);
+  const sp = landNear(player.x + Math.cos(player.h) * 1.2, player.z - Math.sin(player.h) * 1.2, 3);
+  if (sp && !blocked(sp[0], sp[1], supportAt(sp[0], sp[1], player.y + 2))) { player.x = sp[0]; player.z = sp[1]; player.y = supportAt(sp[0], sp[1], player.y + 2); }
+  $('rideBtn').textContent = '🐴 Ri'; player.axe.visible = slot === 0;
+}
+function followTarget(a, px, pz, ph, k, n) {
+  const ang = ph + Math.PI + (k - (n - 1) / 2) * 0.55, d = 1.8 + Math.floor(k / 5) * 1.2;
+  return [px + Math.sin(ang) * d, pz + Math.cos(ang) * d];
+}
+function updateAnimals(dt, t) {
+  const T = serverNow() / 1000, seg = Math.floor(T / 5), fr = Math.min(1, (T / 5 - seg) / 0.6), now = performance.now();
+  const onFoot = !inCar && !riding && !boat.on && !air.cur && !whirl.on;
+  const grass = slot > 0 && SLOTS[slot] === B.GRASS && onFoot;
+  const mine = animals.filter(a => a.fol === P && a !== horse), byOther = {}, riders = {};
+  for (const o of Object.values(OTH)) if (o.t && o.t.c === 6 && o.t.a) riders[o.t.a] = o;
+  for (const a of animals) if (a.fol && a.fol !== P) (byOther[a.fol] = byOther[a.fol] || []).push(a);
+  for (const a of animals) {
+    const dP = Math.hypot(player.x - a.x, player.z - a.z);
+    let tx, tz, speed = a.kind === 'mann' ? 1.6 : 2.2, snap = false;
+    const oth = a.fol && a.fol !== P ? OTH[a.fol] : null;
+    if (a === horse) { a.x = player.x; a.z = player.z; a.h = player.h; snap = true; }
+    else if (riders[a.id]) { const o = riders[a.id]; a.x = o.x; a.z = o.z; a.h = o.h; a.y = o.y; snap = true; }
+    else if (a.fol === P) {
+      if (dP > 30 && !whirl.on) { stopFollow(a); [tx, tz] = [a.x, a.z]; }
+      else { [tx, tz] = followTarget(a, player.x, player.z, player.h, mine.indexOf(a), mine.length); speed = 4.4; }
+    } else if (oth && oth.t && !oth.t.c) {
+      const list = byOther[a.fol]; [tx, tz] = followTarget(a, oth.x, oth.z, oth.h, list.indexOf(a), list.length); speed = 4.4;
+    } else {
+      const [x0, z0] = animalTarget(a, seg - 1), [x1, z1] = animalTarget(a, seg);
+      tx = x0 + (x1 - x0) * fr; tz = z0 + (z1 - z0) * fr;
+      // dyr som følger en som ikke er inne lenger, kan følge andre
+      if (a.kind !== 'mann' && (!a.fol || !OTH[a.fol]) && onFoot && now > a.cool && dP < (grass ? 9 : 4.5)) startFollow(a);
+    }
+    if (!snap) {
+      const dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz), maxS = speed * dt;
+      if (d > 15) { a.x = tx; a.z = tz; }
+      else if (d > 0.05) { const st = Math.min(d, maxS); const nx = a.x + dx / d * st, nz = a.z + dz / d * st;
+        if (okSpot(nx, nz)) { a.x = nx; a.z = nz; } a.walk += st * (a.kind === 'mann' ? 2.4 : 7);
+        let dh = Math.atan2(dx, dz) - a.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); if (d > 0.1) a.h += dh * Math.min(1, dt * 6); }
+      else if (a.fol === P) { let dh = Math.atan2(player.x - a.x, player.z - a.z) - a.h; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); a.h += dh * Math.min(1, dt * 3); }
+      a.moving = d > 0.05 ? Math.min(1, d * 8) : 0;
+      const gy = topBelow(Math.floor(a.x), Math.floor(a.z), a.y + 1.2); a.y += (gy - a.y) * Math.min(1, dt * 10);
+    } else { a.walk += (a === horse ? player.speed || 0 : riders[a.id].t.w || 0) * dt * 1.6; a.moving = Math.min(1, (a === horse ? player.speed || 0 : riders[a.id].t.w || 0) / 3); }
+    a.g.position.set(a.x, a.y, a.z); a.g.rotation.y = a.h;
+    if (a.parts) {   // mann
+      const p = a.parts, sw = Math.sin(a.walk) * 0.7 * a.moving;
+      p.legR.rotation.x = sw; p.legL.rotation.x = -sw; p.armL.rotation.x = -sw * 0.8;
+      if (a.wave > 0) { a.wave -= dt; p.armR.rotation.x = Math.PI; p.armR.rotation.z = Math.sin(now * 0.02) * 0.4; } else { p.armR.rotation.x = sw * 0.8; p.armR.rotation.z = 0; }
+    } else {
+      const sw = Math.sin(a.walk) * 0.6 * a.moving;
+      a.legs.forEach((l, k) => l.rotation.x = (k % 2 === (k < 2 ? 0 : 1) ? sw : -sw));
+      if (a.g.userData.tail) a.g.userData.tail.rotation.y = Math.sin(now * (a.fol === P ? 0.03 : 0.008)) * 0.6;
+    }
+    if (a.bubble && now > a.bubbleT) { a.g.remove(a.bubble); a.bubble.material.map.dispose(); a.bubble.material.dispose(); a.bubble = null; }
+    a.nextSound -= dt * 1000;
+    if (a.nextSound < 0) { a.nextSound = 12000 + Math.random() * 20000; if (dP < 10 && a.kind !== 'mann') SOUNDS[a.kind](); }
+  }
+  // knapper: ri og vink
+  const nearHorse = onFoot && !horse ? nearestCreature(3, a => a.kind === 'hest' && (!a.fol || a.fol === P)) : null;
+  $('rideBtn').classList.toggle('hidden', !horse && !nearHorse);
+  const w = onFoot && !horse ? nearestCreature(8, a => a.kind === 'mann' && (!a.fol || a.fol === P || !OTH[a.fol]) || a.fol === P) : null;
+  $('waveBtn').classList.toggle('hidden', !w);
+  if (w) $('waveBtn').textContent = w.fol === P ? '✋ Bli her' : '👋 Vink';
+}
+// Dyr og menn fra databasen: nye hjemsteder, hvem de følger, og dyr som er satt ut
+async function fetchPets() {
+  NET.petsBusy = true;
+  try {
+    const r = await fetch('/api/bv?pets=1', { cache: 'no-store' }); const j = await r.json(); if (!j.pets) throw 0;
+    const mineQ = new Set(NET.pets.map(o => o.id));
+    for (const [id, v] of Object.entries(j.pets)) {
+      if (mineQ.has(id)) continue;
+      let a = animals.find(q => q.id === id);
+      if (!a) { if (id[0] !== 'p' || !PETKINDS.includes(v.k)) continue; a = addCreature(id, v.k, v.x, v.z, true); a.x = v.x; a.z = v.z; }
+      if (a === horse) continue;
+      if (a.fol === P && v.fol !== P && v.fol) { a.fol = v.fol; continue; }   // en annen har tatt over
+      if (a.fol === P && !v.fol) continue;   // vi har den; vår endring kommer
+      a.fol = v.fol || ''; if (!a.fol || a.fol !== P) { a.hx = v.x; a.hz = v.z; }
+    }
+    for (const a of animals.slice()) if (a.placed && !j.pets[a.id] && !mineQ.has(a.id)) removeCreature(a);
+    NET.pv = j.pv;
+  } catch (e) {}
+  NET.petsBusy = false;
+}
 // ---------- Skattejakt ----------
 // Hver dag gjemmes fem nye kister. Et merke øverst i hjørnet av verden sier hvilken dag kistene er lagt ut for,
 // så det skjer bare én gang per dag for alle. Pila oppe viser vei til nærmeste kiste.
@@ -1433,10 +1958,10 @@ function ensureChests() {
   const day = Math.floor((serverNow() + 3600000) / 86400000), mark = 30 + day % 10;
   if (world[MARK_K()] === mark) return;
   const r = rngF(day % 2147483646 + 1), list = [], C = N / 2;
-  for (let a = 0; a < 300 && list.length < 5; a++) {
+  for (let a = 0; a < 4000 && list.length < 5; a++) {
     const x = 2 + Math.floor(r() * (N - 4)), z = 2 + Math.floor(r() * (N - 4)), y = topBelow(x, z, HMAX - 2);
     const under = get(x, y - 1, z);
-    if (y < SEA || y >= HMAX - 2 || ![B.GRASS, B.SAND, B.DIRT, B.STONE].includes(under) || Math.hypot(x - C, z - C) < 6) continue;
+    if (y < SEA || y >= HMAX - 2 || ![B.GRASS, B.SAND, B.DIRT, B.STONE, B.SNOW].includes(under) || Math.hypot(x - C, z - C) < 6) continue;
     if (list.some(c => Math.abs(c[0] - x) + Math.abs(c[2] - z) < 8)) continue;
     decos.delete(id3(x, y, z)); list.push([x, y, z, B.CHEST]);
   }
@@ -1501,22 +2026,26 @@ function initBoat() {
 }
 function toggleBoat() {
   if (!boat.on) {
-    boat.on = true; boat.v = 0; $('jumpBtn').classList.add('hidden'); $('hotbar').classList.add('hidden'); $('carBtn').classList.add('hidden'); $('giftBtn').classList.add('hidden');
-    player.axe.visible = false; crack.visible = false; outline.visible = false; $('boatBtn').textContent = '🏖️ Gå i land';
-    hint('Ro med spaken! ⛵', 2500); tone(260, 0.3, 'sine', 0.05, -80);
+    boat.on = true; boat.v = 0; $('jumpBtn').classList.add('hidden'); $('carBtn').classList.add('hidden'); $('giftBtn').classList.add('hidden');
+    crack.visible = false; outline.visible = false; $('boatBtn').textContent = '🏖️ Gå i land';
+    hint('Ro med spaken! Velg en blokk og trykk i vannet for å bygge din egen øy 🏝️', 3500); tone(260, 0.3, 'sine', 0.05, -80);
   } else {
     // finn land like ved
     for (let r = 1.2; r < 4; r += 0.4) for (let a = 0; a < 6.28; a += 0.4) {
       const x = boat.x + Math.cos(a) * r, z = boat.z + Math.sin(a) * r, s = supportAt(x, z, HMAX);
       if (s > SEA && !blocked(x, z, s)) {
-        player.x = x; player.z = z; player.y = s; boat.on = false; boat.v = 0;
-        $('jumpBtn').classList.remove('hidden'); $('hotbar').classList.remove('hidden'); $('boatBtn').textContent = '⛵ Båt'; player.axe.visible = slot === 0;
-        const p = player.ch.parts; p.legR.rotation.x = p.legL.rotation.x = p.armR.rotation.x = p.armL.rotation.x = 0;
-        lsSet('blokkverden-baat', [+boat.x.toFixed(2), +boat.z.toFixed(2), +boat.h.toFixed(2)]); return;
+        player.x = x; player.z = z; player.y = s; leaveBoatHere(); return;
       }
     }
     hint('Ro nærmere land først 🏝️', 1800);
   }
+}
+function leaveBoatHere() {
+  boat.on = false; boat.v = 0;
+  $('jumpBtn').classList.remove('hidden'); $('boatBtn').textContent = '⛵ Båt'; player.axe.visible = slot === 0;
+  const p = player.ch.parts; p.legR.rotation.x = p.legL.rotation.x = p.armR.rotation.x = p.armL.rotation.x = 0;
+  player.ch.root.rotation.set(0, player.h, 0);
+  lsSet('blokkverden-baat', [+boat.x.toFixed(2), +boat.z.toFixed(2), +boat.h.toFixed(2)]);
 }
 function updateBoat(dt, t) {
   if (boat.on) {
@@ -1533,9 +2062,10 @@ function updateBoat(dt, t) {
     player.x = boat.x; player.z = boat.z; player.y = SEA - 0.05; player.h = boat.h;
     const r = player.ch.root; r.position.copy(boat.g.position); r.quaternion.copy(boat.g.quaternion); r.translateY(0.2); r.translateZ(-0.6);
     const p = player.ch.parts, s = Math.sin(t * 0.006) * 0.6 * Math.min(1, Math.abs(boat.v));
-    p.legR.rotation.x = p.legL.rotation.x = -1.45; p.armR.rotation.x = -1.2 + s; p.armL.rotation.x = -1.2 + s;
+    p.legR.rotation.x = p.legL.rotation.x = -1.45; p.armL.rotation.x = -1.2 + s;
+    if (player.swing > 0) { player.swing = Math.max(0, player.swing - dt * 3.4); p.armR.rotation.x = -2.2 * Math.sin(player.swing * Math.PI); } else p.armR.rotation.x = -1.2 + s;
   }
-  $('boatBtn').classList.toggle('hidden', !boat.on && (inCar || riding || Math.hypot(player.x - boat.x, player.z - boat.z) > 3.2));
+  $('boatBtn').classList.toggle('hidden', whirl.on || !boat.on && (inCar || riding || air.cur || horse || Math.hypot(player.x - boat.x, player.z - boat.z) > 3.2));
 }
 
 // ---------- Kamera: ta bilde ----------
@@ -1553,31 +2083,385 @@ async function takePhoto() {
   hint('📷 Bildet er lagret', 1800);
 }
 
+// ---------- Kart ----------
+// Et bilde av hele verden ovenfra, én prikk per rute. Søyler som endres, tegnes på nytt.
+// Lite kart i hjørnet (følger deg), og stort kart når man trykker på det: dra, zoom, trykk et sted og «Gå dit».
+const MAPCOL = { 1: [95, 168, 58], 2: [138, 90, 50], 3: [139, 139, 139], 4: [227, 212, 150], 5: [107, 74, 38], 6: [63, 143, 42], 7: [185, 138, 78],
+  8: [165, 64, 46], 9: [190, 225, 245], 10: [120, 120, 120], 11: [255, 200, 60], 12: [138, 90, 43], 13: [138, 90, 43], 14: [216, 50, 42], 15: [47, 111, 240],
+  16: [59, 143, 224], 17: [255, 217, 46], 18: [255, 217, 46], 19: [224, 49, 43], 20: [246, 250, 252], 21: [224, 201, 140], 22: [79, 168, 58], 23: [168, 216, 244],
+  24: [31, 90, 42], 25: [58, 60, 64], 26: [244, 244, 244] };
+let mapCan = null, mapImg = null, mapAll = true;
+const mapCols = new Set();
+function mapDirty(x, z) { mapCols.add(z * N + x); }
+function mapDirtyAll() { mapAll = true; }
+function mapColumn(x, z) {
+  let y = HMAX - 1, t = 0;
+  for (; y >= 0; y--) { t = world[id3(x, y, z)]; if (t && t < 30 && t !== B.TORCH) break; }
+  let c = MAPCOL[t] || [227, 212, 150], k = 0.78 + y / HMAX * 0.5;
+  if (y + 1 < SEA && t !== B.WATER) { const d = Math.min(1, (SEA - y - 1) / 3); c = [40 + (1 - d) * 60, 110 + (1 - d) * 60, 200 + (1 - d) * 25]; k = 1; }
+  else if (x > 0 && z > 0) { const l = colTopFast(x - 1, z - 1); k *= l > y + 1 ? 0.82 : l < y + 1 ? 1.1 : 1; }
+  const o = (z * N + x) * 4, d = mapImg.data;
+  d[o] = Math.min(255, c[0] * k); d[o + 1] = Math.min(255, c[1] * k); d[o + 2] = Math.min(255, c[2] * k); d[o + 3] = 255;
+}
+function colTopFast(x, z) { for (let y = HMAX - 1; y >= 0; y--) { const t = world[id3(x, y, z)]; if (t && t < 30) return y + 1; } return 0; }
+function mapFlush() {
+  if (!mapCan) { mapCan = document.createElement('canvas'); mapCan.width = mapCan.height = N; mapImg = mapCan.getContext('2d').createImageData(N, N); }
+  if (mapAll) { for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) mapColumn(x, z); mapAll = false; mapCols.clear(); }
+  else if (mapCols.size) { for (const k of mapCols) { const x = k % N, z = Math.floor(k / N); mapColumn(x, z); if (x + 1 < N && z + 1 < N) mapColumn(x + 1, z + 1); } mapCols.clear(); }
+  else return;
+  mapCan.getContext('2d').putImageData(mapImg, 0, 0);
+}
+const SEA_CSS = '#2a6ec4';
+function drawMarkers(g, X, Y, s, big) {
+  const em = (txt, x, z, size) => { g.font = size + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, X(x), Y(z)); };
+  const es = big ? Math.max(18, Math.min(34, s * 5)) : 16;
+  if (big) for (const [k, v] of changes) if (v === B.CHEST) em('🎁', k % N + 0.5, Math.floor(k / N) % N + 0.5, es * 0.8);
+  em('🚗', car.x, car.z, es); em('⛵', boat.x, boat.z, es);
+  if (!(air.cur === air.heli)) em('🚁', air.heli.x, air.heli.z, es);
+  if (!(air.cur === air.plane)) em('✈️', air.plane.x, air.plane.z, es);
+  if (big) for (const a of animals) if (a.kind === 'mann' || a.fol === P) { g.fillStyle = a.kind === 'mann' ? '#ffd92e' : '#fff'; g.beginPath(); g.arc(X(a.x), Y(a.z), big ? 4 : 2.5, 0, 7); g.fill(); }
+  for (const [q, o] of Object.entries(OTH)) {
+    const x = X(o.x), y = Y(o.z), r = big ? 13 : 11;
+    g.fillStyle = SHIRT[q] || '#333'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
+    g.fillStyle = '#fff'; g.font = 'bold ' + (r + 3) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q, x, y + 1);
+  }
+  // meg: pil som peker dit jeg ser
+  const x = X(player.x), y = Y(player.z), r = big ? 15 : 13, h = player.h;
+  g.save(); g.translate(x, y); g.rotate(-h + Math.PI);
+  g.fillStyle = SHIRT[P] || '#e33'; g.strokeStyle = '#fff'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(0, -r * 1.25); g.lineTo(r * 0.85, r * 0.8); g.lineTo(0, r * 0.4); g.lineTo(-r * 0.85, r * 0.8); g.closePath(); g.fill(); g.stroke(); g.restore();
+}
+let miniT = 0;
+function drawMini(t) {
+  if (t - miniT < 150) return; miniT = t; mapFlush();
+  const cv = $('mini'), g = cv.getContext('2d'), W = cv.width, s = 2;
+  g.save(); g.clearRect(0, 0, W, W); g.beginPath(); g.arc(W / 2, W / 2, W / 2, 0, 7); g.clip();
+  g.fillStyle = SEA_CSS; g.fillRect(0, 0, W, W);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(mapCan, W / 2 - player.x * s, W / 2 - player.z * s, N * s, N * s);
+  g.scale(2, 2);
+  drawMarkers(g, x => W / 4 + (x - player.x) * s / 2, z => W / 4 + (z - player.z) * s / 2, 1, false);
+  g.restore();
+}
+// Stort kart
+const MAPV = { open: false, cx: N / 2, cz: N / 2, s: 2, pin: null, ptrs: new Map(), pinch: 0 };
+const PLACES = [['Øya', OFF + 28, OFF + 28], ['Flyplassen', OFF + 88, OFF + 9], ['Snølandet', 46, 38], ['Skogen', 46, 128], ['Ørkenen', 46, 222], ['Havet', 200, 210]];
+function openMap() {
+  if (whirl.on) return;
+  const m = $('map'); m.classList.remove('hidden'); MAPV.open = true; MAPV.pin = null; $('goBtn').classList.add('hidden');
+  const cv = $('mapCv'); cv.width = innerWidth * Math.min(2, devicePixelRatio); cv.height = innerHeight * Math.min(2, devicePixelRatio);
+  MAPV.fit = Math.min(innerWidth, innerHeight) / (N + 30);
+  MAPV.s = MAPV.fit; MAPV.cx = N / 2; MAPV.cz = N / 2 + 6;
+  $('mapTitle').textContent = air.cur ? '🗺️ Land først for å bruke «Gå dit»' : '🗺️ Trykk der du vil dra';
+  tone(520, 0.08, 'triangle', 0.05); tone(780, 0.1, 'triangle', 0.05); drawMap();
+}
+function closeMap() { $('map').classList.add('hidden'); MAPV.open = false; }
+function drawMap() {
+  if (!MAPV.open) return; mapFlush();
+  const cv = $('mapCv'), g = cv.getContext('2d'), k = cv.width / innerWidth, W = innerWidth, H = innerHeight, s = MAPV.s;
+  g.setTransform(k, 0, 0, k, 0, 0);
+  g.fillStyle = SEA_CSS; g.fillRect(0, 0, W, H);
+  const X = x => W / 2 + (x - MAPV.cx) * s, Y = z => H / 2 + (z - MAPV.cz) * s;
+  g.imageSmoothingEnabled = false; g.drawImage(mapCan, X(0), Y(0), N * s, N * s);
+  g.strokeStyle = '#ffffff30'; g.lineWidth = 2; g.strokeRect(X(0), Y(0), N * s, N * s);
+  g.font = 'bold ' + Math.max(15, Math.min(28, s * 6)) + 'px "Trebuchet MS", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const [name, x, z] of PLACES) { g.lineWidth = 5; g.strokeStyle = '#0008'; g.strokeText(name, X(x), Y(z)); g.fillStyle = '#fff'; g.fillText(name, X(x), Y(z)); }
+  drawMarkers(g, X, Y, s, true);
+  if (MAPV.pin) {
+    const x = X(MAPV.pin[0]), y = Y(MAPV.pin[1]);
+    g.fillStyle = '#ffd92e88'; g.beginPath(); g.arc(x, y, 18 + Math.sin(performance.now() * 0.008) * 4, 0, 7); g.fill();
+    g.font = '40px system-ui, sans-serif'; g.textBaseline = 'bottom'; g.fillText('📍', x, y + 4);
+  }
+}
+function setupMap() {
+  const cv = $('mapCv'), P2 = MAPV.ptrs;
+  $('mini').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); ac(); openMap(); });
+  $('mapClose').onclick = () => { closeMap(); tone(400, 0.08, 'triangle', 0.05); };
+  $('mapMe').onclick = () => { MAPV.cx = player.x; MAPV.cz = player.z; MAPV.s = Math.max(MAPV.s, MAPV.fit * 3); drawMap(); };
+  const zoom = (f, ox = innerWidth / 2, oy = innerHeight / 2) => {
+    const s0 = MAPV.s, s1 = Math.max(MAPV.fit * 0.8, Math.min(14, s0 * f));
+    MAPV.cx += (ox - innerWidth / 2) / s0 - (ox - innerWidth / 2) / s1; MAPV.cz += (oy - innerHeight / 2) / s0 - (oy - innerHeight / 2) / s1; MAPV.s = s1; drawMap();
+  };
+  $('zoomIn').onclick = () => zoom(1.6); $('zoomOut').onclick = () => zoom(1 / 1.6);
+  cv.addEventListener('wheel', e => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX, e.clientY); }, { passive: false });
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); P2.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() });
+    if (P2.size === 2) { const [a, b] = [...P2.values()]; MAPV.pinch = Math.hypot(a.x - b.x, a.y - b.y); MAPV.moved = true; } else MAPV.moved = false; });
+  cv.addEventListener('pointermove', e => {
+    const p = P2.get(e.pointerId); if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (Math.hypot(p.x - p.sx, p.y - p.sy) > 8) MAPV.moved = true;
+    if (P2.size === 2) { const [a, b] = [...P2.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (MAPV.pinch) zoom(d / MAPV.pinch, (a.x + b.x) / 2, (a.y + b.y) / 2); MAPV.pinch = d; }
+    else if (MAPV.moved) { MAPV.cx -= dx / MAPV.s; MAPV.cz -= dy / MAPV.s; drawMap(); }
+  });
+  const up = e => {
+    const p = P2.get(e.pointerId); P2.delete(e.pointerId); if (P2.size < 2) MAPV.pinch = 0;
+    if (!p || MAPV.moved || P2.size || performance.now() - p.t > 700) return;
+    const x = MAPV.cx + (e.clientX - innerWidth / 2) / MAPV.s, z = MAPV.cz + (e.clientY - innerHeight / 2) / MAPV.s;
+    if (x < -30 || z < -30 || x > N + 30 || z > N + 30) return;
+    MAPV.pin = [x, z]; tone(880, 0.07, 'triangle', 0.05);
+    const land = x >= 0 && z >= 0 && x < N && z < N && colTop(Math.floor(x), Math.floor(z)) > SEA;
+    $('goBtn').textContent = land ? '🌪️ Gå dit!' : '🌪️ Gå dit! (med båt ⛵)';
+    $('goBtn').classList.toggle('hidden', !!air.cur); drawMap();
+  };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { P2.delete(e.pointerId); MAPV.pinch = 0; });
+  $('goBtn').onclick = () => { if (MAPV.pin) startWhirl(MAPV.pin[0], MAPV.pin[1]); };
+}
+
+// ---------- Virvelvind ----------
+// Figuren løftes og snurrer i en virvel av blader og støv, alt blir hvitt, og så lander man der man trykket.
+// Dyr og menn som følger deg, blir med.
+const whirl = { on: false, t: 0, moved: false };
+let whirlMesh = null;
+function startWhirl(tx, tz) {
+  if (whirl.on || air.cur) return;
+  closeMap();
+  if (inCar || riding) toggleCar();
+  Object.assign(whirl, { on: true, t: 0, moved: false, tx, tz, y0: player.y, fromBoat: boat.on });
+  if (!whirlMesh) {
+    whirlMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.16, 0.16, 0.16), new THREE.MeshLambertMaterial({ color: 0xffffff }), 90);
+    whirlMesh.frustumCulled = false; const c = new THREE.Color();
+    for (let i = 0; i < 90; i++) whirlMesh.setColorAt(i, c.set([0xffffff, 0xdddddd, 0x6bb544, 0xc9b98a, 0x4da033][i % 5]));
+    scene.add(whirlMesh);
+  }
+  whirlMesh.visible = true;
+  // vindlyd
+  const a = ac(); if (a) { const len = 2.6, b = a.createBuffer(1, a.sampleRate * len, a.sampleRate), ch = b.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t0 = a.currentTime;
+    f.type = 'bandpass'; f.Q.value = 3; f.frequency.setValueAtTime(250, t0); f.frequency.exponentialRampToValueAtTime(1600, t0 + 1.3); f.frequency.exponentialRampToValueAtTime(300, t0 + 2.6);
+    g.gain.setValueAtTime(0.001, t0); g.gain.exponentialRampToValueAtTime(0.5, t0 + 0.8); g.gain.exponentialRampToValueAtTime(0.001, t0 + 2.6);
+    src.buffer = b; src.connect(f).connect(g).connect(a.destination); src.start(); }
+  crack.visible = outline.visible = false; hint('Wiiiiiii! 🌪️', 2000);
+}
+function arrive() {
+  let x = whirl.tx, z = whirl.tz;
+  const followers = animals.filter(a => a.fol === P && a !== horse);
+  const land = x >= 1 && z >= 1 && x < N - 1 && z < N - 1 && colTop(Math.floor(x), Math.floor(z)) > SEA ? landNear(x, z, 8, true) : null;
+  if (land) {
+    if (boat.on) leaveBoatHere();
+    [player.x, player.z] = land; player.y = supportAt(player.x, player.z, HMAX);
+  } else {
+    // hav: båten kommer
+    x = Math.max(-25, Math.min(N + 25, x)); z = Math.max(-25, Math.min(N + 25, z));
+    let spot = null;
+    for (let r = 0; r < 12 && !spot; r += 0.8) for (let a = 0; a < 6.28; a += 0.6) { const px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      if (isSea(px, pz) && isSea(px + 1.4, pz) && isSea(px - 1.4, pz) && isSea(px, pz + 1.4) && isSea(px, pz - 1.4)) { spot = [px, pz]; break; } }
+    if (!spot) { const l = landNear(x, z, 20, true); if (l) { if (boat.on) leaveBoatHere(); [player.x, player.z] = l; player.y = supportAt(l[0], l[1], HMAX); } }
+    else { boat.x = spot[0]; boat.z = spot[1]; if (horse) stopRide(); if (!boat.on) toggleBoat(); }
+  }
+  followers.forEach((a, i) => { if (boat.on) { stopFollow(a); return; } const p = landNear(player.x + Math.sin(i * 1.3) * 2, player.z + Math.cos(i * 1.3) * 2, 6);
+    if (p) { a.x = p[0]; a.z = p[1]; a.y = topBelow(Math.floor(a.x), Math.floor(a.z), HMAX); a.hx = a.x; a.hz = a.z; petSync(a); } });
+  camTarget.set(player.x, player.y + 1.45, player.z); cullChunks(); saveWorld(); netSoon();
+}
+function updateWhirl(dt) {
+  whirl.t += dt; const t = whirl.t;
+  if (t >= 1.3 && !whirl.moved) { whirl.moved = true; arrive(); whirl.y0 = boat.on ? SEA - 0.05 : player.y; }
+  const lift = t < 1.3 ? Math.min(1, t / 1.1) * 2.6 : Math.max(0, 1 - (t - 1.3) / 1.1) * 2.6;
+  const op = t < 1.3 ? Math.max(0, (t - 0.55) / 0.7) : Math.max(0, 1 - (t - 1.3) / 0.6);
+  $('whirl').style.opacity = op;
+  const spin = t < 1.3 ? 6 + t * 14 : Math.max(0, 24 - (t - 1.3) * 20);
+  player.spin = (player.spin || 0) + spin * dt;
+  const r = boat.on ? null : player.ch.root, cy = whirl.y0 + lift;
+  if (r) { r.position.set(player.x, cy, player.z); r.rotation.set(0, player.h + player.spin, 0);
+    const p = player.ch.parts; p.armR.rotation.x = p.armL.rotation.x = -2.4; p.legR.rotation.x = Math.sin(t * 20) * 0.4; p.legL.rotation.x = -Math.sin(t * 20) * 0.4; }
+  if (horse) { horse.x = player.x; horse.z = player.z; horse.y = cy - 0.95; horse.g.position.set(horse.x, horse.y, horse.z); horse.g.rotation.y = player.h + player.spin; }
+  const fade = t < 0.3 ? t / 0.3 : t > 2.2 ? Math.max(0, (2.6 - t) / 0.4) : 1;
+  for (let i = 0; i < 90; i++) {
+    const hh = ((i * 0.37 + t * 2.4) % 3.6), ang = i * 2.4 + t * (7 + (i % 5)), rad = (0.5 + (i % 7) * 0.12 + hh * 0.35) * fade;
+    _m.makeRotationY(ang); _m.setPosition(player.x + Math.cos(ang) * rad, whirl.y0 + hh - 0.2, player.z + Math.sin(ang) * rad);
+    const sc = fade * (0.6 + (i % 3) * 0.3); _m.scale(_v3.set(sc, sc, sc)); whirlMesh.setMatrixAt(i, _m);
+  }
+  whirlMesh.instanceMatrix.needsUpdate = true;
+  if (t >= 2.6) {
+    whirl.on = false; whirlMesh.visible = false; $('whirl').style.opacity = 0; player.spin = 0;
+    if (r) { r.rotation.set(0, player.h, 0); const p = player.ch.parts; p.armR.rotation.x = p.armL.rotation.x = 0; }
+  }
+}
+const _v3 = new THREE.Vector3();
+
+// ---------- Helikopter og fly ----------
+// Står på flyplassen øst på øya. Hver spiller har sitt eget, og det blir stående der man landet.
+// Ingen krasj: treffer man bakken eller en vegg, spretter man bare litt.
+const AKEY = 'blokkverden-fly';
+const air = { cur: null, heli: null, plane: null };
+function buildHeli() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const red = 0xe8312f, yel = 0xffd92e, dark = 0x2a2c30;
+  body.add(mkBox(1.7, 1.5, 2.6, red, 0, 1.15, 0.1));
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 0.9), new THREE.MeshLambertMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.5 }));
+  glass.position.set(0, 1.35, 1.65); body.add(glass);
+  body.add(mkBox(1.72, 0.18, 2.62, yel, 0, 0.72, 0.1));
+  body.add(mkBox(0.35, 0.35, 3.2, red, 0, 1.45, -2.6)); body.add(mkBox(0.12, 1.0, 0.6, yel, 0, 1.85, -4.05));
+  body.add(mkBox(0.3, 0.35, 0.3, dark, 0, 2.05, 0.1));
+  [-0.75, 0.75].forEach(x => { body.add(mkBox(0.12, 0.12, 3.0, dark, x, 0.08, 0.1)); body.add(mkBox(0.1, 0.5, 0.1, dark, x, 0.35, 0.8)); body.add(mkBox(0.1, 0.5, 0.1, dark, x, 0.35, -0.6)); });
+  const rotor = new THREE.Group(); rotor.position.set(0, 2.25, 0.1);
+  rotor.add(mkBox(7.2, 0.06, 0.34, dark, 0, 0, 0)); rotor.add(mkBox(0.34, 0.06, 7.2, dark, 0, 0, 0)); body.add(rotor);
+  const tail = new THREE.Group(); tail.position.set(0.22, 1.6, -4.0); tail.add(mkBox(0.05, 1.3, 0.16, dark, 0, 0, 0)); body.add(tail);
+  return { g, body, rotor, tail };
+}
+function buildPlane() {
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+  const white = 0xf4f4f4, blue = 0x2f6ff0, dark = 0x2a2c30;
+  body.add(mkBox(1.2, 1.2, 6.0, white, 0, 1.6, 0)); body.add(mkBox(1.22, 0.25, 6.02, blue, 0, 1.45, 0));
+  body.add(mkBox(0.9, 0.9, 0.6, blue, 0, 1.6, 3.25));
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.55, 1.4), new THREE.MeshLambertMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.5 }));
+  glass.position.set(0, 2.35, 0.9); body.add(glass);
+  body.add(mkBox(10, 0.16, 1.7, white, 0, 1.75, 0.6)); body.add(mkBox(0.9, 0.17, 1.72, blue, -4.6, 1.75, 0.6)); body.add(mkBox(0.9, 0.17, 1.72, blue, 4.6, 1.75, 0.6));
+  body.add(mkBox(3.6, 0.12, 1.0, white, 0, 1.9, -2.6)); body.add(mkBox(0.14, 1.4, 1.1, blue, 0, 2.6, -2.6));
+  [[-1.1, 0.8], [1.1, 0.8], [0, -2.4]].forEach(([x, z]) => { body.add(mkBox(0.1, 0.8, 0.1, dark, x, 0.7, z)); body.add(mkBox(0.22, 0.44, 0.44, dark, x, 0.22, z)); });
+  const prop = new THREE.Group(); prop.position.set(0, 1.6, 3.6); prop.add(mkBox(0.22, 2.6, 0.08, dark, 0, 0, 0)); prop.add(mkBox(0.25, 0.25, 0.3, 0xffd92e, 0, 0, 0)); body.add(prop);
+  return { g, body, prop };
+}
+function initAir() {
+  const sv = lsGet(AKEY, null) || {};
+  const mk = (kind, def) => {
+    const m = kind === 'heli' ? buildHeli() : buildPlane(), o = { kind, ...m, x: def[0], z: def[1], h: def[2], v: 0, vy: 0, spin: 0, pitch: 0, roll: 0, ground: true, gas: 0 };
+    const s0 = sv[kind]; if (s0 && s0[0] > -40 && s0[0] < N + 40) { o.x = s0[0]; o.z = s0[2]; o.h = s0[3]; }
+    o.y = airFloor(o, o.x, o.z, HMAX); scene.add(o.g); placeAir(o); return o;
+  };
+  air.heli = mk('heli', AIRFIELD.heli); air.plane = mk('plane', AIRFIELD.plane);
+}
+function saveAir() { const f = o => [+o.x.toFixed(2), +o.y.toFixed(2), +o.z.toFixed(2), +o.h.toFixed(2)]; lsSet(AKEY, { heli: f(air.heli), plane: f(air.plane) }); }
+// Høyeste bakke under fartøyet (noen punkter rundt), eller havet
+function airFloor(o, x, z, fromY) {
+  const pts = o.kind === 'heli' ? [[0, 0], [-0.8, 1.3], [0.8, 1.3], [-0.8, -1.1], [0.8, -1.1]] : [[0, 2.4], [-1.1, 0.8], [1.1, 0.8], [0, -2.4]];
+  const s = Math.sin(o.h), c = Math.cos(o.h); let g = SEA - 0.25;
+  for (const [ox, oz] of pts) { const px = x + c * ox + s * oz, pz = z - s * ox + c * oz; g = Math.max(g, topBelow(Math.floor(px), Math.floor(pz), fromY + 0.6)); }
+  return g;
+}
+// Treffer fartøyet en blokk på den nye plassen?
+function airHit(o, x, z, y) {
+  const pts = o.kind === 'heli' ? [[0, 2.1], [0, -4.0], [-0.9, 0], [0.9, 0]] : [[0, 3.4], [-4.8, 0.6], [4.8, 0.6], [0, -3.0], [-2.4, 0.6], [2.4, 0.6]];
+  const s = Math.sin(o.h), c = Math.cos(o.h);
+  for (const [ox, oz] of pts) { const px = x + c * ox + s * oz, pz = z - s * ox + c * oz;
+    for (let k = Math.floor(y + 0.5); k <= Math.floor(y + 2.2); k++) if (solid(Math.floor(px), k, Math.floor(pz))) return true; }
+  return x < -40 || z < -40 || x > N + 40 || z > N + 40;
+}
+function placeAir(o) {
+  o.g.position.set(o.x, o.y, o.z); o.g.rotation.set(0, 0, 0); o.g.rotateY(o.h); o.g.rotateX(o.pitch); o.g.rotateZ(o.roll);
+  if (o.rotor) { o.rotor.rotation.y = o.spin; o.tail.rotation.x = o.spin * 2; } else o.prop.rotation.z = o.spin;
+}
+function nearAir() {
+  if (inCar || riding || boat.on || horse || whirl.on || air.cur) return null;
+  for (const o of [air.heli, air.plane]) if (Math.hypot(player.x - o.x, player.z - o.z) < (o.kind === 'plane' ? 4.5 : 3.6) && Math.abs(player.y - o.y) < 3) return o;
+  return null;
+}
+function toggleAir(o) {
+  if (!air.cur) {
+    air.cur = o; o.v = 0; o.vy = 0;
+    ['jumpBtn', 'hotbar', 'carBtn', 'giftBtn', 'pets'].forEach(id => $(id).classList.add('hidden'));
+    $('flyPad').classList.remove('hidden'); $('speed').classList.remove('hidden');
+    $('upBtn').textContent = o.kind === 'heli' ? '⬆' : '🚀'; $('downBtn').textContent = o.kind === 'heli' ? '⬇' : '🛑';
+    player.axe.visible = false; crack.visible = false; outline.visible = false;
+    hint(o.kind === 'heli' ? 'Hold ⬆ for å lette. Spaken styrer 🚁' : 'Hold 🚀 for gass. Spaken opp når du har fart, så letter du ✈️', 4500);
+    startEngine(); applyFog();
+    return;
+  }
+  const g = airFloor(o, o.x, o.z, o.y + 0.5);
+  if (o.y - g > 0.3 || (o.kind === 'plane' && o.v > 2)) { hint(o.kind === 'heli' ? 'Land først! Hold ⬇ 🚁' : 'Stopp flyet først! Hold 🛑', 1800); return; }
+  if (g < SEA) { hint('Land på land først 🏝️', 1800); return; }
+  for (const a of [Math.PI / 2, -Math.PI / 2, Math.PI, 0]) {
+    const d = o.kind === 'plane' ? 2.2 : 2.0, x = o.x + Math.sin(o.h + a) * d, z = o.z + Math.cos(o.h + a) * d, s = supportAt(x, z, o.y + 3);
+    if (!blocked(x, z, s)) { player.x = x; player.z = z; player.y = s; break; }
+  }
+  air.cur = null; o.v = 0; o.vy = 0; o.pitch = o.roll = 0; placeAir(o);
+  $('flyPad').classList.add('hidden'); $('speed').classList.add('hidden'); $('jumpBtn').classList.remove('hidden'); $('hotbar').classList.remove('hidden');
+  if (SLOTS[slot] === PET_SLOT) $('pets').classList.remove('hidden');
+  player.axe.visible = slot === 0; stopEngine(); applyFog(); saveAir(); netSoon();
+  const p = player.ch.parts; p.legR.rotation.x = p.legL.rotation.x = p.armR.rotation.x = p.armL.rotation.x = 0;
+}
+const flyBtn = { up: false, down: false };
+function updateAir(dt) {
+  for (const o of [air.heli, air.plane]) {
+    if (o !== air.cur) { o.spin += dt * Math.max(0, (o.spinV = Math.max(0, (o.spinV || 0) - dt * 8))); placeAir(o); continue; }
+    const { x: ax, y: ay } = axis(), up = flyBtn.up || keys.Space, down = flyBtn.down || keys.ShiftLeft || keys.KeyC;
+    const g = airFloor(o, o.x, o.z, o.y + 0.5);
+    if (o.kind === 'heli') {
+      const flying = o.y > g + 0.25;
+      o.h -= ax * 1.7 * dt;
+      o.v += ((flying ? ay * 15 : 0) - o.v) * Math.min(1, dt * 1.6);
+      o.vy += ((up ? 6.5 : 0) - (down ? 5.5 : 0) - o.vy) * Math.min(1, dt * 3);
+      if (!up && !down && flying) o.vy *= Math.pow(0.2, dt);
+      o.spinV = Math.min(28, (o.spinV || 0) + dt * 18);
+      o.pitch += (o.v / 15 * 0.22 - o.pitch) * Math.min(1, dt * 4); o.roll += (-ax * 0.22 * (flying ? 1 : 0) - o.roll) * Math.min(1, dt * 4);
+      if (eng) { eng.o.frequency.value = 60 + o.spinV * 3 + Math.abs(o.vy) * 4; eng.g.gain.value = 0.04; }
+      $('speed').textContent = '🚁 ' + Math.max(0, Math.round((o.y - SEA) * 2)) + ' m høyt';
+    } else {
+      o.ground = o.y <= g + 0.05;
+      o.v += (up ? 9 : down ? -16 : o.ground ? -2 : -0.5) * dt; o.v = Math.max(0, Math.min(32, o.v));
+      o.h -= ax * (o.ground ? 1.3 * Math.min(1, o.v / 4) : 1.1) * dt;
+      if (o.ground) o.vy = o.v > 13 && ay > 0.15 ? ay * o.v * 0.4 : 0;
+      else { o.vy += (ay * o.v * 0.45 - o.vy) * Math.min(1, dt * 2.5); if (o.v < 12) o.vy -= (12 - o.v) * 0.7 * dt * 4; }
+      o.spinV = 6 + o.v * 1.8;
+      const pt = o.ground ? 0 : -Math.atan2(o.vy, Math.max(4, o.v)); o.pitch += (pt - o.pitch) * Math.min(1, dt * 5);
+      o.roll += ((o.ground ? 0 : -ax * 0.55) - o.roll) * Math.min(1, dt * 4);
+      if (eng) { eng.o.frequency.value = 50 + o.v * 5; eng.g.gain.value = 0.03 + o.v * 0.0015; }
+      $('speed').textContent = '✈️ ' + Math.round(o.v * 7) + ' km/t  ' + Math.max(0, Math.round((o.y - SEA) * 2)) + ' m';
+    }
+    o.spin += dt * o.spinV;
+    // bevegelse: framover der nesa peker
+    const nx = o.x + Math.sin(o.h) * o.v * dt, nz = o.z + Math.cos(o.h) * o.v * dt;
+    if (airHit(o, nx, nz, o.y)) { if (Math.abs(o.v) > 3) { thock(170, 0.2, 0.45); hint('Bonk! 💥', 900); cam.shake = 0.2; } o.v = -o.v * 0.3; }
+    else { o.x = nx; o.z = nz; }
+    let ny = Math.min(70, o.y + o.vy * dt);
+    if (o.vy > 0 && airHit(o, o.x, o.z, ny + 0.4)) { ny = o.y; o.vy = 0; }
+    const g2 = airFloor(o, o.x, o.z, Math.max(o.y, ny) + 0.5);
+    if (ny <= g2) { if (o.vy < -4) { thock(150, 0.2, 0.5); o.vy = -o.vy * 0.25; hint('Dunk! 😅', 700); ny = g2 + 0.01; } else { ny = g2; if (o.vy < 0) o.vy = 0; } }
+    if (g2 < SEA && ny <= g2 + 0.02 && o.kind === 'plane') o.v *= Math.pow(0.3, dt);   // flyr man på vannet, bremser det
+    o.y = ny; placeAir(o);
+    // figuren sitter inni
+    player.x = o.x; player.z = o.z; player.y = o.y; player.h = o.h;
+    const r = player.ch.root; r.position.copy(o.g.position); r.quaternion.copy(o.g.quaternion);
+    if (o.kind === 'heli') { r.translateY(0.75); r.translateZ(1.25); } else { r.translateY(1.35); r.translateZ(0.85); }
+    const p = player.ch.parts; p.legR.rotation.x = p.legL.rotation.x = -1.45; p.armR.rotation.x = p.armL.rotation.x = -1.1;
+  }
+  const n = nearAir();
+  $('heliBtn').classList.toggle('hidden', !(n === air.heli || air.cur === air.heli));
+  $('planeBtn').classList.toggle('hidden', !(n === air.plane || air.cur === air.plane));
+  $('heliBtn').textContent = air.cur === air.heli ? '🚶 Gå ut' : '🚁 Fly';
+  $('planeBtn').textContent = air.cur === air.plane ? '🚶 Gå ut' : '✈️ Fly';
+}
+// Når man flyr, ser man lenger
+function applyFog() {
+  const fin = Q === 'fin', fly = !!air.cur;
+  scene.fog.near = fly ? (fin ? 70 : 50) : fin ? 40 : 26; scene.fog.far = fly ? (fin ? 190 : 140) : fin ? 110 : 78;
+  viewFar = scene.fog.far; cullChunks();
+}
+
 // ---------- HUD ----------
 function setupHud() {
   const hb = $('hotbar');
   SLOTS.forEach((t, i) => {
     const b = document.createElement('button'); b.className = 'slot';
     if (t === 0) b.textContent = '🪓';
+    else if (t === PET_SLOT) { b.textContent = PETEMOJI[petKind]; b.id = 'petSlot'; }
     else { const key = TEXOF[t];
       const c = document.createElement('canvas'); c.width = c.height = 16; c.getContext('2d').drawImage(TEXCANV[key], 0, 0);
       if (t === B.GLASS) { const g = c.getContext('2d'); g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#9fd3ff'; g.fillRect(0, 0, 16, 16); }
       b.appendChild(c); b.appendChild(document.createElement('b')); }
-    b.title = t === 0 ? 'Øks' : BNAME[t];
+    b.title = t === 0 ? 'Øks' : t === PET_SLOT ? 'Dyr' : BNAME[t];
     b.onpointerdown = e => { e.stopPropagation(); };
     b.onclick = () => { selectSlot(i); };
     hb.appendChild(b);
   });
   selectSlot(0); updateHud();
+  // velg hvilket dyr som skal settes ut
+  PETKINDS.forEach(k => { const b = document.createElement('button'); b.textContent = PETEMOJI[k]; b.dataset.k = k; b.title = k;
+    b.onpointerdown = e => e.stopPropagation();
+    b.onclick = () => { petKind = k; $('petSlot').textContent = PETEMOJI[k]; [...$('pets').children].forEach(q => q.classList.toggle('on', q.dataset.k === k)); SOUNDS[k](); };
+    $('pets').appendChild(b); });
+  $('pets').children[0].classList.add('on');
 }
 function selectSlot(i) {
   slot = i; [...$('hotbar').children].forEach((b, k) => b.classList.toggle('on', k === i));
   tone(560 + i * 30, 0.05, 'triangle', 0.05);
-  if (player && player.axe) player.axe.visible = i === 0;
-  if (i > 0 && worldReady) hint(`Bygg med ${BNAME[SLOTS[i]].toLowerCase()}: trykk der du vil sette blokken`, 2500);
+  if (player && player.axe) player.axe.visible = i === 0 && !horse && !boat.on;
+  $('pets').classList.toggle('hidden', SLOTS[i] !== PET_SLOT);
+  if (SLOTS[i] === PET_SLOT) { if (worldReady) hint('Velg et dyr, og trykk på bakken der det skal stå 🐾', 2500); }
+  else if (i > 0 && worldReady) hint(`Bygg med ${BNAME[SLOTS[i]].toLowerCase()}: trykk der du vil sette blokken`, 2500);
 }
 function updateHud() {
-  [...$('hotbar').children].forEach((b, k) => { const t = SLOTS[k]; if (!t) return; const n = INFINITE.has(t) ? Infinity : inv[t] || 0; b.querySelector('b').textContent = n === Infinity ? '∞' : n; b.classList.toggle('empty', n === 0); });
+  [...$('hotbar').children].forEach((b, k) => { const t = SLOTS[k]; if (t <= 0) return; const n = INFINITE.has(t) ? Infinity : inv[t] || 0; b.querySelector('b').textContent = n === Infinity ? '∞' : n; b.classList.toggle('empty', n === 0); });
 }
 let hintT = 0;
 function hint(text, ms = 2500) { const h = $('hint'); h.textContent = text; h.style.opacity = 1; clearTimeout(hintT); hintT = setTimeout(() => h.style.opacity = 0, ms); }
@@ -1614,6 +2498,17 @@ function setupInput() {
   $('carBtn').addEventListener('click', toggleCar);
   $('camBtn').addEventListener('click', e => { e.stopPropagation(); takePhoto(); });
   $('boatBtn').addEventListener('click', e => { e.stopPropagation(); toggleBoat(); });
+  $('heliBtn').addEventListener('click', e => { e.stopPropagation(); toggleAir(air.cur || air.heli); });
+  $('planeBtn').addEventListener('click', e => { e.stopPropagation(); toggleAir(air.cur || air.plane); });
+  $('rideBtn').addEventListener('click', e => { e.stopPropagation(); if (horse) stopRide(); else { const a = nearestCreature(3, a => a.kind === 'hest' && (!a.fol || a.fol === P)); if (a) startRide(a); } });
+  $('waveBtn').addEventListener('click', e => { e.stopPropagation(); wave(); });
+  for (const [id, k] of [['upBtn', 'up'], ['downBtn', 'down']]) {
+    const b = $(id);
+    b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ac(); flyBtn[k] = true; try { b.setPointerCapture(e.pointerId); } catch (er) {} });
+    const off = () => { flyBtn[k] = false; }; b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+  }
+  addEventListener('keydown', e => { if (mode === 'world' && e.code === 'KeyM') { if (MAPV.open) closeMap(); else openMap(); } });
+  setupMap();
   $('craftBtn').addEventListener('click', e => { e.stopPropagation(); if ($('craft').classList.contains('hidden')) openCraft(); else $('craft').classList.add('hidden'); });
   $('giftBtn').addEventListener('click', e => { e.stopPropagation(); giveTo($('giftBtn').dataset.q); });
   $('qBtn').addEventListener('click', () => { setQuality(Q === 'fin' ? 'rask' : 'fin', true); hint(Q === 'fin' ? 'Fin grafikk ✨' : 'Rask grafikk ⚡ (for eldre iPad)', 2000); });
@@ -1621,7 +2516,7 @@ function setupInput() {
     if (mode !== 'world') return;
     keys[e.code] = true;
     if (e.code === 'Space') { wantJump = true; e.preventDefault(); }
-    if (e.code === 'KeyE' || e.code === 'Enter') toggleCar();
+    if (e.code === 'KeyE' || e.code === 'Enter') { const o = air.cur || nearAir(); if (o) toggleAir(o); else toggleCar(); }
     const n = parseInt(e.key); if (n >= 1 && n <= SLOTS.length) selectSlot(n - 1); if (e.key === '0') selectSlot(SLOTS.length - 1);
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
@@ -1638,13 +2533,15 @@ function hover(cx, cy) { if (inCar) { outline.visible = false; return; } const h
 function near(h) { return Math.hypot(h.x + 0.5 - player.x, h.y + 0.5 - (player.y + 1.2), h.z + 0.5 - player.z) < 6.5; }
 let dmg = { k: -1, n: 0, t: 0 };
 const TEXOF = { 1: 'grassSide', 2: 'dirt', 3: 'stone', 4: 'sand', 5: 'logSide', 6: 'leaves', 7: 'planks', 8: 'brick', 9: 'glass', 10: 'cobble',
-  11: 'torch', 12: 'door', 13: 'door', 14: 'tntSide', 15: 'trampTop', 16: 'water', 17: 'ramp', 18: 'chestSide', 19: 'pump' };
+  11: 'torch', 12: 'door', 13: 'door', 14: 'tntSide', 15: 'trampTop', 16: 'water', 17: 'ramp', 18: 'chestSide', 19: 'pump',
+  20: 'snowSide', 21: 'sandstone', 22: 'cactus', 23: 'ice', 24: 'spruce', 25: 'asphalt', 26: 'line' };
 function act(cx, cy) {
-  if (inCar || riding || boat.on) return;
+  if (inCar || riding || air.cur || whirl.on) return;
   const h = pick(cx, cy); if (!h) return;
   if (!near(h)) { hint('For langt unna – gå nærmere! 🚶', 1800); return; }
-  player.h = Math.atan2(h.x + 0.5 - player.x, h.z + 0.5 - player.z); player.swing = 1;
+  if (!boat.on) player.h = Math.atan2(h.x + 0.5 - player.x, h.z + 0.5 - player.z); player.swing = 1;
   const t = get(h.x, h.y, h.z);
+  if (SLOTS[slot] === PET_SLOT) { if (boat.on) { hint('Gå i land først 🏝️', 1500); return; } placePet(h.x + 0.5, h.z + 0.5); return; }
   if (t === B.CHEST) { openChest(h.x, h.y, h.z); return; }
   if (slot === 0 && t === B.TNT) { lightTnt(h.x, h.y, h.z, 2.2); return; }
   if (slot !== 0 && (t === B.DOOR || t === B.DOOR_OPEN)) {
@@ -1673,12 +2570,19 @@ function act(cx, cy) {
     // i vann settes blokken der vannet er
     let x = h.x + h.n[0], y = h.y + h.n[1], z = h.z + h.n[2];
     if (t === B.WATER) { x = h.x; y = h.y; z = h.z; }
-    if (x < 0 || z < 0 || x >= N || z >= N || y < 1 || y >= HMAX) return;
+    if (x < 0 || z < 0 || x >= N || z >= N || y < 1 || y >= HMAX) { if (x < 0 || z < 0 || x >= N || z >= N) hint('Her slutter verden 🌊', 1500); return; }
     const there = get(x, y, z); if (there && there !== B.WATER) return;
     if (bt === B.WATER) { while (y > 1 && get(x, y - 1, z) === 0) y--; }   // vannet renner ned
     if (!NONSOLID.has(bt)) {
-      if (x + 1 > player.x - PR && x < player.x + PR && z + 1 > player.z - PR && z < player.z + PR && y + 1 > player.y && y < player.y + PH) { hint('Du står i veien! Gå litt til siden.', 1600); return; }
+      if (!boat.on && x + 1 > player.x - PR && x < player.x + PR && z + 1 > player.z - PR && z < player.z + PR && y + 1 > player.y && y < player.y + PH) { hint('Du står i veien! Gå litt til siden.', 1600); return; }
       if (Math.hypot(x + 0.5 - car.x, z + 0.5 - car.z) < 1.8 && y < car.y + 2) { hint('Bilen står i veien 🚗', 1600); return; }
+      if (Math.hypot(x + 0.5 - boat.x, z + 0.5 - boat.z) < 1.9 && y < SEA + 1) { hint('Båten er i veien ⛵ Bygg litt lenger unna.', 1600); return; }
+      // under havflaten: hele søylen fylles opp til vannflaten, så det blir land med én gang
+      if (y < SEA - 0.5) {
+        const list = []; let yy = y;
+        while (yy < SEA - 0.5 && !get(x, yy, z)) list.push([x, yy++, z, bt]);
+        if (list.length > 1 || boat.on) { changeMany(list); thock(500, 0.12, 0.4); tone(300, 0.2, 'sine', 0.05, 200); spawnParticles(x, yy - 1, z, TEXOF[bt]); return; }
+      }
     }
     if (!INFINITE.has(bt)) inv[bt]--;
     change(x, y, z, bt); updateHud();
@@ -1765,6 +2669,7 @@ function openCraft() {
 }
 
 function toggleCar() {
+  if (air.cur || horse) return;
   if (!inCar && !riding && remoteCar) {
     if (Math.hypot(player.x - car.x, player.z - car.z) > 3.2) return;
     riding = true; $('carBtn').textContent = '🚶 Gå av'; $('jumpBtn').classList.add('hidden'); $('hotbar').classList.add('hidden'); $('giftBtn').classList.add('hidden');
@@ -1800,7 +2705,7 @@ function updatePlayer(dt) {
   const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
   let mx = fx * ay + rx * ax, mz = fz * ay + rz * ax; const ml = Math.hypot(mx, mz);
   const inWater = player.y < SEA - 0.4 || get(Math.floor(player.x), Math.floor(player.y + 0.4), Math.floor(player.z)) === B.WATER;
-  const spd = (inWater ? 2.4 : 4.6) * Math.min(1, ml);
+  const spd = (inWater ? 2.4 : horse ? 8.5 : 4.6) * Math.min(1, ml);
   if (ml > 0.05) {
     mx /= ml; mz /= ml;
     const target = Math.atan2(mx, mz); let d = target - player.h; d = Math.atan2(Math.sin(d), Math.cos(d)); player.h += d * Math.min(1, dt * 12);
@@ -1820,7 +2725,7 @@ function updatePlayer(dt) {
     player.push.x *= Math.pow(0.05, dt); player.push.z *= Math.pow(0.05, dt); if (Math.hypot(player.push.x, player.push.z) < 0.2) player.push = null;
   }
   // tyngdekraft og hopp
-  if (wantJump && (player.ground || inWater)) { player.vy = inWater ? 5 : 7.4; player.ground = false; tone(330, 0.12, 'sine', 0.05, 200); }
+  if (wantJump && (player.ground || inWater)) { player.vy = inWater ? 5 : horse ? 8.6 : 7.4; player.ground = false; tone(330, 0.12, 'sine', 0.05, 200); }
   wantJump = false;
   player.vy -= (inWater ? 10 : 24) * dt; if (inWater) player.vy = Math.max(player.vy, -3);
   const ny = player.y + player.vy * dt;
@@ -1839,8 +2744,15 @@ function updatePlayer(dt) {
   if (player.swing > 0) { player.swing = Math.max(0, player.swing - dt * 3.4); const s = player.swing; p.armR.rotation.x = s > 0.5 ? -2.6 * (1 - s) * 2 : -2.6 * s * 2 + 0.0; }
   else p.armR.rotation.x = sw * 0.8 - (slot === 0 ? 0.25 : 0);
   p.head.rotation.x = 0;
+  if (player.waveT > 0) { player.waveT -= dt; p.armR.rotation.x = Math.PI; p.armR.rotation.z = Math.sin(performance.now() * 0.02) * 0.4; } else p.armR.rotation.z = 0;
   player.ch.root.position.set(player.x, player.y, player.z); player.ch.root.rotation.set(0, player.h, 0);
-  $('carBtn').classList.toggle('hidden', Math.hypot(player.x - car.x, player.z - car.z) > 3.2);
+  if (horse) {   // sitter på hesten
+    player.ch.root.position.y += 1.05; player.ch.root.translateZ(-0.1);
+    p.legR.rotation.x = p.legL.rotation.x = -1.2; p.legR.rotation.z = -0.35; p.legL.rotation.z = 0.35;
+    if (!(player.waveT > 0)) p.armR.rotation.x = p.armL.rotation.x = -0.8;
+    horse.y = player.y;
+  } else p.legR.rotation.z = p.legL.rotation.z = 0;
+  $('carBtn').classList.toggle('hidden', !!horse || Math.hypot(player.x - car.x, player.z - car.z) > 3.2);
   $('carBtn').textContent = remoteCar ? '🚗 Sitt på' : '🚗 Kjør';
   player.speed = spd * (ml > 0.05 ? 1 : 0);
   const gq = null, gb = $('giftBtn');   // ingen gaver når alt er ubegrenset
@@ -1902,12 +2814,14 @@ function seatPlayer(side) {
 
 const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), _t = new THREE.Vector3(), _dir = new THREE.Vector3(), _q = new THREE.Vector3(), sunAt = { x: NaN, z: NaN };
 function updateCamera(dt) {
-  const t = boat.on ? _t.set(boat.x, SEA + 1.2, boat.z) : inCar || riding ? _t.set(car.x, car.y + 1.4, car.z) : _t.set(player.x, player.y + 1.45, player.z);
+  const A = air.cur;
+  const t = A ? _t.set(A.x, A.y + 2, A.z) : boat.on ? _t.set(boat.x, SEA + 1.2, boat.z) : inCar || riding ? _t.set(car.x, car.y + 1.4, car.z)
+    : whirl.on ? _t.set(player.x, player.y + 1.45, player.z) : _t.set(player.x, player.y + (horse ? 2.4 : 1.45), player.z);
   camTarget.lerp(t, Math.min(1, dt * 14)); if (camTarget.distanceTo(t) > 6) camTarget.copy(t);
-  if ((inCar && Math.abs(car.v) > 1 || riding && remoteCar) && performance.now() - (cam.dragT || 0) > 1500) {
-    const want = car.h + Math.PI; let d = want - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); cam.yaw += d * Math.min(1, dt * 2.2);
+  if ((inCar && Math.abs(car.v) > 1 || riding && remoteCar || A && Math.abs(A.v) > 1.5) && performance.now() - (cam.dragT || 0) > 1500) {
+    const want = (A ? A.h : car.h) + Math.PI; let d = want - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); cam.yaw += d * Math.min(1, dt * (A ? 3 : 2.2));
   }
-  const dist = inCar || riding || boat.on ? Math.max(cam.dist, 8) : cam.dist;
+  const dist = A ? Math.max(cam.dist, A.kind === 'plane' ? 14 : 11) : inCar || riding || boat.on || horse ? Math.max(cam.dist, 8) : cam.dist;
   const dir = _dir.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
   // ikke la kameraet gå inn i blokker
   let d = dist; for (let s = 0.4; s <= dist; s += 0.15) { const q = _q.copy(camTarget).addScaledVector(dir, s); const b = get(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z)); if (b && b !== B.GLASS) { d = Math.max(0.6, s - 0.35); break; } }
@@ -1922,24 +2836,27 @@ function updateCamera(dt) {
     if (sx !== sunAt.x || sz !== sunAt.z) { sunAt.x = sx; sunAt.z = sz; shadowDirty = true; }
     sun.position.set(sx + 25, 46, sz + 18); sun.target.position.set(sx, 6, sz);
     if (shadowDirty) { sun.target.updateMatrixWorld(); renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
-    player.blob.position.set(player.x, supportAt(player.x, player.z, player.y + 0.5) + 0.03, player.z); player.blob.visible = !inCar;
+    player.blob.position.set(player.x, supportAt(player.x, player.z, player.y + 0.5) + 0.03, player.z); player.blob.visible = !inCar && !air.cur && !boat.on;
     car.blob.position.set(car.x, car.y + 0.05, car.z); car.blob.rotation.z = car.h;
   }
   scene.userData.sky.position.copy(camera.position);
 }
 
-let lastT = 0;
+let lastT = 0, cullT = 0, mapT = 0;
 function loop(t) {
   requestAnimationFrame(loop);
   if (mode !== 'world' || !worldReady) { lastT = t; return; }
   const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016); lastT = t;
   measureFps(t);
-  if (!inCar && !riding && !boat.on) updatePlayer(dt);
-  updateCar(dt);
+  if (whirl.on) updateWhirl(dt);
+  else if (!inCar && !riding && !boat.on && !air.cur) updatePlayer(dt);
+  updateCar(dt); updateAir(dt);
   updateBoat(dt, t); updateAnimals(dt, t); updateFuel(dt); updateDayNight(t);
   animOthers(dt); updateFuses(t); updateCamera(dt); if ((t | 0) % 4 === 0) updateCompass(); updateParticles(dt);
+  buildSome(); if (t - (cullT || 0) > 400) { cullT = t; cullChunks(); }
+  drawMini(t); if (MAPV.open && t - (mapT || 0) > 120) { mapT = t; drawMap(); }
   if (crack.visible && performance.now() - dmg.t > 4000) { crack.visible = false; dmg.k = -1; }
-  for (const c of clouds) { c.position.x += dt * 1.5; if (c.position.x > N / 2 + 140) c.position.x -= 280; }
+  for (const c of clouds) { c.position.x += dt * 1.5; if (c.position.x > N / 2 + 280) c.position.x -= 560; }
   waterTex.offset.x = (t * 0.00004) % 1; waterTex.offset.y = Math.sin(t * 0.0005) * 0.02;
   renderer.render(scene, camera);
 }
@@ -1965,7 +2882,8 @@ function showWorld() {
   prev.r.render(prev.s, prev.c);
 })(0);
 requestAnimationFrame(loop);
-window.__bv = { get boat() { return boat; }, toggleBoat, explode, lightTnt, ensureChests, get animals() { return animals; }, setClock: v => { clockTest = v; }, change, get changes() { return changes; }, selectSlot, openCraft, pick, blocked, get dmg() { return dmg; },  get player() { return player; }, get car() { return car; }, toggleCar, act, keys, joy, cam, get, inv, support: supportAt,
+window.__bv = { perf: () => { const t0 = performance.now(); genWorld(); applyWorldChanges(); const t1 = performance.now();
+    for (let cz = 0; cz * CS < N; cz++) for (let cx = 0; cx * CS < N; cx++) buildChunk(cx, cz); const t2 = performance.now(); mapDirtyAll(); mapFlush(); return [t1 - t0, t2 - t1, performance.now() - t2]; }, openMap, closeMap, startWhirl, get whirl() { return whirl; }, air, toggleAir, flyBtn, wave, placePet, startRide, stopRide, get horse() { return horse; }, colTop, saveFigure, openFigs, FIG, MAPV, get NET() { return NET; }, get buildQ() { return buildQ.length; }, get boat() { return boat; }, toggleBoat, explode, lightTnt, ensureChests, get animals() { return animals; }, setClock: v => { clockTest = v; }, change, get changes() { return changes; }, selectSlot, openCraft, pick, blocked, get dmg() { return dmg; },  get player() { return player; }, get car() { return car; }, toggleCar, act, keys, joy, cam, get, inv, support: supportAt,
   screen: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
 </script>
 </body>

@@ -1,4 +1,9 @@
 // Lagring og felles verden for Blokkverden (Upstash Redis, samme database som Maihaugenspillet, nøkler som begynner på «bv:»).
+// Fra 10. desember 2026 er verden 256 × 256 (nøkler «bv2:»). Den gamle øya (56 × 56) ligger midt i, flyttet 100 ruter.
+// Første gang den nye verdenen hentes, regnes de gamle endringene om (bv:world -> bv2:world).
+// GET  /api/bv?figs=1    -> { figs: [{ id, by, s, t }, ...] }                     lagrede figurer, felles for alle
+// GET  /api/bv?pets=1    -> { pets: { id: { k, x, z, fol, t } }, pv }            dyr og menn som er flyttet eller satt ut
+// POST i tillegg: pets: [{ id, k?, x, z, fol, del? }], fig: { id, s }, figDel: id   (svaret har pv)
 // GET  /api/bv?p=L       -> { world: [[rute, blokk], ...], ver, skin, inv, now }   alt for å starte
 // GET  /api/bv?skin=K    -> { skin, sv }                                        tegningen til en annen spiller
 // POST /api/bv { p, since, pos?, ops?, inv?, skin?, car?, gift? }
@@ -11,7 +16,9 @@ const PLAYERS = ['L', 'K', 'Ø', 'M', 'V', 'G'];
 const envFind = re => { for (const k of Object.keys(process.env)) if (re.test(k) && !/READ_ONLY/.test(k) && process.env[k]) return process.env[k]; return null; };
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || envFind(/REST_API_URL$|REDIS_REST_URL$/);
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || envFind(/REST_API_TOKEN$|REDIS_REST_TOKEN$/);
-const WORLD_SIZE = 56 * 24 * 56;
+const WORLD_SIZE = 256 * 24 * 256;
+const KINDS = ['sau', 'gris', 'høne', 'hest', 'ku', 'hund', 'mann'];
+const okId = v => typeof v === 'string' && /^[a-z0-9]{1,16}$/.test(v);
 const MAX_BLOCK = 40;
 
 async function redis(cmd) {
@@ -27,7 +34,7 @@ async function redis(cmd) {
 
 // KEYS: world, log, base, pos, inv, mygift, car, skinver, giftTo
 // ARGV: p, posJson, since, opsJson, invJson, carJson, giftTo, giftT, giftN, now
-const LUA = `--bv1
+const LUA = `--bv2
 local p = ARGV[1]
 if ARGV[2] ~= '' then redis.call('HSET', KEYS[4], p, ARGV[2]) end
 if ARGV[4] ~= '' then
@@ -50,7 +57,21 @@ local ops = {}
 local full = 0
 if since < base then full = 1
 elseif since < base + len then ops = redis.call('LRANGE', KEYS[2], since - base, -1) end
-return { base + len, full, ops, gifts, redis.call('HGETALL', KEYS[4]), redis.call('GET', KEYS[7]) or '', redis.call('HGETALL', KEYS[8]) }`;
+return { base + len, full, ops, gifts, redis.call('HGETALL', KEYS[4]), redis.call('GET', KEYS[7]) or '', redis.call('HGETALL', KEYS[8]), redis.call('GET', KEYS[10]) or '0' }`;
+
+// Regner om den gamle øya til den store verdenen, én gang.
+const MIGRATE = `--bv2mig
+if redis.call('EXISTS', 'bv2:migrated') == 1 then return 0 end
+local old = redis.call('HGETALL', 'bv:world')
+for i = 1, #old, 2 do
+  local k = tonumber(old[i])
+  local x = k % 56
+  local z = math.floor(k / 56) % 56
+  local y = math.floor(k / 3136)
+  redis.call('HSET', 'bv2:world', tostring((y * 256 + z + 100) * 256 + x + 100), old[i + 1])
+end
+redis.call('SET', 'bv2:migrated', '1')
+return #old / 2`;
 
 const pairs = a => { if (a && !Array.isArray(a)) return a; const o = {}; for (let i = 0; i + 1 < (a || []).length; i += 2) o[a[i]] = a[i + 1]; return o; };
 const num = (v, lo, hi) => { v = Number(v); return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
@@ -67,10 +88,22 @@ module.exports = async (req, res) => {
         const [s, sv] = await Promise.all([redis(['GET', 'bv:skin:' + q.skin]), redis(['HGET', 'bv:skinver', q.skin])]);
         return res.status(200).json({ skin: s ? JSON.parse(s) : null, sv: Number(sv) || 0 });
       }
+      if (q.figs) {
+        const f = pairs(await redis(['HGETALL', 'bv:figs']));
+        const figs = Object.entries(f).map(([id, v]) => { try { const o = JSON.parse(v); return { id, by: o.by, s: o.s, t: o.t }; } catch (e) { return null; } })
+          .filter(Boolean).sort((a, b) => b.t - a.t);
+        return res.status(200).json({ figs });
+      }
+      if (q.pets) {
+        const [h, pv] = await Promise.all([redis(['HGETALL', 'bv2:pets']), redis(['GET', 'bv2:petsver'])]);
+        const pets = {}; for (const [id, v] of Object.entries(pairs(h))) { try { pets[id] = JSON.parse(v); } catch (e) {} }
+        return res.status(200).json({ pets, pv: Number(pv) || 0 });
+      }
       const p = q.p;
       if (!PLAYERS.includes(p)) return res.status(400).json({ error: 'ukjent spiller' });
+      await redis(['EVAL', MIGRATE, 0]);
       const [w, len, base, skin, inv] = await Promise.all([
-        redis(['HGETALL', 'bv:world']), redis(['LLEN', 'bv:log']), redis(['GET', 'bv:base']),
+        redis(['HGETALL', 'bv2:world']), redis(['LLEN', 'bv2:log']), redis(['GET', 'bv2:base']),
         redis(['GET', 'bv:skin:' + p]), redis(['GET', 'bv:inv:' + p])]);
       const world = Object.entries(pairs(w)).map(([k, v]) => [Number(k), Number(v)]);
       return res.status(200).json({ world, ver: (Number(base) || 0) + (Number(len) || 0),
@@ -86,8 +119,8 @@ module.exports = async (req, res) => {
     const now = Date.now();
 
     let pos = '';
-    if (b.pos) pos = JSON.stringify({ x: num(b.pos.x, -50, 110), y: num(b.pos.y, -10, 40), z: num(b.pos.z, -50, 110), h: num(b.pos.h, -100, 100),
-      c: num(b.pos.c, 0, 2) | 0, s: num(b.pos.s, 0, 20) | 0, w: num(b.pos.w, 0, 20), t: now });
+    if (b.pos) pos = JSON.stringify({ x: num(b.pos.x, -100, 360), y: num(b.pos.y, -10, 120), z: num(b.pos.z, -100, 360), h: num(b.pos.h, -100, 100),
+      c: num(b.pos.c, 0, 7) | 0, s: num(b.pos.s, 0, 40) | 0, w: num(b.pos.w, 0, 60), a: okId(b.pos.a) ? b.pos.a : '', t: now });
     let ops = '';
     if (Array.isArray(b.ops) && b.ops.length) {
       const clean = b.ops.slice(0, 400).filter(o => Array.isArray(o) && Number.isInteger(o[0]) && o[0] >= 0 && o[0] < WORLD_SIZE && Number.isInteger(o[1]) && o[1] >= 0 && o[1] <= MAX_BLOCK);
@@ -100,7 +133,7 @@ module.exports = async (req, res) => {
       inv = JSON.stringify(o);
     }
     let car = '';
-    if (b.car) car = JSON.stringify({ x: num(b.car.x, -50, 110), z: num(b.car.z, -50, 110), y: num(b.car.y, -10, 40), h: num(b.car.h, -1000, 1000), by: b.car.park ? '' : p, t: now });
+    if (b.car) car = JSON.stringify({ x: num(b.car.x, -100, 360), z: num(b.car.z, -100, 360), y: num(b.car.y, -10, 40), h: num(b.car.h, -1000, 1000), by: b.car.park ? '' : p, t: now });
     let gTo = '', gT = '', gN = '0';
     if (b.gift && PLAYERS.includes(b.gift.to) && b.gift.to !== p && Number.isInteger(b.gift.t) && b.gift.t > 0 && b.gift.t <= MAX_BLOCK) {
       gTo = b.gift.to; gT = String(b.gift.t); gN = String(num(b.gift.n, 1, 999) | 0);
@@ -110,15 +143,40 @@ module.exports = async (req, res) => {
       await redis(['HINCRBY', 'bv:skinver', p, 1]);
     }
 
-    const r = await redis(['EVAL', LUA, 9, 'bv:world', 'bv:log', 'bv:base', 'bv:pos', 'bv:inv:' + p, 'bv:gift:' + p, 'bv:car', 'bv:skinver', 'bv:gift:' + (gTo || p),
+    // dyr og menn som er satt ut, flyttet eller følger noen
+    if (Array.isArray(b.pets) && b.pets.length) {
+      let placed = false;
+      for (const o of b.pets.slice(0, 30)) {
+        if (!o || !okId(o.id)) continue;
+        if (o.del) { await redis(['HDEL', 'bv2:pets', o.id]); continue; }
+        const v = { k: KINDS.includes(o.k) ? o.k : '', x: num(o.x, -100, 360), z: num(o.z, -100, 360), fol: PLAYERS.includes(o.fol) ? o.fol : '', t: now };
+        if (o.id[0] === 'p') { if (!v.k) continue; placed = true; }
+        await redis(['HSET', 'bv2:pets', o.id, JSON.stringify(v)]);
+      }
+      await redis(['INCR', 'bv2:petsver']);
+      if (placed) {   // høyst 100 utsatte dyr: de eldste går hjem
+        // id-ene er «p» + tidspunkt i 36-tallsystem, så sortert id = eldst først
+        const all = (await redis(['HKEYS', 'bv2:pets'])).filter(id => id[0] === 'p').sort();
+        for (const id of all.slice(0, Math.max(0, all.length - 100))) await redis(['HDEL', 'bv2:pets', id]);
+      }
+    }
+    // lagrede figurer (felles for alle). Høyst 60; de eldste forsvinner.
+    if (b.fig && okId(b.fig.id) && okSkin(b.fig.s)) {
+      await redis(['HSET', 'bv:figs', b.fig.id, JSON.stringify({ by: p, s: b.fig.s, t: now })]);
+      const f = Object.entries(pairs(await redis(['HGETALL', 'bv:figs']))).map(([id, v]) => { try { return [id, JSON.parse(v).t || 0]; } catch (e) { return [id, 0]; } });
+      if (f.length > 60) { f.sort((a, c) => a[1] - c[1]); for (const [id] of f.slice(0, f.length - 60)) await redis(['HDEL', 'bv:figs', id]); }
+    }
+    if (okId(b.figDel)) await redis(['HDEL', 'bv:figs', b.figDel]);
+
+    const r = await redis(['EVAL', LUA, 10, 'bv2:world', 'bv2:log', 'bv2:base', 'bv2:pos', 'bv:inv:' + p, 'bv:gift:' + p, 'bv2:car', 'bv:skinver', 'bv:gift:' + (gTo || p), 'bv2:petsver',
       p, pos, String(Number(b.since) || 0), ops, inv, car, gTo, gT, gN, String(now)]);
-    const [ver, full, newOps, gifts, posAll, carRaw, sv] = r;
+    const [ver, full, newOps, gifts, posAll, carRaw, sv, pv] = r;
     const others = {};
     for (const [q, v] of Object.entries(pairs(posAll))) {
       if (q === p) continue;
       try { const o = JSON.parse(v); if (now - o.t < 8000) others[q] = o; } catch (e) {}
     }
-    const out = { ver, others, gifts: pairs(gifts), sv: pairs(sv), now };
+    const out = { ver, others, gifts: pairs(gifts), sv: pairs(sv), pv: Number(pv) || 0, now };
     if (full) out.full = 1;
     else out.ops = (newOps || []).map(s => s.split(',').map(Number));
     try { out.car = carRaw ? JSON.parse(carRaw) : null; } catch (e) { out.car = null; }
