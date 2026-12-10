@@ -171,12 +171,13 @@ module.exports = async (req, res) => {
     const r = await redis(['EVAL', LUA, 10, 'bv2:world', 'bv2:log', 'bv2:base', 'bv2:pos', 'bv:inv:' + p, 'bv:gift:' + p, 'bv2:car', 'bv:skinver', 'bv:gift:' + (gTo || p), 'bv2:petsver',
       p, pos, String(Number(b.since) || 0), ops, inv, car, gTo, gT, gN, String(now)]);
     const [ver, full, newOps, gifts, posAll, carRaw, sv, pv] = r;
-    const others = {};
+    // others: de som er inne nå. away: hvor de andre var sist (for kartet), de siste 30 dagene
+    const others = {}, away = {};
     for (const [q, v] of Object.entries(pairs(posAll))) {
       if (q === p) continue;
-      try { const o = JSON.parse(v); if (now - o.t < 8000) others[q] = o; } catch (e) {}
+      try { const o = JSON.parse(v); if (now - o.t < 8000) others[q] = o; else if (now - o.t < 30 * 86400000) away[q] = { x: o.x, z: o.z, t: o.t }; } catch (e) {}
     }
-    const out = { ver, others, gifts: pairs(gifts), sv: pairs(sv), pv: Number(pv) || 0, now };
+    const out = { ver, others, away, gifts: pairs(gifts), sv: pairs(sv), pv: Number(pv) || 0, now };
     if (full) out.full = 1;
     else out.ops = (newOps || []).map(s => s.split(',').map(Number));
     try { out.car = carRaw ? JSON.parse(carRaw) : null; } catch (e) { out.car = null; }

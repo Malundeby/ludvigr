@@ -136,6 +136,10 @@
   #mapZoom { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 12px; }
   #mapZoom button { width: 64px; height: 64px; border-radius: 50%; border: 3px solid #fff; background: #0007; color: #fff; font-size: 34px; font-weight: bold; }
   #mapTitle { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); color: #fff; font-weight: 900; font-size: 22px; text-shadow: 2px 2px 0 #0008; pointer-events: none; white-space: nowrap; }
+  #mapPeople { position: absolute; left: 12px; bottom: 14px; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 90px); overflow: auto; }
+  #mapPeople button { display: flex; align-items: center; gap: 8px; border: none; border-radius: 22px; padding: 4px 12px 4px 4px; background: #000a; color: #fff; font-weight: bold; font-size: 15px; text-align: left; }
+  #mapPeople b { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; display: grid; place-items: center; font-size: 18px; flex: none; }
+  #mapPeople .off { opacity: .7; }
   #goBtn { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); font-size: 26px; font-weight: 900; padding: 16px 34px; border-radius: 20px; border: none;
            background: #ffd92e; color: #4a3500; box-shadow: 0 7px 0 #b08d00; white-space: nowrap; }
   #goBtn:active { transform: translate(-50%, 4px); box-shadow: 0 3px 0 #b08d00; }
@@ -200,6 +204,7 @@
     <button class="pill" id="mapMe">📍 Meg</button>
     <div id="mapTitle">🗺️ Trykk der du vil dra</div>
     <div id="mapZoom"><button id="zoomIn">+</button><button id="zoomOut">−</button></div>
+    <div id="mapPeople"></div>
     <button id="goBtn" class="hidden">🌪️ Gå dit!</button>
   </div>
   <div id="whirl"></div>
@@ -1456,7 +1461,7 @@ async function netTick() {
         inv[t] = (inv[t] || 0) + (n | 0); markInv(); updateHud();
         hint(`🎁 Du fikk ${n} ${BNAME[t] ? BNAME[t].toLowerCase() : 'blokker'}!`, 2600); tone(880, 0.12, 'triangle', 0.07, 300);
       }
-      NET.sv = j.sv || {};
+      NET.sv = j.sv || {}; NET.away = j.away || {};
       if (worldReady) { updateOthers(j.others || {}); handleCar(j.car); if (!NET.queue.length) ensureChests(); }
     }
   } catch (e) {}
@@ -2120,10 +2125,19 @@ function drawMarkers(g, X, Y, s, big) {
   if (!(air.cur === air.heli)) em('🚁', air.heli.x, air.heli.z, es);
   if (!(air.cur === air.plane)) em('✈️', air.plane.x, air.plane.z, es);
   if (big) for (const a of animals) if (a.kind === 'mann' || a.fol === P) { g.fillStyle = a.kind === 'mann' ? '#ffd92e' : '#fff'; g.beginPath(); g.arc(X(a.x), Y(a.z), big ? 4 : 2.5, 0, 7); g.fill(); }
-  for (const [q, o] of Object.entries(OTH)) {
-    const x = X(o.x), y = Y(o.z), r = big ? 13 : 11;
+  const person = (q, px, pz, r, faded, badge) => {
+    const x = X(px), y = Y(pz);
+    g.globalAlpha = faded ? 0.6 : 1;
+    if (!faded && big) { g.fillStyle = (SHIRT[q] || '#333') + '55'; g.beginPath(); g.arc(x, y, r + 6 + Math.sin(performance.now() * 0.006) * 3, 0, 7); g.fill(); }
     g.fillStyle = SHIRT[q] || '#333'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke();
-    g.fillStyle = '#fff'; g.font = 'bold ' + (r + 3) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q, x, y + 1);
+    g.fillStyle = '#fff'; g.font = 'bold ' + Math.round(r * 1.2) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q, x, y + 1);
+    if (badge) { g.font = Math.round(r * 1.1) + 'px system-ui, sans-serif'; g.fillText(badge, x + r * 0.95, y - r * 0.95); }
+    g.globalAlpha = 1;
+  };
+  if (big) for (const [q, o] of Object.entries(NET.away || {})) if (!OTH[q]) person(q, o.x, o.z, 12, true, '💤');
+  for (const [q, o] of Object.entries(OTH)) {
+    const c = o.t ? o.t.c : 0;
+    person(q, o.x, o.z, big ? 16 : 11, false, big ? ['', '🚗', '🚗', '⛵', '🚁', '✈️', '🐴'][c] || '' : '');
   }
   // meg: pil som peker dit jeg ser
   const x = X(player.x), y = Y(player.z), r = big ? 15 : 13, h = player.h;
@@ -2153,7 +2167,7 @@ function openMap() {
   MAPV.fit = Math.min(innerWidth, innerHeight) / (N + 30);
   MAPV.s = MAPV.fit; MAPV.cx = N / 2; MAPV.cz = N / 2 + 6;
   $('mapTitle').textContent = air.cur ? '🗺️ Land først for å bruke «Gå dit»' : '🗺️ Trykk der du vil dra';
-  tone(520, 0.08, 'triangle', 0.05); tone(780, 0.1, 'triangle', 0.05); drawMap();
+  tone(520, 0.08, 'triangle', 0.05); tone(780, 0.1, 'triangle', 0.05); renderPeople(); drawMap();
 }
 function closeMap() { $('map').classList.add('hidden'); MAPV.open = false; }
 function drawMap() {
@@ -2166,12 +2180,12 @@ function drawMap() {
   g.strokeStyle = '#ffffff30'; g.lineWidth = 2; g.strokeRect(X(0), Y(0), N * s, N * s);
   g.font = 'bold ' + Math.max(15, Math.min(28, s * 6)) + 'px "Trebuchet MS", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const [name, x, z] of PLACES) { g.lineWidth = 5; g.strokeStyle = '#0008'; g.strokeText(name, X(x), Y(z)); g.fillStyle = '#fff'; g.fillText(name, X(x), Y(z)); }
-  drawMarkers(g, X, Y, s, true);
-  if (MAPV.pin) {
-    const x = X(MAPV.pin[0]), y = Y(MAPV.pin[1]);
-    g.fillStyle = '#ffd92e88'; g.beginPath(); g.arc(x, y, 18 + Math.sin(performance.now() * 0.008) * 4, 0, 7); g.fill();
-    g.font = '40px system-ui, sans-serif'; g.textBaseline = 'bottom'; g.fillText('📍', x, y + 4);
+  const fo = MAPV.pinWho && mapPeople()[MAPV.pinWho]; if (fo) MAPV.pin = [fo.x, fo.z];
+  if (MAPV.pin) {   // gul ring under det som tegnes oppå
+    g.fillStyle = '#ffd92e99'; g.beginPath(); g.arc(X(MAPV.pin[0]), Y(MAPV.pin[1]), 22 + Math.sin(performance.now() * 0.008) * 4, 0, 7); g.fill();
   }
+  drawMarkers(g, X, Y, s, true);
+  if (MAPV.pin && !fo) { g.font = '40px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillText('📍', X(MAPV.pin[0]), Y(MAPV.pin[1]) + 4); }
 }
 function setupMap() {
   const cv = $('mapCv'), P2 = MAPV.ptrs;
@@ -2198,13 +2212,43 @@ function setupMap() {
     if (!p || MAPV.moved || P2.size || performance.now() - p.t > 700) return;
     const x = MAPV.cx + (e.clientX - innerWidth / 2) / MAPV.s, z = MAPV.cz + (e.clientY - innerHeight / 2) / MAPV.s;
     if (x < -30 || z < -30 || x > N + 30 || z > N + 30) return;
-    MAPV.pin = [x, z]; tone(880, 0.07, 'triangle', 0.05);
-    const land = x >= 0 && z >= 0 && x < N && z < N && colTop(Math.floor(x), Math.floor(z)) > SEA;
-    $('goBtn').textContent = land ? '🌪️ Gå dit!' : '🌪️ Gå dit! (med båt ⛵)';
-    $('goBtn').classList.toggle('hidden', !!air.cur); drawMap();
+    // traff vi en spiller?
+    let who = null, bd = 26 / MAPV.s;
+    for (const [q, o] of Object.entries(mapPeople())) { const d = Math.hypot(o.x - x, o.z - z); if (d < bd) { bd = d; who = q; } }
+    if (who) { const o = mapPeople()[who]; pinAt(o.x, o.z, who); } else pinAt(x, z);
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { P2.delete(e.pointerId); MAPV.pinch = 0; });
-  $('goBtn').onclick = () => { if (MAPV.pin) startWhirl(MAPV.pin[0], MAPV.pin[1]); };
+  $('goBtn').onclick = () => { if (!MAPV.pin) return; const q = MAPV.pinWho, o = q && mapPeople()[q];
+    if (o) startWhirl(o.x + 1.5, o.z + 1.5); else startWhirl(MAPV.pin[0], MAPV.pin[1]); };
+}
+// Alle de andre spillerne: de som er inne nå, og hvor de andre var sist
+function mapPeople() {
+  const out = {};
+  for (const [q, o] of Object.entries(NET.away || {})) out[q] = { x: o.x, z: o.z, on: false, t: o.t };
+  for (const [q, o] of Object.entries(OTH)) out[q] = { x: o.x, z: o.z, on: true, c: o.t ? o.t.c : 0 };
+  return out;
+}
+function pinAt(x, z, who) {
+  MAPV.pin = [x, z]; MAPV.pinWho = who || null; tone(880, 0.07, 'triangle', 0.05);
+  const land = x >= 0 && z >= 0 && x < N && z < N && colTop(Math.floor(x), Math.floor(z)) > SEA;
+  $('goBtn').textContent = who ? `🌪️ Gå til ${who}!` : land ? '🌪️ Gå dit!' : '🌪️ Gå dit! (med båt ⛵)';
+  $('goBtn').classList.toggle('hidden', !!air.cur); drawMap();
+}
+function ago(t) { const m = Math.round((serverNow() - t) / 60000); return m < 60 ? `for ${Math.max(1, m)} min siden` : m < 1440 ? `for ${Math.round(m / 60)} t siden` : `for ${Math.round(m / 1440)} d siden`; }
+// Liste over spillerne nede til venstre på kartet. Trykk for å se hvor de er.
+function renderPeople() {
+  const box = $('mapPeople');
+  const ppl = Object.entries(mapPeople()).sort((a, b) => (b[1].on - a[1].on) || (PLAYERS.indexOf(a[0]) - PLAYERS.indexOf(b[0])));
+  const sig = ppl.map(([q, o]) => q + (o.on ? 'on' + o.c : ago(o.t))).join('|');   // tegn bare på nytt når noe er endret
+  if (sig === box.dataset.sig) return; box.dataset.sig = sig; box.innerHTML = '';
+  for (const [q, o] of ppl) {
+    const b = document.createElement('button'); if (!o.on) b.className = 'off';
+    const dot = document.createElement('b'); dot.textContent = q; dot.style.background = SHIRT[q] || '#333';
+    b.append(dot, o.on ? 'Er her nå ' + (['', '🚗', '🚗', '⛵', '🚁', '✈️', '🐴'][o.c] || '🟢') : '💤 ' + ago(o.t));
+    b.onclick = () => { const p = mapPeople()[q] || o; MAPV.cx = p.x; MAPV.cz = p.z; MAPV.s = Math.max(MAPV.s, MAPV.fit * 2.5); pinAt(p.x, p.z, q); };
+    box.appendChild(b);
+  }
+  if (!ppl.length) { const b = document.createElement('button'); b.className = 'off'; b.textContent = 'Ingen andre har vært her ennå'; box.appendChild(b); }
 }
 
 // ---------- Virvelvind ----------
@@ -2842,7 +2886,7 @@ function updateCamera(dt) {
   scene.userData.sky.position.copy(camera.position);
 }
 
-let lastT = 0, cullT = 0, mapT = 0;
+let lastT = 0, cullT = 0, mapT = 0, pplT = 0;
 function loop(t) {
   requestAnimationFrame(loop);
   if (mode !== 'world' || !worldReady) { lastT = t; return; }
@@ -2854,7 +2898,7 @@ function loop(t) {
   updateBoat(dt, t); updateAnimals(dt, t); updateFuel(dt); updateDayNight(t);
   animOthers(dt); updateFuses(t); updateCamera(dt); if ((t | 0) % 4 === 0) updateCompass(); updateParticles(dt);
   buildSome(); if (t - (cullT || 0) > 400) { cullT = t; cullChunks(); }
-  drawMini(t); if (MAPV.open && t - (mapT || 0) > 120) { mapT = t; drawMap(); }
+  drawMini(t); if (MAPV.open && t - (mapT || 0) > 120) { mapT = t; drawMap(); if (t - (pplT || 0) > 2000) { pplT = t; renderPeople(); } }
   if (crack.visible && performance.now() - dmg.t > 4000) { crack.visible = false; dmg.k = -1; }
   for (const c of clouds) { c.position.x += dt * 1.5; if (c.position.x > N / 2 + 280) c.position.x -= 560; }
   waterTex.offset.x = (t * 0.00004) % 1; waterTex.offset.y = Math.sin(t * 0.0005) * 0.02;
