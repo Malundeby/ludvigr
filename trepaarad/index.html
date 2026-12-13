@@ -118,7 +118,7 @@ details.panel{display:block}details.panel .inner{display:grid;gap:16px;margin-to
         <input id="n1" maxlength="14" placeholder="Navn" autocomplete="off"><div class="picks" id="pk1"></div></div>
     </div>
     <div class="row"><span>Størrelse</span>
-      <button class="chip" data-n="3">3×3</button><button class="chip" data-n="4">4×4 (4 på rad)</button><button class="chip" data-n="5">5×5 (4 på rad)</button></div>
+      <button class="chip" data-n="3">3×3</button><button class="chip" data-n="4">4×4 (4 på rad)</button><button class="chip" data-n="5">5×5 (5 på rad)</button></div>
     <div class="row"><span>Brett</span>
       <button class="chip" data-t="bord"><i class="th" style="background:#c98b4f"></i>Kjøkkenbord</button>
       <button class="chip" data-t="gress"><i class="th" style="background:#6fcf5b"></i>Gress</button>
@@ -785,7 +785,7 @@ function _for(test, update, body) {
     var n = opts.n || S.n;
     G = {
       n,
-      k: n === 3 ? 3 : 4,
+      k: n,
       players,
       b: Array(n * n).fill(null),
       score: [0, 0, 0],

@@ -101,7 +101,7 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 
 function startGame(players,opts={}){
   const n=opts.n||S.n;
-  G={n,k:n===3?3:4,players,b:Array(n*n).fill(null),score:[0,0,0],round:0,starter:0,turn:0,over:false,busy:false,online:!!opts.online,me:opts.me==null?0:opts.me};
+  G={n,k:n,players,b:Array(n*n).fill(null),score:[0,0,0],round:0,starter:0,turn:0,over:false,busy:false,online:!!opts.online,me:opts.me==null?0:opts.me};
   G.lines=mkLines(n,G.k);
   $('#stage').dataset.t=S.theme;
   players.forEach((p,i)=>{

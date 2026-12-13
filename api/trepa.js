@@ -30,7 +30,7 @@ local function put(d) redis.call('SET', 'tp:g:' .. d.id, cjson.encode(d), 'EX', 
 local function board(d) local b = {} local s = d.r % 2 for i, c in ipairs(d.m) do b[c] = (s + i - 1) % 2 end return b end
 local function result(d)
   local b, n = board(d), d.z
-  local k = 4 if n == 3 then k = 3 end
+  local k = n
   local dirs = { {0, 1}, {1, 0}, {1, 1}, {1, -1} }
   for r = 0, n - 1 do for c = 0, n - 1 do
     local v = b[r * n + c]
