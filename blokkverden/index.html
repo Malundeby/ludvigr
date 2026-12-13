@@ -862,24 +862,25 @@ function column(x, z, h, top, mid = B.DIRT, deep = B.STONE) {
   decos.delete(id3(x, h, z));
 }
 // Bilbaneøya sørøst i havet: en oval bane med asfalt, vegger i rødt og hvitt og startstrek
-const RI = { cx: 206, cz: 212, a: 18, R: 12, w: 3.5, laps: 3 };
+const RI = { cx: 195, cz: 216, a: 28, R: 17, w: 5, laps: 3 };
 function raceE(x, z) { return Math.hypot(Math.max(Math.abs(x - RI.cx) - RI.a, 0), z - RI.cz) - RI.R; }
 function genRaceIsland() {
   const { cx, cz } = RI;
-  for (let z = cz - 34; z <= cz + 34; z++) for (let x = cx - 48; x <= cx + 48; x++) {
-    if (x < 1 || z < 1 || x >= N - 1 || z >= N - 1) continue;
-    const d = Math.hypot((x - cx) / 46, (z - cz) / 32) + (fbm(x / 9, z / 9, 41) - 0.5) * 0.08;
-    if (d >= 1) continue;
-    if (d > 0.9) { column(x, z, 4, B.SAND, B.SAND); continue; }
+  const rx = RI.a + RI.R + RI.w + 8, rz = RI.R + RI.w + 9;
+  for (let z = cz - rz; z <= cz + rz; z++) for (let x = cx - rx; x <= cx + rx; x++) {
+    if (x < 2 || z < 2 || x >= N - 2 || z >= N - 2) continue;
+    const d = Math.hypot((x - cx) / rx, (z - cz) / rz) + (fbm(x / 9, z / 9, 41) - 0.5) * 0.08;
+    const e = raceE(x + 0.5, z + 0.5), ae = Math.abs(e), road = ae <= RI.w + 2;   // banen og veggene står alltid på gress
+    if (d >= 1 && !road) continue;
+    if (d > 0.9 && !road) { column(x, z, 4, B.SAND, B.SAND); continue; }
     column(x, z, 5, B.GRASS);
-    const e = raceE(x + 0.5, z + 0.5), ae = Math.abs(e);
     if (ae <= RI.w) {
       const line = z > cz && (x === cx || x === cx + 1);
       set(x, 4, z, line ? ((x + z) % 2 ? B.LINE : B.ASPHALT) : B.ASPHALT);
     } else if (ae <= RI.w + 1.1) { set(x, 4, z, B.ASPHALT); set(x, 5, z, (Math.floor(x / 2) + Math.floor(z / 2)) % 2 ? B.BRICK : B.LINE); }
   }
   // start-tårn med flagg ved startstreken
-  for (let y = 5; y < 10; y++) set(cx, y, cz + RI.R + 6, y < 9 ? B.LOG : B.LINE);
+  for (let y = 5; y < 10; y++) set(cx, y, cz + RI.R + RI.w + 3, y < 9 ? B.LOG : B.LINE);
 }
 
 // Flyplassen øst på øya: rullebane med fly, landingsplass med helikopter og et lite tårn
@@ -1637,7 +1638,7 @@ function animOthers(dt) {
 // ---------- Bilbanen: to racerbiler, kjør om kapp ----------
 let RC = [];
 const RACE = { on: false, slot: -1, state: 'idle', rt: 0, lap: 0, stage: 0, fin: 0, shown: '' };
-const gridPos = i => [RI.cx - 5, RI.cz + RI.R + (i ? 1.8 : -1.8)];
+const gridPos = i => [RI.cx - 5, RI.cz + RI.R + (i ? 2.2 : -2.2)];
 function parkRace(m) { const [x, z] = gridPos(m.slot); m.x = x + 0.5; m.z = z; m.h = Math.PI / 2; m.v = 0; m.y = topBelow(Math.floor(m.x), Math.floor(m.z), 12); placeRace(m, 0); }
 function placeRace(m, ax) {
   m.g.position.set(m.x, m.y, m.z); m.g.rotation.set(0, m.h, 0);
@@ -1679,10 +1680,21 @@ function driveRace(dt) {
   let ok = true;
   for (const [px, pz] of [[fx, fz], [fx + sx, fz + sz], [fx - sx, fz - sz]]) {
     const s = topBelow(Math.floor(px), Math.floor(pz), m.y + 1.1);
-    if (s < SEA - 0.2) { ok = false; break; }
+    if (s < SEA - 0.2 || s > m.y + 0.5) { ok = false; break; }   // racerbilen klatrer ikke opp på kanten
     for (let k = Math.floor(s + 0.05); k <= Math.floor(s + 1.4); k++) if (solid(Math.floor(px), k, Math.floor(pz))) ok = false;
   }
-  if (ok) { m.x = nx; m.z = nz; } else { if (Math.abs(m.v) > 5) { thock(180, 0.2, 0.5); cam.shake = 0.2; } m.v = -m.v * 0.3; }
+  if (ok) { m.x = nx; m.z = nz; }
+  else {
+    // kanten dytter bilen tilbake inn i veibanen og snur den langs banen
+    const qx = Math.sign(m.x - RI.cx) * Math.max(Math.abs(m.x - RI.cx) - RI.a, 0), qz = m.z - RI.cz, ql = Math.hypot(qx, qz) || 1;
+    const gx = qx / ql, gz = qz / ql, e = raceE(m.x, m.z), inside = Math.abs(e) < RI.w + 2;
+    if (inside) {
+      const back = -Math.sign(e) || 1; m.x += gx * back * 0.35; m.z += gz * back * 0.35;
+      let th = Math.atan2(-gz, gx); if (Math.cos(th - m.h) < 0) th += Math.PI;
+      let d = th - m.h; d = Math.atan2(Math.sin(d), Math.cos(d)); m.h += d * 0.45;
+      if (Math.abs(m.v) > 6) { thock(220, 0.12, 0.35); cam.shake = 0.12; } m.v *= 0.8;
+    } else { if (Math.abs(m.v) > 5) thock(180, 0.2, 0.5); m.v = -m.v * 0.3; }
+  }
   const tgt = topBelow(Math.floor(m.x), Math.floor(m.z), m.y + 1.1); m.y += (tgt - m.y) * Math.min(1, dt * 10);
   m.spin += m.v * dt / 0.36; placeRace(m, ax);
   if (eng) { eng.o.frequency.value = 55 + Math.abs(m.v) * 10; eng.g.gain.value = 0.03 + Math.abs(m.v) * 0.003; }

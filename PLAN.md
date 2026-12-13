@@ -92,12 +92,13 @@ Bygget 13. desember 2026.
 
 ## 8. Blokkverden: bilbaneøya (ferdig)
 
-Bygget 13. desember 2026. En ny øy sørøst i havet (rundt x 206, z 212) med en oval bilbane: asfalt, vegger i rødt og hvitt, sjakkrutet startstrek og et starttårn.
+Bygget 13. desember 2026. En ny øy sørøst i havet (rundt x 195, z 216) med en stor oval bilbane, 11 blokker bred med lange langsider: asfalt, vegger i rødt og hvitt, sjakkrutet startstrek og et starttårn.
 
 1. To racerbiler (blå og gul) står på startstreken. Gå bort til en og trykk «🏎️ Kjør racerbil». Én spiller per bil.
 2. «🏁 Start løp» gir nedtelling 3, 2, 1, KJØR! Sitter en annen i den andre racerbilen, blir de med i samme løp automatisk.
 3. Tre runder. Tavla viser runde, tid, fart og hvilken runde den andre er på. I mål står det hvem som vant.
 4. Man kommer dit med «Gå dit» på kartet eller med båten.
+5. Racerbilene kan ikke kjøre opp på kanten. Treffer man den, dyttes bilen tilbake i veibanen og snus langs banen, med litt fartstap.
 
 ## Åpne spørsmål
 
