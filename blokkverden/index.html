@@ -1992,7 +1992,9 @@ function updateAnimals(dt, t) {
     const dP = Math.hypot(player.x - a.x, player.z - a.z);
     let tx, tz, speed = a.kind === 'mann' ? 1.6 : 2.2, snap = false;
     const oth = a.fol && a.fol !== P ? OTH[a.fol] : null;
-    if (a === horse) { a.x = player.x; a.z = player.z; a.h = player.h; snap = true; }
+    if (a === horse) { a.x = player.x; a.z = player.z; a.h = player.h; snap = true;
+      // hesten husker hvor den er, så den blir stående der hvis man går ut av spillet mens man rir
+      if (now - (a.syncT || 0) > 3000 && Math.hypot(a.x - a.hx, a.z - a.hz) > 4) { a.syncT = now; a.hx = a.x; a.hz = a.z; petSync(a); } }
     else if (riders[a.id]) { const o = riders[a.id]; a.x = o.x; a.z = o.z; a.h = o.h; a.y = o.y; snap = true; }
     else if (a.fol === P) {
       if (dP > 30 && !whirl.on) { stopFollow(a); [tx, tz] = [a.x, a.z]; }
@@ -2030,7 +2032,7 @@ function updateAnimals(dt, t) {
     if (a.nextSound < 0) { a.nextSound = 12000 + Math.random() * 20000; if (dP < 10 && a.kind !== 'mann') SOUNDS[a.kind](); }
   }
   // knapper: ri og vink
-  const nearHorse = onFoot && !horse ? nearestCreature(3, a => a.kind === 'hest' && (!a.fol || a.fol === P)) : null;
+  const nearHorse = onFoot && !horse ? nearestCreature(3, a => a.kind === 'hest' && (!a.fol || a.fol === P || !OTH[a.fol])) : null;
   $('rideBtn').classList.toggle('hidden', !horse && !nearHorse);
   const w = onFoot && !horse ? nearestCreature(8, a => a.kind === 'mann' && (!a.fol || a.fol === P || !OTH[a.fol]) || a.fol === P) : null;
   $('waveBtn').classList.toggle('hidden', !w);
@@ -2648,7 +2650,7 @@ function setupInput() {
   $('boatBtn').addEventListener('click', e => { e.stopPropagation(); toggleBoat(); });
   $('heliBtn').addEventListener('click', e => { e.stopPropagation(); toggleAir(air.cur || air.heli); });
   $('planeBtn').addEventListener('click', e => { e.stopPropagation(); toggleAir(air.cur || air.plane); });
-  $('rideBtn').addEventListener('click', e => { e.stopPropagation(); if (horse) stopRide(); else { const a = nearestCreature(3, a => a.kind === 'hest' && (!a.fol || a.fol === P)); if (a) startRide(a); } });
+  $('rideBtn').addEventListener('click', e => { e.stopPropagation(); if (horse) stopRide(); else { const a = nearestCreature(3, a => a.kind === 'hest' && (!a.fol || a.fol === P || !OTH[a.fol])); if (a) startRide(a); } });
   $('waveBtn').addEventListener('click', e => { e.stopPropagation(); wave(); });
   $('soarBtn').addEventListener('click', e => { e.stopPropagation(); ac(); setSoar(!player.soar); });
   setupChat();
