@@ -88,7 +88,7 @@ Planlagt og bygget 10. desember 2026. Valg fra pappa: kontinent med snø i nord 
 Bygget 13. desember 2026.
 
 1. Knappen «🦸 Fly» (eller F på tastaturet): figuren flyr som en superhelt, med armene fram. ⬆ og ⬇ (mellomrom og Shift) styrer høyden, opptil 60 blokker. Raskere enn å gå. «🚶 Gå» lander igjen. De andre ser deg fly, og på kartet står 🦸.
-2. Snakkeknappen 💬 (eller T): ferdige setninger som «Hei! 👋» og «Hvordan går det?», eller skriv selv (inntil 40 tegn). Boblen vises over hodet i 6 sekunder for alle som er inne, og teksten kommer også øverst på skjermen med navnet.
+2. Snakkeknappen 💬 (eller T) vises bare når en annen spiller er innen 15 blokker, og bare de som er nær får se boblen. Ferdige setninger som «Hei! 👋» og «Hvordan går det?», eller skriv selv (inntil 40 tegn). Boblen vises over hodet i 6 sekunder for alle som er inne, og teksten kommer også øverst på skjermen med navnet.
 
 ## Åpne spørsmål
 

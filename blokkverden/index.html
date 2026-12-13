@@ -229,7 +229,7 @@
   <div id="hint"></div>
   <div id="hotbar"></div>
   <div id="joy"><div id="knob"></div></div>
-  <button id="chatBtn" title="Si noe">💬</button>
+  <button id="chatBtn" class="hidden" title="Si noe">💬</button>
   <div id="chat" class="hidden">
     <h3>💬 Si noe til de andre</h3>
     <div id="chatPhr"></div>
@@ -1540,7 +1540,7 @@ function updateOthers(list) {
     o.t = d;
     if (d.m && d.mn && d.mn !== o.mn) {
       const first = o.mn === undefined; o.mn = d.mn;
-      if (!first || NET.now - d.t < 4000) { bubble(o, d.m); hint(`💬 ${q}: ${d.m}`, 3000); tone(990, 0.08, 'triangle', 0.05); setTimeout(() => tone(1320, 0.1, 'triangle', 0.05), 90); }
+      if ((!first || NET.now - d.t < 4000) && worldReady && distTo(d.x, d.y, d.z) < TALK_D + 5) { bubble(o, d.m); hint(`💬 ${q}: ${d.m}`, 3000); tone(990, 0.08, 'triangle', 0.05); setTimeout(() => tone(1320, 0.1, 'triangle', 0.05), 90); }
     }
     const sv = Number(NET.sv[q]) || 0;
     if (!SKINS[q] || (!SKINS[q].loading && SKINS[q].sv !== sv && SKINS[q].sv !== -1)) fetchSkin(q, sv);
@@ -1598,7 +1598,9 @@ function animOthers(dt) {
 // ---------- Snakkebobler ----------
 const PHRASES = ['Hei! 👋', 'Hvordan går det?', 'Bra, takk! 😊', 'Kom hit!', 'Følg meg!', 'Se hva jeg har bygget!', 'Skal vi bygge sammen?',
   'Skal vi fly? 🦸', 'Vent litt', 'Ja 👍', 'Nei 👎', 'Takk! ❤️', 'Hjelp! 🆘', 'Ha det! 👋'];
-const SAY = { n: 0, t: '', until: 0 }, me = {};
+const SAY = { n: 0, t: '', until: 0 }, me = {}, TALK_D = 15;   // man kan bare snakke med dem som er innen 15 blokker
+const distTo = (x, y, z) => Math.hypot(x - player.x, y - player.y, z - player.z);
+function someoneNear() { for (const o of Object.values(OTH)) if (o.t && distTo(o.x, o.y, o.z) < TALK_D) return true; return false; }
 function bubble(o, text) {
   if (o.bub) { scene.remove(o.bub); o.bub.material.map.dispose(); o.bub.material.dispose(); }
   const c = document.createElement('canvas'), g = c.getContext('2d'), F = 'bold 34px system-ui, sans-serif';
@@ -1625,10 +1627,12 @@ function updateBubbles() {
 }
 function sayIt(text) {
   text = String(text).replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40); if (!text) return;
+  if (!someoneNear()) { closeChat(); hint('Gå nærmere noen for å snakke 👥', 2200); return; }
   SAY.n = (SAY.n % 900000) + 1 + Math.floor(Math.random() * 50); SAY.t = text; SAY.until = performance.now() + 6000;
   bubble(me, text); tone(880, 0.08, 'triangle', 0.05); netSoon(50); closeChat();
 }
 function openChat() {
+  if (!someoneNear()) { hint('Gå nærmere noen for å snakke 👥', 2200); return; }
   const box = $('chatPhr');
   if (!box.childElementCount) for (const t of PHRASES) { const b = document.createElement('button'); b.textContent = t; b.addEventListener('click', e => { e.stopPropagation(); sayIt(t); }); box.appendChild(b); }
   $('chat').classList.remove('hidden'); $('chatIn').value = '';
@@ -3008,7 +3012,7 @@ function updateCamera(dt) {
   scene.userData.sky.position.copy(camera.position);
 }
 
-let lastT = 0, cullT = 0, mapT = 0, pplT = 0;
+let nearT = 0, lastT = 0, cullT = 0, mapT = 0, pplT = 0;
 function loop(t) {
   requestAnimationFrame(loop);
   if (mode !== 'world' || !worldReady) { lastT = t; return; }
@@ -3020,6 +3024,7 @@ function loop(t) {
   updateBoat(dt, t); updateAnimals(dt, t); updateFuel(dt); updateDayNight(t);
   if (player.soar && (inCar || riding || boat.on || air.cur || horse)) setSoar(false);
   $('soarBtn').classList.toggle('hidden', inCar || riding || boat.on || !!air.cur || !!horse || whirl.on);
+  if (t - (nearT || 0) > 300) { nearT = t; const near = someoneNear(); $('chatBtn').classList.toggle('hidden', !near); if (!near && !$('chat').classList.contains('hidden')) closeChat(); }
   animOthers(dt); updateBubbles(); updateFuses(t); updateCamera(dt); if ((t | 0) % 4 === 0) updateCompass(); updateParticles(dt);
   buildSome(); if (t - (cullT || 0) > 400) { cullT = t; cullChunks(); }
   drawMini(t); if (MAPV.open && t - (mapT || 0) > 120) { mapT = t; drawMap(); if (t - (pplT || 0) > 2000) { pplT = t; renderPeople(); } }
