@@ -8,7 +8,7 @@
 // GET  /api/bv?skin=K    -> { skin, sv }                                        tegningen til en annen spiller
 // POST /api/bv { p, since, pos?, ops?, inv?, skin?, car?, gift? }
 //      -> { ver, ops: [[rute, blokk], ...] | full: 1, others: { K: pos, ... }, car, gifts: { blokk: antall }, sv: { K: n }, now }
-//   pos:  { x, y, z, h, c, m, mn } c: 0 går, 1 kjører, 2 sitter på, 3 båt, 4 helikopter, 5 fly, 6 hest, 7 flyr selv. m: snakkeboble, mn: nummeret på den.  car: { x, z, h } når du kjører (by settes her).
+//   pos:  { x, y, z, h, c, m, mn } c: 0 går, 1 kjører, 2 sitter på, 3 båt, 4 helikopter, 5 fly, 6 hest, 7 flyr selv, 8 racerbil (rs bil, rl runde, rt start, rf tid i mål). m: snakkeboble, mn: nummeret på den.  car: { x, z, h } når du kjører (by settes her).
 //   ops:  endringer i verden siden sist. Alle endringer får et nummer (ver). Svaret har endringene etter «since».
 //   gift: { to, t, n } gi n blokker av typen t til spilleren to. Gaver hentes og tømmes i neste svar til mottakeren.
 // Endringslista (bv:log) kortes ned når den blir lang. Den som er for langt bak, får full: 1 og henter hele verden.
@@ -120,8 +120,9 @@ module.exports = async (req, res) => {
 
     let pos = '';
     if (b.pos) pos = JSON.stringify({ x: num(b.pos.x, -100, 360), y: num(b.pos.y, -10, 120), z: num(b.pos.z, -100, 360), h: num(b.pos.h, -100, 100),
-      c: num(b.pos.c, 0, 7) | 0, s: num(b.pos.s, 0, 40) | 0, w: num(b.pos.w, 0, 60), a: okId(b.pos.a) ? b.pos.a : '',
-      m: typeof b.pos.m === 'string' ? b.pos.m.replace(/[\u0000-\u001f]/g, '').slice(0, 40) : '', mn: num(b.pos.mn, 0, 1e7) | 0, t: now });
+      c: num(b.pos.c, 0, 9) | 0, s: num(b.pos.s, 0, 40) | 0, w: num(b.pos.w, 0, 60), a: okId(b.pos.a) ? b.pos.a : '',
+      m: typeof b.pos.m === 'string' ? b.pos.m.replace(/[\u0000-\u001f]/g, '').slice(0, 40) : '', mn: num(b.pos.mn, 0, 1e7) | 0,
+      rs: num(b.pos.rs, 0, 1) | 0, rl: num(b.pos.rl, 0, 9) | 0, rt: Math.round(num(b.pos.rt, 0, 1e14)), rf: Math.round(num(b.pos.rf, 0, 1e7)), t: now });
     let ops = '';
     if (Array.isArray(b.ops) && b.ops.length) {
       const clean = b.ops.slice(0, 400).filter(o => Array.isArray(o) && Number.isInteger(o[0]) && o[0] >= 0 && o[0] < WORLD_SIZE && Number.isInteger(o[1]) && o[1] >= 0 && o[1] <= MAX_BLOCK);

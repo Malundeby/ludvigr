@@ -127,6 +127,10 @@
   #heliBtn { background: #e0a020; } #planeBtn { background: #2f6ff0; } #rideBtn { background: #8a5a2b; } #waveBtn { background: #17a2a2; }
   #flyPad { display: flex; gap: 12px; }
   #soarBtn { background: #d63c8c; }
+  #raceBtn { background: #f2c12e; color: #3a2a00; } #raceGo { background: #1f9d55; }
+  #raceHud { position: absolute; left: 50%; transform: translateX(-50%); top: 106px; z-index: 5; color: #fff; font-weight: 900; font-size: 26px; text-shadow: 2px 2px 0 #000; white-space: nowrap; pointer-events: none; text-align: center; }
+  #raceHud small { display: block; font-size: 20px; }
+  #raceCount { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); z-index: 6; color: #fff; font-weight: 900; font-size: 120px; text-shadow: 5px 5px 0 #000; pointer-events: none; }
   #soarBtn.on { background: #6a4bd6; }
   #chatBtn { position: absolute; left: 24px; bottom: 256px; z-index: 5; width: 72px; height: 72px; border-radius: 50%; border: 3px solid #fff;
              background: #2fa86a; color: #fff; font-size: 34px; display: grid; place-items: center; padding: 0; box-shadow: 0 4px 10px #0005; }
@@ -244,11 +248,15 @@
     <button class="rb wide hidden" id="planeBtn">✈️ Fly</button>
     <button class="rb wide hidden" id="rideBtn">🐴 Ri</button>
     <button class="rb wide hidden" id="waveBtn">👋 Vink</button>
+    <button class="rb wide hidden" id="raceGo">🏁 Start løp</button>
+    <button class="rb wide hidden" id="raceBtn">🏎️ Kjør</button>
     <button class="rb wide" id="soarBtn">🦸 Fly</button>
     <div id="flyPad" class="hidden"><button class="rb" id="downBtn">⬇</button><button class="rb" id="upBtn">⬆</button></div>
     <button class="rb" id="jumpBtn">⤒</button>
   </div>
   <div id="speed" class="hidden"></div>
+  <div id="raceHud" class="hidden"></div>
+  <div id="raceCount"></div>
   <div id="pop"></div>
 </div>
 
@@ -767,7 +775,7 @@ function genWorld() {
   world = new Uint8Array(N * HMAX * N);
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) world[id3(x, 0, z)] = B.SAND;
   decos.clear();
-  genIsland(); genAirfield(); genContinent();
+  genIsland(); genAirfield(); genContinent(); genRaceIsland();
   return { C: OFF + N0 / 2 };
 }
 function genIsland() {
@@ -853,6 +861,27 @@ function column(x, z, h, top, mid = B.DIRT, deep = B.STONE) {
   for (let y = 0; y < HMAX; y++) set(x, y, z, y >= h ? 0 : y === h - 1 ? top : y >= h - 3 ? mid : deep);
   decos.delete(id3(x, h, z));
 }
+// Bilbaneøya sørøst i havet: en oval bane med asfalt, vegger i rødt og hvitt og startstrek
+const RI = { cx: 206, cz: 212, a: 18, R: 12, w: 3.5, laps: 3 };
+function raceE(x, z) { return Math.hypot(Math.max(Math.abs(x - RI.cx) - RI.a, 0), z - RI.cz) - RI.R; }
+function genRaceIsland() {
+  const { cx, cz } = RI;
+  for (let z = cz - 34; z <= cz + 34; z++) for (let x = cx - 48; x <= cx + 48; x++) {
+    if (x < 1 || z < 1 || x >= N - 1 || z >= N - 1) continue;
+    const d = Math.hypot((x - cx) / 46, (z - cz) / 32) + (fbm(x / 9, z / 9, 41) - 0.5) * 0.08;
+    if (d >= 1) continue;
+    if (d > 0.9) { column(x, z, 4, B.SAND, B.SAND); continue; }
+    column(x, z, 5, B.GRASS);
+    const e = raceE(x + 0.5, z + 0.5), ae = Math.abs(e);
+    if (ae <= RI.w) {
+      const line = z > cz && (x === cx || x === cx + 1);
+      set(x, 4, z, line ? ((x + z) % 2 ? B.LINE : B.ASPHALT) : B.ASPHALT);
+    } else if (ae <= RI.w + 1.1) { set(x, 4, z, B.ASPHALT); set(x, 5, z, (Math.floor(x / 2) + Math.floor(z / 2)) % 2 ? B.BRICK : B.LINE); }
+  }
+  // start-tårn med flagg ved startstreken
+  for (let y = 5; y < 10; y++) set(cx, y, cz + RI.R + 6, y < 9 ? B.LOG : B.LINE);
+}
+
 // Flyplassen øst på øya: rullebane med fly, landingsplass med helikopter og et lite tårn
 function genAirfield() {
   const X0 = OFF + 50, X1 = OFF + 118, Z0 = OFF + 12, Z1 = OFF + 31;
@@ -1182,14 +1211,14 @@ function mergeGeos(geos) {
   m.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); m.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3));
   m.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); m.setIndex(I); return m;
 }
-function buildCar() {
+function buildCar(color = 0xe8312f) {
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const L = c => new THREE.MeshLambertMaterial({ color: c });
   // boksene samles per materiale og slås sammen til én modell hver (færre ting å tegne)
   const bucket = new Map();
   const bx = (w, h, d, m, x, y, z) => { const gm = new THREE.BoxGeometry(w, h, d); const o = { gm, x, y, z, rx: 0 };
     if (!bucket.has(m)) bucket.set(m, []); bucket.get(m).push(o); return { rotation: { set x(v) { o.rx = v; } }, set castShadow(v) {} }; };
-  const red = L(0xe8312f), dark = L(0x222428), white = L(0xf4f4f4), seat = L(0x3b2a20);
+  const red = L(color), dark = L(0x222428), white = L(0xf4f4f4), seat = L(0x3b2a20);
   bx(1.7, 0.45, 3.1, red, 0, 0.62, 0);           // understell
   bx(1.7, 0.35, 1.0, red, 0, 0.98, 1.05);        // panser
   bx(1.7, 0.45, 0.7, red, 0, 1.02, -1.2);        // bagasjerom
@@ -1312,6 +1341,7 @@ function initWorld() {
   car = buildCar(); car.x = C + 4.5; car.z = C + 1.5; car.h = Math.PI / 2; car.v = 0; car.y = supportAt(car.x, car.z, 30); car.pitch = 0; car.roll = 0; car.spin = 0;
   const wsave = lsGet(WKEY, null); if (wsave && wsave.car) { car.x = wsave.car[0]; car.z = wsave.car[1]; car.h = wsave.car[2]; car.y = supportAt(car.x, car.z, 30); }
   scene.add(car.g);
+  RC = [0x2f6ff0, 0xf2c12e].map((col, i) => { const m = buildCar(col); Object.assign(m, { slot: i, v: 0, spin: 0, remoteT: 0 }); parkRace(m); scene.add(m.g); return m; });
   player.blob = makeBlob(0.42); car.blob = makeBlob(1.35);
 
   // knuseoverlegg og omriss
@@ -1451,7 +1481,8 @@ async function netTick() {
   const inWorld = mode === 'world' && worldReady;
   const body = { p: P, since: NET.ver };
   if (inWorld) body.pos = { x: +player.x.toFixed(2), y: +player.y.toFixed(2), z: +player.z.toFixed(2), h: +player.h.toFixed(2),
-    c: inCar ? 1 : riding ? 2 : boat.on ? 3 : air.cur ? (air.cur.kind === 'heli' ? 4 : 5) : horse ? 6 : player.soar ? 7 : 0, s: slot, w: +(player.speed || 0).toFixed(1), a: horse ? horse.id : '' };
+    c: RACE.on ? 8 : inCar ? 1 : riding ? 2 : boat.on ? 3 : air.cur ? (air.cur.kind === 'heli' ? 4 : 5) : horse ? 6 : player.soar ? 7 : 0, s: slot, w: +(player.speed || 0).toFixed(1), a: horse ? horse.id : '' };
+  if (inWorld && RACE.on) Object.assign(body.pos, { rs: RACE.slot, rl: RACE.lap, rt: RACE.rt, rf: RACE.fin });
   if (inWorld && SAY.n && performance.now() < SAY.until) { body.pos.m = SAY.t; body.pos.mn = SAY.n; }
   const sendPets = NET.pets.slice(0, 30); if (sendPets.length) body.pets = sendPets;
   const sendFig = FIG.q[0]; if (sendFig) body.fig = { id: sendFig.id, s: sendFig.s };
@@ -1568,6 +1599,14 @@ function animOthers(dt) {
       o.label.position.copy(r.position); o.label.position.y += 2.6;
       continue;
     } else if (o.air) o.air.g.visible = false;
+    if (t.c === 8 && RC[t.rs | 0]) {   // kjører racerbil
+      const m = RC[t.rs | 0]; m.remoteT = performance.now(); m.x = o.x; m.z = o.z; m.y = o.y; m.h = o.h; m.spin += (t.w || 0) * dt / 0.36; placeRace(m, 0);
+      o.root.position.set(0, 0, 0); o.root.rotation.set(0, 0, 0);
+      r.position.copy(m.g.position); r.quaternion.copy(m.g.quaternion); r.translateX(-0.35); r.translateY(0.3); r.translateZ(-0.15);
+      p.legR.rotation.x = p.legL.rotation.x = -1.45; p.armR.rotation.x = p.armL.rotation.x = -1.1;
+      o.label.position.copy(r.position); o.label.position.y += 2.1;
+      continue;
+    }
     if (t.c === 1 || t.c === 2) {
       // sitter i bilen (sjåfør til venstre, passasjer til høyre)
       o.root.position.set(0, 0, 0); o.root.rotation.set(0, 0, 0);
@@ -1595,6 +1634,112 @@ function animOthers(dt) {
     p.legR.rotation.x = sw; p.legL.rotation.x = -sw; p.armL.rotation.x = -sw * 0.8; p.armR.rotation.x = sw * 0.8;
   }
 }
+// ---------- Bilbanen: to racerbiler, kjør om kapp ----------
+let RC = [];
+const RACE = { on: false, slot: -1, state: 'idle', rt: 0, lap: 0, stage: 0, fin: 0, shown: '' };
+const gridPos = i => [RI.cx - 5, RI.cz + RI.R + (i ? 1.8 : -1.8)];
+function parkRace(m) { const [x, z] = gridPos(m.slot); m.x = x + 0.5; m.z = z; m.h = Math.PI / 2; m.v = 0; m.y = topBelow(Math.floor(m.x), Math.floor(m.z), 12); placeRace(m, 0); }
+function placeRace(m, ax) {
+  m.g.position.set(m.x, m.y, m.z); m.g.rotation.set(0, m.h, 0);
+  m.wheels.forEach((w, i) => w.rotation.set(m.spin, i < 2 ? ax * -0.4 : 0, 0, 'YXZ')); m.wheelS.rotation.z = -ax * 1.2;
+}
+const fmtT = ms => { const t = Math.max(0, ms) / 1000; return Math.floor(t / 60) + ':' + (t % 60).toFixed(1).padStart(4, '0'); };
+const racers = () => Object.entries(OTH).filter(([q, o]) => o.t && o.t.c === 8);
+function slotFree(i) { return RACE.slot !== i && !racers().some(([q, o]) => (o.t.rs | 0) === i); }
+function enterRace(i) {
+  if (inCar || riding || boat.on || air.cur || horse) return;
+  if (player.soar) setSoar(false);
+  RACE.on = true; RACE.slot = i; RACE.state = 'idle'; RACE.rt = 0; RACE.fin = 0; parkRace(RC[i]);
+  ['jumpBtn', 'hotbar', 'carBtn', 'giftBtn', 'soarBtn', 'pets'].forEach(id => $(id).classList.add('hidden'));
+  player.axe.visible = false; crack.visible = false; outline.visible = false;
+  hint('Trykk 🏁 Start løp. Kjører noen andre racerbil, blir de med! 🏎️', 3500); startEngine(); tone(220, 0.2, 'sawtooth', 0.05, 200); netSoon();
+}
+function leaveRace() {
+  if (!RACE.on) return; const m = RC[RACE.slot];
+  for (const a of [Math.PI / 2, -Math.PI / 2]) { const x = m.x + Math.sin(m.h + a) * 1.9, z = m.z + Math.cos(m.h + a) * 1.9, sp = supportAt(x, z, m.y + 2.5);
+    if (!blocked(x, z, sp)) { player.x = x; player.z = z; player.y = sp; break; } }
+  RACE.on = false; RACE.state = 'idle'; parkRace(m); RACE.slot = -1;
+  $('jumpBtn').classList.remove('hidden'); $('hotbar').classList.remove('hidden'); $('raceHud').classList.add('hidden'); $('raceCount').textContent = '';
+  player.axe.visible = slot === 0; stopEngine(); netSoon();
+  const p = player.ch.parts; p.legR.rotation.x = p.legL.rotation.x = 0; player.ch.root.rotation.set(0, player.h, 0);
+}
+function startRace(rt) {
+  RACE.rt = rt; RACE.state = 'count'; RACE.lap = 0; RACE.stage = 0; RACE.fin = 0; RACE.shown = ''; parkRace(RC[RACE.slot]); netSoon(0);
+}
+// Hvor på banen: 0 nederste langside (start), 1 høyre sving, 2 øverste langside, 3 venstre sving
+function raceRegion(x, z) { if (x > RI.cx + RI.a) return 1; if (x < RI.cx - RI.a) return 3; return z > RI.cz ? 0 : 2; }
+function driveRace(dt) {
+  const m = RC[RACE.slot], go = RACE.state !== 'count';
+  const { x: ax, y: ay } = go ? axis() : { x: 0, y: 0 };
+  if (ay > 0.05) m.v += ay * (m.v < 0 ? 26 : 12) * dt; else if (ay < -0.05) m.v += ay * (m.v > 0 ? 26 : 8) * dt; else m.v *= Math.pow(0.4, dt);
+  m.v = Math.max(-6, Math.min(21, m.v));
+  m.h -= ax * Math.max(-1, Math.min(1, m.v / 3)) * 2.1 * dt;
+  const dx = Math.sin(m.h), dz = Math.cos(m.h), nx = m.x + dx * m.v * dt, nz = m.z + dz * m.v * dt;
+  const dir = Math.sign(m.v) || 1, fx = nx + dx * 1.45 * dir, fz = nz + dz * 1.45 * dir, sx = -dz * 0.8, sz = dx * 0.8;
+  let ok = true;
+  for (const [px, pz] of [[fx, fz], [fx + sx, fz + sz], [fx - sx, fz - sz]]) {
+    const s = topBelow(Math.floor(px), Math.floor(pz), m.y + 1.1);
+    if (s < SEA - 0.2) { ok = false; break; }
+    for (let k = Math.floor(s + 0.05); k <= Math.floor(s + 1.4); k++) if (solid(Math.floor(px), k, Math.floor(pz))) ok = false;
+  }
+  if (ok) { m.x = nx; m.z = nz; } else { if (Math.abs(m.v) > 5) { thock(180, 0.2, 0.5); cam.shake = 0.2; } m.v = -m.v * 0.3; }
+  const tgt = topBelow(Math.floor(m.x), Math.floor(m.z), m.y + 1.1); m.y += (tgt - m.y) * Math.min(1, dt * 10);
+  m.spin += m.v * dt / 0.36; placeRace(m, ax);
+  if (eng) { eng.o.frequency.value = 55 + Math.abs(m.v) * 10; eng.g.gain.value = 0.03 + Math.abs(m.v) * 0.003; }
+  // sitter i bilen
+  player.x = m.x; player.z = m.z; player.y = m.y; player.h = m.h; player.speed = Math.abs(m.v);
+  const r = player.ch.root; r.position.copy(m.g.position); r.quaternion.copy(m.g.quaternion); r.translateX(-0.35); r.translateY(0.3); r.translateZ(-0.15);
+  const p = player.ch.parts; p.legR.rotation.x = p.legL.rotation.x = -1.45; p.armR.rotation.x = p.armL.rotation.x = -1.1;
+  // runder: må innom alle fire deler av banen, så over startstreken
+  if (RACE.state === 'go') {
+    const reg = raceRegion(m.x, m.z);
+    if (RACE.stage < 3 && reg === RACE.stage + 1) RACE.stage++;
+    else if (RACE.stage === 3 && reg === 0 && m.x >= RI.cx) {
+      RACE.stage = 0; RACE.lap++;
+      if (RACE.lap >= RI.laps) { RACE.state = 'done'; RACE.fin = Math.round(serverNow() - RACE.rt); [523, 659, 784, 1047].forEach((f, k) => setTimeout(() => tone(f, 0.2, 'triangle', 0.07), k * 130)); netSoon(0); }
+      else { hint(RACE.lap === RI.laps - 1 ? 'Siste runde! 🔥' : `Runde ${RACE.lap + 1} av ${RI.laps}`, 1600); tone(880, 0.15, 'triangle', 0.06); }
+    }
+  }
+}
+function updateRace(dt) {
+  if (!RC.length) return;
+  const now = performance.now(), sn = serverNow();
+  for (const m of RC) if (m.slot !== RACE.slot && now - m.remoteT > 1500 && (m.x !== gridPos(m.slot)[0] + 0.5 || m.v)) parkRace(m);
+  if (RACE.on && whirl.on) leaveRace();
+  // knapp for å sette seg i en racerbil
+  let near = -1;
+  if (!RACE.on && !inCar && !riding && !boat.on && !air.cur && !horse && !whirl.on)
+    for (const m of RC) if (slotFree(m.slot) && now - m.remoteT > 1500 && Math.hypot(player.x - m.x, player.z - m.z) < 3.2 && Math.abs(player.y - m.y) < 2.5) near = m.slot;
+  const rb = $('raceBtn'); rb.classList.toggle('hidden', !RACE.on && near < 0); rb.textContent = RACE.on ? '🚶 Gå ut' : '🏎️ Kjør racerbil'; rb.dataset.slot = near;
+  $('raceGo').classList.toggle('hidden', !RACE.on || RACE.state === 'count' || RACE.state === 'go');
+  if (!RACE.on) return;
+  // en annen har trykket start: bli med
+  if (RACE.state === 'idle' || RACE.state === 'done')
+    for (const [q, o] of racers()) if (o.t.rt > RACE.rt && sn < o.t.rt + 1500) { startRace(o.t.rt); hint(`${q} startet et løp! 🏁`, 2000); }
+  const cnt = $('raceCount');
+  if (RACE.state === 'count') {
+    const left = Math.ceil((RACE.rt - sn) / 1000);
+    if (left <= 0) { RACE.state = 'go'; tone(1046, 0.4, 'square', 0.06); }
+    const txt = left > 0 ? String(left) : 'KJØR!'; if (txt !== RACE.shown) { RACE.shown = txt; cnt.textContent = txt; if (left > 0) tone(523, 0.18, 'square', 0.05); }
+  } else if (RACE.state === 'go' && sn - RACE.rt > 1000) cnt.textContent = '';
+  driveRace(dt);
+  // tavla
+  const hud = $('raceHud'); hud.classList.remove('hidden');
+  const kmt = Math.round(Math.abs(RC[RACE.slot].v) * 7) + ' km/t';
+  const rivals = racers().filter(([q, o]) => o.t.rt === RACE.rt && RACE.rt);
+  if (RACE.state === 'idle') hud.innerHTML = '🏎️ Racerbil<small>' + kmt + '</small>';
+  else if (RACE.state === 'count') hud.innerHTML = '🏁 Gjør deg klar!<small>' + RI.laps + ' runder</small>';
+  else if (RACE.state === 'go') {
+    const oth = rivals.map(([q, o]) => o.t.rf ? ` · ${q} er i mål` : ` · ${q}: runde ${Math.min(RI.laps, (o.t.rl | 0) + 1)}`).join('');
+    hud.innerHTML = `Runde ${RACE.lap + 1}/${RI.laps} · ${fmtT(sn - RACE.rt)}<small>${kmt}${oth}</small>`;
+  } else {
+    let res = 'Din tid: ' + fmtT(RACE.fin);
+    if (rivals.length) { const before = rivals.filter(([q, o]) => o.t.rf && o.t.rf < RACE.fin);
+      res = before.length ? `${before[0][0]} vant! Du ble nr. ${before.length + 1} 🥈` : 'Du vant! 🏆'; }
+    hud.innerHTML = `🏁 Mål! ${fmtT(RACE.fin)}<small>${res}</small>`;
+  }
+}
+
 // ---------- Snakkebobler ----------
 const PHRASES = ['Hei! 👋', 'Hvordan går det?', 'Bra, takk! 😊', 'Kom hit!', 'Følg meg!', 'Se hva jeg har bygget!', 'Skal vi bygge sammen?',
   'Skal vi fly? 🦸', 'Vent litt', 'Ja 👍', 'Nei 👎', 'Takk! ❤️', 'Hjelp! 🆘', 'Ha det! 👋'];
@@ -1983,7 +2128,7 @@ function followTarget(a, px, pz, ph, k, n) {
 }
 function updateAnimals(dt, t) {
   const T = serverNow() / 1000, seg = Math.floor(T / 5), fr = Math.min(1, (T / 5 - seg) / 0.6), now = performance.now();
-  const onFoot = !inCar && !riding && !boat.on && !air.cur && !whirl.on;
+  const onFoot = !inCar && !riding && !boat.on && !air.cur && !whirl.on && !RACE.on;
   const grass = slot > 0 && SLOTS[slot] === B.GRASS && onFoot;
   const mine = animals.filter(a => a.fol === P && a !== horse), byOther = {}, riders = {};
   for (const o of Object.values(OTH)) if (o.t && o.t.c === 6 && o.t.a) riders[o.t.a] = o;
@@ -2243,7 +2388,7 @@ function drawMarkers(g, X, Y, s, big) {
   if (big) for (const [q, o] of Object.entries(NET.away || {})) if (!OTH[q]) person(q, o.x, o.z, 12, true, '💤');
   for (const [q, o] of Object.entries(OTH)) {
     const c = o.t ? o.t.c : 0;
-    person(q, o.x, o.z, big ? 16 : 11, false, big ? ['', '🚗', '🚗', '⛵', '🚁', '✈️', '🐴', '🦸'][c] || '' : '');
+    person(q, o.x, o.z, big ? 16 : 11, false, big ? ['', '🚗', '🚗', '⛵', '🚁', '✈️', '🐴', '🦸', '🏎️'][c] || '' : '');
   }
   // meg: pil som peker dit jeg ser
   const x = X(player.x), y = Y(player.z), r = big ? 15 : 13, h = player.h;
@@ -2652,6 +2797,8 @@ function setupInput() {
   $('planeBtn').addEventListener('click', e => { e.stopPropagation(); toggleAir(air.cur || air.plane); });
   $('rideBtn').addEventListener('click', e => { e.stopPropagation(); if (horse) stopRide(); else { const a = nearestCreature(3, a => a.kind === 'hest' && (!a.fol || a.fol === P || !OTH[a.fol])); if (a) startRide(a); } });
   $('waveBtn').addEventListener('click', e => { e.stopPropagation(); wave(); });
+  $('raceBtn').addEventListener('click', e => { e.stopPropagation(); ac(); if (RACE.on) leaveRace(); else if (+$('raceBtn').dataset.slot >= 0) enterRace(+$('raceBtn').dataset.slot); });
+  $('raceGo').addEventListener('click', e => { e.stopPropagation(); if (RACE.on && RACE.state !== 'count' && RACE.state !== 'go') startRace(Math.round(serverNow()) + 4000); });
   $('soarBtn').addEventListener('click', e => { e.stopPropagation(); ac(); setSoar(!player.soar); });
   setupChat();
   for (const [id, k] of [['upBtn', 'up'], ['downBtn', 'down']]) {
@@ -2987,13 +3134,14 @@ function seatPlayer(side) {
 const camTarget = new THREE.Vector3(), camPos = new THREE.Vector3(), _t = new THREE.Vector3(), _dir = new THREE.Vector3(), _q = new THREE.Vector3(), sunAt = { x: NaN, z: NaN };
 function updateCamera(dt) {
   const A = air.cur;
-  const t = A ? _t.set(A.x, A.y + 2, A.z) : boat.on ? _t.set(boat.x, SEA + 1.2, boat.z) : inCar || riding ? _t.set(car.x, car.y + 1.4, car.z)
+  const RM = RACE.on ? RC[RACE.slot] : null;
+  const t = RM ? _t.set(RM.x, RM.y + 1.4, RM.z) : A ? _t.set(A.x, A.y + 2, A.z) : boat.on ? _t.set(boat.x, SEA + 1.2, boat.z) : inCar || riding ? _t.set(car.x, car.y + 1.4, car.z)
     : whirl.on ? _t.set(player.x, player.y + 1.45, player.z) : _t.set(player.x, player.y + (horse ? 2.4 : 1.45), player.z);
   camTarget.lerp(t, Math.min(1, dt * 14)); if (camTarget.distanceTo(t) > 6) camTarget.copy(t);
-  if ((inCar && Math.abs(car.v) > 1 || riding && remoteCar || A && Math.abs(A.v) > 1.5) && performance.now() - (cam.dragT || 0) > 1500) {
-    const want = (A ? A.h : car.h) + Math.PI; let d = want - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); cam.yaw += d * Math.min(1, dt * (A ? 3 : 2.2));
+  if ((inCar && Math.abs(car.v) > 1 || riding && remoteCar || A && Math.abs(A.v) > 1.5 || RM && Math.abs(RM.v) > 1) && performance.now() - (cam.dragT || 0) > 1500) {
+    const want = (RM ? RM.h : A ? A.h : car.h) + Math.PI; let d = want - cam.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); cam.yaw += d * Math.min(1, dt * (A ? 3 : 2.2));
   }
-  const dist = A ? Math.max(cam.dist, A.kind === 'plane' ? 14 : 11) : inCar || riding || boat.on || horse ? Math.max(cam.dist, 8) : cam.dist;
+  const dist = A ? Math.max(cam.dist, A.kind === 'plane' ? 14 : 11) : inCar || riding || boat.on || horse || RM ? Math.max(cam.dist, 8) : cam.dist;
   const dir = _dir.set(Math.sin(cam.yaw) * Math.cos(cam.pitch), Math.sin(cam.pitch), Math.cos(cam.yaw) * Math.cos(cam.pitch));
   // ikke la kameraet gå inn i blokker
   let d = dist; for (let s = 0.4; s <= dist; s += 0.15) { const q = _q.copy(camTarget).addScaledVector(dir, s); const b = get(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z)); if (b && b !== B.GLASS) { d = Math.max(0.6, s - 0.35); break; } }
@@ -3021,11 +3169,12 @@ function loop(t) {
   const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016); lastT = t;
   measureFps(t);
   if (whirl.on) updateWhirl(dt);
-  else if (!inCar && !riding && !boat.on && !air.cur) updatePlayer(dt);
+  else if (!inCar && !riding && !boat.on && !air.cur && !RACE.on) updatePlayer(dt);
+  updateRace(dt);
   updateCar(dt); updateAir(dt);
   updateBoat(dt, t); updateAnimals(dt, t); updateFuel(dt); updateDayNight(t);
   if (player.soar && (inCar || riding || boat.on || air.cur || horse)) setSoar(false);
-  $('soarBtn').classList.toggle('hidden', inCar || riding || boat.on || !!air.cur || !!horse || whirl.on);
+  $('soarBtn').classList.toggle('hidden', inCar || riding || boat.on || !!air.cur || !!horse || whirl.on || RACE.on);
   if (t - (nearT || 0) > 300) { nearT = t; const near = someoneNear(); $('chatBtn').classList.toggle('hidden', !near); if (!near && !$('chat').classList.contains('hidden')) closeChat(); }
   animOthers(dt); updateBubbles(); updateFuses(t); updateCamera(dt); if ((t | 0) % 4 === 0) updateCompass(); updateParticles(dt);
   buildSome(); if (t - (cullT || 0) > 400) { cullT = t; cullChunks(); }
@@ -3057,7 +3206,7 @@ function showWorld() {
   prev.r.render(prev.s, prev.c);
 })(0);
 requestAnimationFrame(loop);
-window.__bv = { perf: () => { const t0 = performance.now(); genWorld(); applyWorldChanges(); const t1 = performance.now();
+window.__bv = { go: (x, z) => startWhirl(x, z), perf: () => { const t0 = performance.now(); genWorld(); applyWorldChanges(); const t1 = performance.now();
     for (let cz = 0; cz * CS < N; cz++) for (let cx = 0; cx * CS < N; cx++) buildChunk(cx, cz); const t2 = performance.now(); mapDirtyAll(); mapFlush(); return [t1 - t0, t2 - t1, performance.now() - t2]; }, openMap, closeMap, startWhirl, get whirl() { return whirl; }, air, toggleAir, flyBtn, wave, placePet, startRide, stopRide, get horse() { return horse; }, colTop, saveFigure, openFigs, FIG, MAPV, get NET() { return NET; }, get buildQ() { return buildQ.length; }, get boat() { return boat; }, toggleBoat, explode, lightTnt, ensureChests, get animals() { return animals; }, setClock: v => { clockTest = v; }, change, get changes() { return changes; }, selectSlot, openCraft, pick, blocked, get dmg() { return dmg; },  get player() { return player; }, get car() { return car; }, toggleCar, act, keys, joy, cam, get, inv, support: supportAt,
   screen: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; } };
 </script>
