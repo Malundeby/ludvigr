@@ -12,10 +12,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff4d6,#1c1833);--ink:light-dark(#1f1a33,#fff4e0);--card:light-dark(#ffffff,#2a2547);--soft:light-dark(#ffe7a8,#3a3360);--acc:#ffc93c;--c0:#2f6fe4;--c1:#e8434b}
+:root{--bg:#fff4d6;--ink:#1f1a33;--card:#ffffff;--soft:#ffe7a8;--acc:#ffc93c;--c0:#2f6fe4;--c1:#e8434b}
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#fff4d6,#1c1833);--ink:light-dark(#1f1a33,#fff4e0);--card:light-dark(#ffffff,#2a2547);--soft:light-dark(#ffe7a8,#3a3360)}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;overflow-x:hidden;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:focus-visible,input:focus-visible{outline:3px solid var(--c0);outline-offset:2px}
 .wrap{max-width:900px;margin:0 auto;padding:16px}
@@ -27,7 +28,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--c0);outline-off
 
 <style>
 header{display:flex;align-items:center;gap:12px;padding:14px 16px 0;max-width:900px;margin:0 auto}
-h1{font-size:clamp(34px,7vw,52px);line-height:1.05;margin:0;font-weight:700}
+h1{font-size:40px;font-size:clamp(34px,7vw,52px);line-height:1.05;margin:0;font-weight:700}
 h1 span{color:var(--c1)}
 .home{font-size:30px;text-decoration:none;min-width:44px;min-height:44px;display:grid;place-items:center;background:var(--card);border-radius:14px}
 .logo{display:flex;gap:4px}.logo svg{width:40px;height:40px}
@@ -76,7 +77,7 @@ details.panel>summary::-webkit-details-marker{display:none}
 details.panel>summary::before{content:"⚙️"}
 details.panel>summary::after{content:"▾";margin-left:auto;transition:transform .2s}
 details.panel[open]>summary::after{transform:rotate(180deg)}
-details.panel:not([open]){display:block}
+details.panel{display:block}details.panel .inner{display:grid;gap:16px;margin-top:12px}details.panel:not([open]) .inner{display:none}
 </style>
 <main class="wrap" id="menu">
   <div class="modes" role="group" aria-label="Spillmåte">
@@ -105,6 +106,7 @@ details.panel:not([open]){display:block}
   </div>
   <details class="panel" id="more">
     <summary>Velg brikke, navn og brett</summary>
+    <div class="inner">
     <div class="players">
       <div class="pl" id="pl0"><h3><i class="dot" style="background:var(--c0)"></i><span>Spiller 1</span></h3>
         <input id="n0" maxlength="14" placeholder="Navn" autocomplete="off"><div class="picks" id="pk0"></div></div>
@@ -118,6 +120,7 @@ details.panel:not([open]){display:block}
       <button class="chip" data-t="gress"><i class="th" style="background:#6fcf5b"></i>Gress</button>
       <button class="chip" data-t="rom"><i class="th" style="background:#2a1f6b"></i>Verdensrommet</button>
       <button class="chip" data-t="strand"><i class="th" style="background:#f5d48c"></i>Strand</button></div>
+  </div>
   </details>
 </main>
 
@@ -153,11 +156,12 @@ details.panel:not([open]){display:block}
 .sc.turn{border-color:var(--ink)}
 .draws{text-align:center;font-size:13px;opacity:.75;line-height:1.1}
 .draws b{display:block;font-size:20px}
-.stage{position:relative;overflow:hidden;border-radius:26px;display:grid;grid-template-columns:var(--fw) minmax(0,1fr) var(--fw);align-items:end;gap:4px;padding:28px 6px 14px;--fw:clamp(62px,17vw,140px);min-height:300px}
+.stage{position:relative;overflow:hidden;border-radius:26px;display:grid;grid-template-columns:var(--fw) minmax(0,1fr) var(--fw);align-items:end;gap:4px;padding:28px 6px 14px;--fw:100px;min-height:300px}
 .stage[data-t=bord]{background:linear-gradient(#ffe3b3 0 58%,#c98b4f 58% 61%,#b0703b 61%);--cell:#f3c891;--line:#7a4520;--tag:#3a220c}
 .stage[data-t=gress]{background:radial-gradient(circle at 12% 14%,#fff3a0 0 26px,transparent 28px),radial-gradient(circle at 80% 88%,#ff7eb6 0 5px,transparent 6px),radial-gradient(circle at 20% 92%,#fff 0 5px,transparent 6px),radial-gradient(circle at 60% 95%,#ffd23f 0 5px,transparent 6px),linear-gradient(#a6e4ff 0 46%,#6fcf5b 46%);--cell:#ecffdc;--line:#2e7d26;--tag:#123d0d}
 .stage[data-t=rom]{background:radial-gradient(circle at 86% 16%,#ffb347 0 22px,transparent 23px),radial-gradient(circle at 86% 16%,transparent 0 30px,rgba(255,200,120,.6) 31px 33px,transparent 34px),radial-gradient(2px 2px at 10% 20%,#fff,transparent),radial-gradient(2px 2px at 30% 8%,#fff,transparent),radial-gradient(1.5px 1.5px at 55% 30%,#fff,transparent),radial-gradient(2px 2px at 70% 60%,#fff,transparent),radial-gradient(1.5px 1.5px at 20% 70%,#fff,transparent),radial-gradient(2px 2px at 45% 85%,#fff,transparent),radial-gradient(1.5px 1.5px at 92% 75%,#fff,transparent),linear-gradient(#140f3d,#2a1f6b);--cell:#3a2f8a;--line:#7ff0ff;--tag:#fff}
 .stage[data-t=strand]{background:radial-gradient(circle at 85% 12%,#fff3a0 0 24px,transparent 26px),linear-gradient(#8fd8ff 0 34%,#2b9fe0 34% 40%,#4cb8ee 40% 50%,#f5d48c 50%);--cell:#fff2d3;--line:#c48a3a;--tag:#4a2f08}
+@supports (width:clamp(1px,2px,3px)){.stage{--fw:clamp(62px,17vw,140px)}}
 .side{position:relative;display:flex;flex-direction:column;align-items:center;z-index:2}
 .side svg.fig{width:100%;height:auto;display:block;overflow:visible}
 .side.r svg.fig{transform:scaleX(-1)}
@@ -166,8 +170,8 @@ details.panel:not([open]){display:block}
 .board{width:min(100%,440px);aspect-ratio:1;display:grid;gap:6px;background:var(--line);padding:6px;border-radius:18px;box-shadow:0 8px 0 rgba(0,0,0,.18)}
 .cell{border:0;overflow:hidden;border-radius:10px;background:var(--cell);padding:8%;min-height:0;display:grid;place-items:center;transition:background .2s}
 .cell svg{width:100%;height:100%;animation:pop .3s ease-out}
-.cell.p0{background:color-mix(in srgb,var(--c0) 22%,var(--cell))}
-.cell.p1{background:color-mix(in srgb,var(--c1) 22%,var(--cell))}
+.cell.p0{background:#d5e1f5;background:color-mix(in srgb,var(--c0) 22%,var(--cell))}
+.cell.p1{background:#f8d3cf;background:color-mix(in srgb,var(--c1) 22%,var(--cell))}
 .cell.win{background:var(--acc);animation:glow .6s ease-in-out infinite alternate}
 @keyframes pop{from{transform:scale(.3)}70%{transform:scale(1.15)}}
 @keyframes glow{to{filter:brightness(1.2);transform:scale(1.05)}}
@@ -319,7 +323,7 @@ for(const w of [0,1])$('#n'+w).addEventListener('input',e=>{S.p[w].name=e.target
 
 /* ---------- sound ---------- */
 let AC=null;
-function tone(f1,f2,d,type,at){if(!S.sound)return;try{AC=AC||new AudioContext();const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
+function tone(f1,f2,d,type,at){if(!S.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
 const SFX={esel:[[950,900,.16,'triangle',0],[420,360,.3,'triangle',.2]],bil:[[440,440,.1,'square',0],[440,440,.12,'square',.16]],dino:[[170,60,.5,'sawtooth',0]],katt:[[500,850,.15,'sine',0],[850,450,.28,'sine',.15]],rakett:[[150,1400,.45,'sawtooth',0]],pizza:[[660,990,.12,'sine',0],[990,1320,.1,'sine',.12]]};
 const beep=id=>(SFX[id]||[[600,760,.1,'sine',0]]).forEach(a=>tone(...a));
 const fanfare=()=>[523,659,784,1046].forEach((f,i)=>tone(f,f,.18,'triangle',i*.12));
@@ -336,7 +340,7 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 
 function startGame(players,opts={}){
   const n=opts.n||S.n;
-  G={n,k:n===3?3:4,players,b:Array(n*n).fill(null),score:[0,0,0],round:0,starter:0,turn:0,over:false,busy:false,online:!!opts.online,me:opts.me??0};
+  G={n,k:n===3?3:4,players,b:Array(n*n).fill(null),score:[0,0,0],round:0,starter:0,turn:0,over:false,busy:false,online:!!opts.online,me:opts.me==null?0:opts.me};
   G.lines=mkLines(n,G.k);
   $('#stage').dataset.t=S.theme;
   players.forEach((p,i)=>{
@@ -345,12 +349,14 @@ function startGame(players,opts={}){
     const sc=$('#sc'+i);sc.innerHTML=pieceSVG(p.piece,COL[i])+'<span class="nm"></span><span class="pt">0</span>';
     sc.querySelector('.nm').textContent=p.name;
   });
-  show('game');newRound(0);
+  show('game');newRound(0);setTimeout(fitBoard,50);
 }
 function show(id){for(const s of ['menu','lobby','game'])$('#'+s).hidden=s!==id}
+function fitBoard(){if(window.CSS&&CSS.supports&&CSS.supports('aspect-ratio','1'))return;board.style.height=board.offsetWidth+'px'}
+addEventListener('resize',()=>{if(G)fitBoard()});
 function drawBoard(){
   board.style.gridTemplateColumns=`repeat(${G.n},minmax(0,1fr))`;board.style.gridTemplateRows=`repeat(${G.n},minmax(0,1fr))`;
-  board.innerHTML=G.b.map((_,i)=>`<button class="cell" data-i="${i}" aria-label="Rute ${i+1}"></button>`).join('');
+  fitBoard();board.innerHTML=G.b.map((_,i)=>`<button class="cell" data-i="${i}" aria-label="Rute ${i+1}"></button>`).join('');
 }
 function drawCell(i){const c=board.children[i],v=G.b[i];c.className='cell'+(v!=null?' p'+v:'');c.innerHTML=v!=null?pieceSVG(G.players[v].piece,COL[v]):''}
 function setMood(i,m){const p=sides[i].querySelector('.mouth');if(!p)return;p.setAttribute('d',MOUTH[m][0]);p.setAttribute('fill',MOUTH[m][1])}
@@ -364,7 +370,7 @@ function marks(){
 }
 function newRound(r){
   calm();
-  G.round=r??G.round+1;G.b=Array(G.n*G.n).fill(null);G.over=false;G.busy=false;
+  G.round=r==null?G.round+1:r;G.b=Array(G.n*G.n).fill(null);G.over=false;G.busy=false;
   G.starter=G.round%2;G.turn=G.starter;
   board.classList.remove('thrown','shake');drawBoard();
   board.classList.remove('drop');void board.offsetWidth;board.classList.add('drop');
