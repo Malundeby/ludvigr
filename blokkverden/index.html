@@ -126,6 +126,21 @@
   #rpad .wide { width: auto; height: auto; border-radius: 16px; font-size: 20px; padding: 12px 18px; border-color: #fff; }
   #heliBtn { background: #e0a020; } #planeBtn { background: #2f6ff0; } #rideBtn { background: #8a5a2b; } #waveBtn { background: #17a2a2; }
   #flyPad { display: flex; gap: 12px; }
+  #soarBtn { background: #d63c8c; }
+  #soarBtn.on { background: #6a4bd6; }
+  #chatBtn { position: absolute; left: 24px; bottom: 256px; z-index: 5; width: 72px; height: 72px; border-radius: 50%; border: 3px solid #fff;
+             background: #2fa86a; color: #fff; font-size: 34px; display: grid; place-items: center; padding: 0; box-shadow: 0 4px 10px #0005; }
+  #chat { position: absolute; z-index: 20; left: 50%; bottom: 86px; transform: translateX(-50%); width: min(620px, 94vw); background: #fffffff2;
+          border-radius: 22px; padding: 12px; box-shadow: 0 10px 30px #0006; }
+  #chat h3 { text-align: center; font-size: 20px; color: #333; margin: 0 0 8px; }
+  #chatPhr { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; }
+  #chatPhr button { border: none; border-radius: 16px; padding: 10px 14px; background: #dff3ff; color: #123; font-weight: 900; font-size: 18px; box-shadow: 0 4px 0 #0002; }
+  #chatPhr button:active { transform: translateY(3px); box-shadow: 0 1px 0 #0002; }
+  #chatRow { display: flex; gap: 8px; margin-top: 10px; }
+  #chatIn { flex: 1; min-width: 0; font-size: 20px; padding: 10px 14px; border-radius: 14px; border: 3px solid #9cc; }
+  #chatRow button { border: none; border-radius: 14px; padding: 10px 16px; font-size: 20px; font-weight: 900; }
+  #chatSend { background: #2fa86a; color: #fff; } #chatClose { background: #ffd0c0; color: #522; }
+  @media (max-width: 700px) { #chatBtn { width: 56px; height: 56px; font-size: 26px; bottom: 222px; } #chatPhr button { font-size: 15px; padding: 8px 10px; } }
   /* kart */
   #mini { position: absolute; top: 62px; left: 12px; z-index: 5; width: 124px; height: 124px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 4px 10px #0006;
           background: #2f7fd0; cursor: pointer; }
@@ -214,6 +229,12 @@
   <div id="hint"></div>
   <div id="hotbar"></div>
   <div id="joy"><div id="knob"></div></div>
+  <button id="chatBtn" title="Si noe">💬</button>
+  <div id="chat" class="hidden">
+    <h3>💬 Si noe til de andre</h3>
+    <div id="chatPhr"></div>
+    <div id="chatRow"><input id="chatIn" maxlength="40" placeholder="Skriv selv …" enterkeyhint="send" autocomplete="off"><button id="chatSend">Send</button><button id="chatClose">✖</button></div>
+  </div>
   <div id="net"></div>
   <div id="rpad">
     <button class="rb hidden" id="giftBtn">🎁 Gi</button>
@@ -223,6 +244,7 @@
     <button class="rb wide hidden" id="planeBtn">✈️ Fly</button>
     <button class="rb wide hidden" id="rideBtn">🐴 Ri</button>
     <button class="rb wide hidden" id="waveBtn">👋 Vink</button>
+    <button class="rb wide" id="soarBtn">🦸 Fly</button>
     <div id="flyPad" class="hidden"><button class="rb" id="downBtn">⬇</button><button class="rb" id="upBtn">⬆</button></div>
     <button class="rb" id="jumpBtn">⤒</button>
   </div>
@@ -1429,7 +1451,8 @@ async function netTick() {
   const inWorld = mode === 'world' && worldReady;
   const body = { p: P, since: NET.ver };
   if (inWorld) body.pos = { x: +player.x.toFixed(2), y: +player.y.toFixed(2), z: +player.z.toFixed(2), h: +player.h.toFixed(2),
-    c: inCar ? 1 : riding ? 2 : boat.on ? 3 : air.cur ? (air.cur.kind === 'heli' ? 4 : 5) : horse ? 6 : 0, s: slot, w: +(player.speed || 0).toFixed(1), a: horse ? horse.id : '' };
+    c: inCar ? 1 : riding ? 2 : boat.on ? 3 : air.cur ? (air.cur.kind === 'heli' ? 4 : 5) : horse ? 6 : player.soar ? 7 : 0, s: slot, w: +(player.speed || 0).toFixed(1), a: horse ? horse.id : '' };
+  if (inWorld && SAY.n && performance.now() < SAY.until) { body.pos.m = SAY.t; body.pos.mn = SAY.n; }
   const sendPets = NET.pets.slice(0, 30); if (sendPets.length) body.pets = sendPets;
   const sendFig = FIG.q[0]; if (sendFig) body.fig = { id: sendFig.id, s: sendFig.s };
   const sendDel = FIG.del[0]; if (sendDel) body.figDel = sendDel;
@@ -1515,6 +1538,10 @@ function updateOthers(list) {
       hint(`${q} er her! 👋`, 2200);
     }
     o.t = d;
+    if (d.m && d.mn && d.mn !== o.mn) {
+      const first = o.mn === undefined; o.mn = d.mn;
+      if (!first || NET.now - d.t < 4000) { bubble(o, d.m); hint(`💬 ${q}: ${d.m}`, 3000); tone(990, 0.08, 'triangle', 0.05); setTimeout(() => tone(1320, 0.1, 'triangle', 0.05), 90); }
+    }
     const sv = Number(NET.sv[q]) || 0;
     if (!SKINS[q] || (!SKINS[q].loading && SKINS[q].sv !== sv && SKINS[q].sv !== -1)) fetchSkin(q, sv);
   }
@@ -1552,6 +1579,13 @@ function animOthers(dt) {
     }
     r.position.set(0, 0, 0); r.quaternion.identity(); o.label.position.set(0, 2.15, 0);
     o.root.position.set(o.x, o.y, o.z); o.root.rotation.set(0, o.h, 0);
+    if (t.c === 7) {   // flyr som en superhelt
+      const sp = Math.hypot(o.x - px, o.z - pz) / Math.max(dt, 0.001);
+      o.tilt = (o.tilt || 0) + (Math.min(1.15, sp / 8) - (o.tilt || 0)) * Math.min(1, dt * 5);
+      o.root.rotation.order = 'YXZ'; o.root.rotation.x = o.tilt; o.root.position.y += 0.4 + Math.sin(performance.now() * 0.004) * 0.12;
+      p.armR.rotation.x = p.armL.rotation.x = Math.PI; p.legR.rotation.x = p.legL.rotation.x = 0.12; continue;
+    }
+    o.root.rotation.x = 0;
     if (t.c === 6) {   // rir på hest
       r.position.y = 1.05; o.label.position.y = 3.2;
       p.legR.rotation.x = p.legL.rotation.x = -1.2; p.armR.rotation.x = p.armL.rotation.x = -0.8; continue;
@@ -1560,6 +1594,64 @@ function animOthers(dt) {
     o.walk += dt * sp * 2.2; const sw = Math.sin(o.walk) * 0.75 * Math.min(1, sp / 3);
     p.legR.rotation.x = sw; p.legL.rotation.x = -sw; p.armL.rotation.x = -sw * 0.8; p.armR.rotation.x = sw * 0.8;
   }
+}
+// ---------- Snakkebobler ----------
+const PHRASES = ['Hei! 👋', 'Hvordan går det?', 'Bra, takk! 😊', 'Kom hit!', 'Følg meg!', 'Se hva jeg har bygget!', 'Skal vi bygge sammen?',
+  'Skal vi fly? 🦸', 'Vent litt', 'Ja 👍', 'Nei 👎', 'Takk! ❤️', 'Hjelp! 🆘', 'Ha det! 👋'];
+const SAY = { n: 0, t: '', until: 0 }, me = {};
+function bubble(o, text) {
+  if (o.bub) { scene.remove(o.bub); o.bub.material.map.dispose(); o.bub.material.dispose(); }
+  const c = document.createElement('canvas'), g = c.getContext('2d'), F = 'bold 34px system-ui, sans-serif';
+  g.font = F; const w = Math.min(560, Math.ceil(g.measureText(text).width) + 44); c.width = w; c.height = 84;
+  g.fillStyle = '#fff'; g.strokeStyle = '#333'; g.lineWidth = 4; g.beginPath(); if (g.roundRect) g.roundRect(3, 3, w - 6, 62, 22); else g.rect(3, 3, w - 6, 62); g.fill(); g.stroke();
+  g.beginPath(); g.moveTo(w / 2 - 12, 63); g.lineTo(w / 2, 82); g.lineTo(w / 2 + 12, 63); g.fill(); g.beginPath(); g.moveTo(w / 2 - 12, 65); g.lineTo(w / 2, 82); g.lineTo(w / 2 + 12, 65); g.stroke();
+  g.fillStyle = '#222'; g.font = F; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, 35, w - 30);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false })); sp.renderOrder = 7; sp.userData.w = w / 84;
+  scene.add(sp); o.bub = sp; o.bubT = performance.now() + 6000;
+}
+const _bp = new THREE.Vector3();
+function updateBubbles() {
+  const now = performance.now();
+  const one = (o, anchor, up) => {
+    if (!o.bub) return;
+    if (now > o.bubT || !anchor) { scene.remove(o.bub); o.bub.material.map.dispose(); o.bub.material.dispose(); o.bub = null; return; }
+    anchor.getWorldPosition(_bp); _bp.y += up;
+    const k = Math.max(1, camera.position.distanceTo(_bp) / 14), fade = Math.min(1, (o.bubT - now) / 400);
+    o.bub.position.copy(_bp); o.bub.position.y += 0.45 * k; o.bub.scale.set(0.8 * o.bub.userData.w * k, 0.8 * k, 1); o.bub.material.opacity = fade;
+  };
+  one(me, player.ch.root, horse ? 3.3 : 2.3);
+  for (const o of Object.values(OTH)) one(o, o.label, 0.35);
+}
+function sayIt(text) {
+  text = String(text).replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40); if (!text) return;
+  SAY.n = (SAY.n % 900000) + 1 + Math.floor(Math.random() * 50); SAY.t = text; SAY.until = performance.now() + 6000;
+  bubble(me, text); tone(880, 0.08, 'triangle', 0.05); netSoon(50); closeChat();
+}
+function openChat() {
+  const box = $('chatPhr');
+  if (!box.childElementCount) for (const t of PHRASES) { const b = document.createElement('button'); b.textContent = t; b.addEventListener('click', e => { e.stopPropagation(); sayIt(t); }); box.appendChild(b); }
+  $('chat').classList.remove('hidden'); $('chatIn').value = '';
+}
+function closeChat() { $('chat').classList.add('hidden'); $('chatIn').blur(); }
+function setupChat() {
+  $('chatBtn').addEventListener('click', e => { e.stopPropagation(); ac(); if ($('chat').classList.contains('hidden')) openChat(); else closeChat(); });
+  $('chatClose').addEventListener('click', e => { e.stopPropagation(); closeChat(); });
+  $('chatSend').addEventListener('click', e => { e.stopPropagation(); sayIt($('chatIn').value); });
+  $('chatIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') sayIt($('chatIn').value); if (e.key === 'Escape') closeChat(); });
+  for (const ev of ['pointerdown', 'pointerup', 'touchstart']) $('chat').addEventListener(ev, e => e.stopPropagation());
+}
+
+// ---------- Fly som en superhelt ----------
+function setSoar(on) {
+  if (on && (inCar || riding || boat.on || air.cur || horse)) return;
+  player.soar = on; player.vy = 0; player.ch.root.rotation.x = 0;
+  if (!on && (inCar || riding || boat.on || air.cur || horse)) { netSoon(); return; }   // gikk rett inn i noe: de styrer knappene
+  $('soarBtn').classList.toggle('on', on); $('soarBtn').textContent = on ? '🚶 Gå' : '🦸 Fly';
+  $('flyPad').classList.toggle('hidden', !on); $('jumpBtn').classList.toggle('hidden', on);
+  if (on) { player.y += 0.6; tone(520, 0.25, 'sine', 0.06, 500); hint('Du flyr! 🦸 Hold ⬆ og ⬇ for å gå opp og ned', 2600); }
+  else { $('speed').classList.add('hidden'); tone(600, 0.2, 'sine', 0.05, -300); }
+  netSoon();
 }
 function nearestOther(maxD) {
   let best = null, bd = maxD;
@@ -2137,7 +2229,7 @@ function drawMarkers(g, X, Y, s, big) {
   if (big) for (const [q, o] of Object.entries(NET.away || {})) if (!OTH[q]) person(q, o.x, o.z, 12, true, '💤');
   for (const [q, o] of Object.entries(OTH)) {
     const c = o.t ? o.t.c : 0;
-    person(q, o.x, o.z, big ? 16 : 11, false, big ? ['', '🚗', '🚗', '⛵', '🚁', '✈️', '🐴'][c] || '' : '');
+    person(q, o.x, o.z, big ? 16 : 11, false, big ? ['', '🚗', '🚗', '⛵', '🚁', '✈️', '🐴', '🦸'][c] || '' : '');
   }
   // meg: pil som peker dit jeg ser
   const x = X(player.x), y = Y(player.z), r = big ? 15 : 13, h = player.h;
@@ -2546,19 +2638,23 @@ function setupInput() {
   $('planeBtn').addEventListener('click', e => { e.stopPropagation(); toggleAir(air.cur || air.plane); });
   $('rideBtn').addEventListener('click', e => { e.stopPropagation(); if (horse) stopRide(); else { const a = nearestCreature(3, a => a.kind === 'hest' && (!a.fol || a.fol === P)); if (a) startRide(a); } });
   $('waveBtn').addEventListener('click', e => { e.stopPropagation(); wave(); });
+  $('soarBtn').addEventListener('click', e => { e.stopPropagation(); ac(); setSoar(!player.soar); });
+  setupChat();
   for (const [id, k] of [['upBtn', 'up'], ['downBtn', 'down']]) {
     const b = $(id);
     b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ac(); flyBtn[k] = true; try { b.setPointerCapture(e.pointerId); } catch (er) {} });
     const off = () => { flyBtn[k] = false; }; b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
   }
-  addEventListener('keydown', e => { if (mode === 'world' && e.code === 'KeyM') { if (MAPV.open) closeMap(); else openMap(); } });
+  addEventListener('keydown', e => { if (e.target && e.target.tagName === 'INPUT') return; if (mode === 'world' && e.code === 'KeyM') { if (MAPV.open) closeMap(); else openMap(); } });
   setupMap();
   $('craftBtn').addEventListener('click', e => { e.stopPropagation(); if ($('craft').classList.contains('hidden')) openCraft(); else $('craft').classList.add('hidden'); });
   $('giftBtn').addEventListener('click', e => { e.stopPropagation(); giveTo($('giftBtn').dataset.q); });
   $('qBtn').addEventListener('click', () => { setQuality(Q === 'fin' ? 'rask' : 'fin', true); hint(Q === 'fin' ? 'Fin grafikk ✨' : 'Rask grafikk ⚡ (for eldre iPad)', 2000); });
   addEventListener('keydown', e => {
-    if (mode !== 'world') return;
+    if (mode !== 'world' || (e.target && e.target.tagName === 'INPUT')) return;
     keys[e.code] = true;
+    if (e.code === 'KeyF') setSoar(!player.soar);
+    if (e.code === 'KeyT' || e.code === 'Slash') { e.preventDefault(); openChat(); setTimeout(() => $('chatIn').focus(), 0); }
     if (e.code === 'Space') { wantJump = true; e.preventDefault(); }
     if (e.code === 'KeyE' || e.code === 'Enter') { const o = air.cur || nearAir(); if (o) toggleAir(o); else toggleCar(); }
     const n = parseInt(e.key); if (n >= 1 && n <= SLOTS.length) selectSlot(n - 1); if (e.key === '0') selectSlot(SLOTS.length - 1);
@@ -2749,7 +2845,7 @@ function updatePlayer(dt) {
   const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
   let mx = fx * ay + rx * ax, mz = fz * ay + rz * ax; const ml = Math.hypot(mx, mz);
   const inWater = player.y < SEA - 0.4 || get(Math.floor(player.x), Math.floor(player.y + 0.4), Math.floor(player.z)) === B.WATER;
-  const spd = (inWater ? 2.4 : horse ? 8.5 : 4.6) * Math.min(1, ml);
+  const spd = (player.soar ? 9 : inWater ? 2.4 : horse ? 8.5 : 4.6) * Math.min(1, ml);
   if (ml > 0.05) {
     mx /= ml; mz /= ml;
     const target = Math.atan2(mx, mz); let d = target - player.h; d = Math.atan2(Math.sin(d), Math.cos(d)); player.h += d * Math.min(1, dt * 12);
@@ -2767,6 +2863,24 @@ function updatePlayer(dt) {
     const px = player.x + player.push.x * dt, pz = player.z + player.push.z * dt;
     if (!blocked(px, pz, player.y)) { player.x = px; player.z = pz; }
     player.push.x *= Math.pow(0.05, dt); player.push.z *= Math.pow(0.05, dt); if (Math.hypot(player.push.x, player.push.z) < 0.2) player.push = null;
+  }
+  if (player.soar) {   // flyr: ingen tyngdekraft, ⬆ og ⬇ styrer høyden
+    wantJump = false;
+    const up = flyBtn.up || keys.Space, down = flyBtn.down || keys.ShiftLeft || keys.KeyC;
+    player.vy += ((up ? 7 : 0) - (down ? 7 : 0) - player.vy) * Math.min(1, dt * 6);
+    const ny = Math.min(60, player.y + player.vy * dt), g = supportAt(player.x, player.z, player.y + 0.01);
+    if (player.vy > 0 && blocked(player.x, player.z, ny + 0.05, PH)) player.vy = 0;
+    else if (ny <= g) { player.y = g; player.vy = 0; }
+    else player.y = ny;
+    player.ground = player.y <= g + 0.01;
+    player.tilt = (player.tilt || 0) + ((ml > 0.05 ? 1.15 * Math.min(1, ml) : 0) - (player.tilt || 0)) * Math.min(1, dt * 5);
+    const p = player.ch.parts, bob = player.ground ? 0 : Math.sin(performance.now() * 0.004) * 0.12;
+    p.armR.rotation.x = p.armL.rotation.x = Math.PI; p.armR.rotation.z = p.armL.rotation.z = 0; p.legR.rotation.x = p.legL.rotation.x = 0.12; p.legR.rotation.z = p.legL.rotation.z = 0; p.head.rotation.x = -player.tilt * 0.6;
+    player.ch.root.position.set(player.x, player.y + (player.ground ? 0 : 0.4) + bob, player.z); player.ch.root.rotation.order = 'YXZ'; player.ch.root.rotation.set(player.tilt, player.h, 0);
+    $('carBtn').classList.add('hidden'); $('giftBtn').classList.add('hidden');
+    player.speed = spd * (ml > 0.05 ? 1 : 0);
+    $('speed').classList.remove('hidden'); $('speed').textContent = '🦸 ' + Math.max(0, Math.round((player.y - SEA) * 2)) + ' m høyt';
+    return;
   }
   // tyngdekraft og hopp
   if (wantJump && (player.ground || inWater)) { player.vy = inWater ? 5 : horse ? 8.6 : 7.4; player.ground = false; tone(330, 0.12, 'sine', 0.05, 200); }
@@ -2844,7 +2958,7 @@ function updateCar(dt) {
   car.wheelS.rotation.z = -ax * 1.2;
   car.body.position.y = Math.sin(performance.now() * 0.03) * 0.012 * Math.min(1, Math.abs(car.v));
   if (eng) { eng.o.frequency.value = 45 + Math.abs(car.v) * 9; eng.g.gain.value = 0.03 + Math.abs(car.v) * 0.003; }
-  $('speed').textContent = Math.round(Math.abs(car.v) * 7) + ' km/t  ⛽ ' + '▮'.repeat(Math.ceil(fuel / 20)) + '▯'.repeat(5 - Math.ceil(fuel / 20));
+  if (!player.soar) $('speed').textContent = Math.round(Math.abs(car.v) * 7) + ' km/t  ⛽ ' + '▮'.repeat(Math.ceil(fuel / 20)) + '▯'.repeat(5 - Math.ceil(fuel / 20));
   // spilleren sitter i bilen
   if (inCar) seatPlayer(-0.35); else if (riding) seatPlayer(0.35);
 }
@@ -2896,7 +3010,9 @@ function loop(t) {
   else if (!inCar && !riding && !boat.on && !air.cur) updatePlayer(dt);
   updateCar(dt); updateAir(dt);
   updateBoat(dt, t); updateAnimals(dt, t); updateFuel(dt); updateDayNight(t);
-  animOthers(dt); updateFuses(t); updateCamera(dt); if ((t | 0) % 4 === 0) updateCompass(); updateParticles(dt);
+  if (player.soar && (inCar || riding || boat.on || air.cur || horse)) setSoar(false);
+  $('soarBtn').classList.toggle('hidden', inCar || riding || boat.on || !!air.cur || !!horse || whirl.on);
+  animOthers(dt); updateBubbles(); updateFuses(t); updateCamera(dt); if ((t | 0) % 4 === 0) updateCompass(); updateParticles(dt);
   buildSome(); if (t - (cullT || 0) > 400) { cullT = t; cullChunks(); }
   drawMini(t); if (MAPV.open && t - (mapT || 0) > 120) { mapT = t; drawMap(); if (t - (pplT || 0) > 2000) { pplT = t; renderPeople(); } }
   if (crack.visible && performance.now() - dmg.t > 4000) { crack.visible = false; dmg.k = -1; }

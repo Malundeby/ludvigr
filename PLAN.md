@@ -83,6 +83,13 @@ Planlagt og bygget 10. desember 2026. Valg fra pappa: kontinent med snø i nord 
 7. Dyr: hest, ku og hund i tillegg. Dyr kommer og følger etter deg når du er nær. Man kan sette ut dyr fra sekken, og ri på hesten.
 8. Menn som går rundt på øya og kontinentet. Vink til dem, så følger de etter. Vink igjen, så blir de stående.
 
+## 7. Blokkverden: fly selv og snakkebobler (ferdig)
+
+Bygget 13. desember 2026.
+
+1. Knappen «🦸 Fly» (eller F på tastaturet): figuren flyr som en superhelt, med armene fram. ⬆ og ⬇ (mellomrom og Shift) styrer høyden, opptil 60 blokker. Raskere enn å gå. «🚶 Gå» lander igjen. De andre ser deg fly, og på kartet står 🦸.
+2. Snakkeknappen 💬 (eller T): ferdige setninger som «Hei! 👋» og «Hvordan går det?», eller skriv selv (inntil 40 tegn). Boblen vises over hodet i 6 sekunder for alle som er inne, og teksten kommer også øverst på skjermen med navnet.
+
 ## Åpne spørsmål
 
 - Hvilken iPad og iOS-versjon har Ludvig? (Påvirker nivå 3, og om three.js-versjonen virker.)
