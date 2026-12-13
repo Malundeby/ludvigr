@@ -16,7 +16,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
-button{font:inherit;color:inherit;cursor:pointer}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 button:focus-visible,input:focus-visible{outline:3px solid var(--c0);outline-offset:2px}
 .wrap{max-width:900px;margin:0 auto;padding:16px}
 [hidden]{display:none!important}
@@ -59,6 +59,24 @@ h1 span{color:var(--c1)}
 .go-btn{background:var(--c1);color:#fff;border:0;border-radius:18px;padding:14px;font-size:22px;font-weight:700;min-height:56px;box-shadow:0 4px 0 #a8262d}
 .go-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #a8262d}
 .note{font-size:14px;opacity:.75;margin:0}
+.quick{background:var(--card);border-radius:22px;padding:16px;margin-bottom:14px;box-shadow:0 3px 0 rgba(0,0,0,.1);text-align:center}
+.quick h2{margin:0 0 12px;font-size:24px}
+.lvls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lvl{border:0;border-radius:20px;padding:16px 6px;font-size:22px;font-weight:700;min-height:96px;color:#1f1a33;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.lvl b{display:block;font-size:40px;line-height:1.1}
+.lvl:active,.big:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.lvl[data-go=easy]{background:#7fe08a}.lvl[data-go=mid]{background:#ffd23f}.lvl[data-go=hard]{background:#ff8a7a}
+.big{width:100%;font-size:26px;min-height:72px}
+.whos{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.whos button{border:0;border-radius:18px;background:var(--acc);color:#1f1a33;font-size:34px;font-weight:700;aspect-ratio:1;min-height:52px;box-shadow:0 4px 0 rgba(0,0,0,.2)}
+.whos button:active{transform:translateY(3px)}
+@media (max-width:420px){.lvl{font-size:18px}.whos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+details.panel>summary{cursor:pointer;font-weight:700;font-size:18px;min-height:44px;display:flex;align-items:center;gap:8px;list-style:none}
+details.panel>summary::-webkit-details-marker{display:none}
+details.panel>summary::before{content:"⚙️"}
+details.panel>summary::after{content:"▾";margin-left:auto;transition:transform .2s}
+details.panel[open]>summary::after{transform:rotate(180deg)}
+details.panel:not([open]){display:block}
 </style>
 <main class="wrap" id="menu">
   <div class="modes" role="group" aria-label="Spillmåte">
@@ -66,17 +84,33 @@ h1 span{color:var(--c1)}
     <button class="mode" data-m="local"><b>👨‍👧</b>Samme skjerm<small>Med noen i familien</small></button>
     <button class="mode" data-m="online"><b>🌍</b>På nett<small>Lobby, vent på en spiller</small></button>
   </div>
-  <div class="panel">
+  <div class="quick" id="qCpu">
+    <h2>Hvor flink skal roboten være?</h2>
+    <div class="lvls">
+      <button class="lvl" data-go="easy"><b>😊</b>Lett</button>
+      <button class="lvl" data-go="mid"><b>🤔</b>Middels</button>
+      <button class="lvl" data-go="hard"><b>😈</b>Vanskelig</button>
+    </div>
+  </div>
+  <div class="quick" id="qLocal" hidden>
+    <h2>To spillere på samme skjerm</h2>
+    <button class="go-btn big" data-go="local">Start spillet!</button>
+  </div>
+  <div class="quick" id="qOn" hidden>
+    <h2>Hvem er du?</h2>
+    <div class="whos">
+      <button data-gowho="L">L</button><button data-gowho="K">K</button><button data-gowho="Ø">Ø</button><button data-gowho="M">M</button><button data-gowho="V">V</button><button data-gowho="G">G</button>
+    </div>
+    <p class="note" id="onNote" style="margin-top:12px">Trykk på bokstaven din, så går du rett til lobbyen. Den andre gjør det samme på sin iPad eller telefon, med samme brettstørrelse.</p>
+  </div>
+  <details class="panel" id="more">
+    <summary>Velg brikke, navn og brett</summary>
     <div class="players">
       <div class="pl" id="pl0"><h3><i class="dot" style="background:var(--c0)"></i><span>Spiller 1</span></h3>
         <input id="n0" maxlength="14" placeholder="Navn" autocomplete="off"><div class="picks" id="pk0"></div></div>
       <div class="pl" id="pl1"><h3><i class="dot" style="background:var(--c1)"></i><span id="p1t">Spiller 2</span></h3>
         <input id="n1" maxlength="14" placeholder="Navn" autocomplete="off"><div class="picks" id="pk1"></div></div>
     </div>
-    <div class="row" id="whoRow"><span>Hvem er du?</span>
-      <button class="chip" data-who="L">L</button><button class="chip" data-who="K">K</button><button class="chip" data-who="Ø">Ø</button><button class="chip" data-who="M">M</button><button class="chip" data-who="V">V</button><button class="chip" data-who="G">G</button></div>
-    <div class="row" id="lvlRow"><span>Robot</span>
-      <button class="chip" data-l="easy">Lett</button><button class="chip" data-l="mid">Middels</button><button class="chip" data-l="hard">Vanskelig</button></div>
     <div class="row"><span>Størrelse</span>
       <button class="chip" data-n="3">3×3</button><button class="chip" data-n="4">4×4 (4 på rad)</button><button class="chip" data-n="5">5×5 (4 på rad)</button></div>
     <div class="row"><span>Brett</span>
@@ -84,9 +118,7 @@ h1 span{color:var(--c1)}
       <button class="chip" data-t="gress"><i class="th" style="background:#6fcf5b"></i>Gress</button>
       <button class="chip" data-t="rom"><i class="th" style="background:#2a1f6b"></i>Verdensrommet</button>
       <button class="chip" data-t="strand"><i class="th" style="background:#f5d48c"></i>Strand</button></div>
-    <button class="go-btn" id="start">Start spillet!</button>
-    <p class="note" id="onNote" hidden>På nett: velg hvem du er, og trykk «Gå til lobbyen» på hver deres iPad eller telefon. Velg samme størrelse på brettet, så blir dere koblet sammen automatisk. Seirene på nett telles for hver person.</p>
-  </div>
+  </details>
 </main>
 
 <style>
@@ -263,25 +295,22 @@ function renderMenu(){
   $$('.mode').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===S.mode));
   $$('[data-n]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===S.n));
   $$('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===S.theme));
-  $$('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===S.lvl));
-  $('#lvlRow').hidden=S.mode!=='cpu';
+  $('#qCpu').hidden=S.mode!=='cpu';$('#qLocal').hidden=S.mode!=='local';$('#qOn').hidden=S.mode!=='online';
   $('#pl1').hidden=S.mode==='online';
   $('#n1').hidden=S.mode==='cpu';
-  $('#n0').hidden=S.mode==='online';$('#whoRow').hidden=S.mode!=='online';
-  $$('[data-who]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.who===S.who));
+  $('#n0').hidden=S.mode==='online';
   $('#p1t').textContent=S.mode==='cpu'?'Roboten':'Spiller 2';
-  $('#onNote').hidden=S.mode!=='online';$('#onNote').textContent=$('#onNote').dataset.t||($('#onNote').dataset.t=$('#onNote').textContent);
-  $('#start').textContent=S.mode==='online'?'Gå til lobbyen':'Start spillet!';
+  $('#onNote').textContent=$('#onNote').dataset.t||($('#onNote').dataset.t=$('#onNote').textContent);
   $('#n0').value=S.p[0].name;$('#n1').value=S.p[1].name;
   renderPicks();
 }
 $('#menu').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.go){if(b.dataset.go!=='local'){S.mode='cpu';S.lvl=b.dataset.go}else S.mode='local';save();return go()}
+  if(b.dataset.gowho){S.mode='online';S.who=b.dataset.gowho;save();return seek()}
   if(b.dataset.m)S.mode=b.dataset.m;
   else if(b.dataset.n)S.n=+b.dataset.n;
   else if(b.dataset.t)S.theme=b.dataset.t;
-  else if(b.dataset.l)S.lvl=b.dataset.l;
-  else if(b.dataset.who)S.who=b.dataset.who;
   else if(b.dataset.p){S.p[+b.dataset.w].piece=b.dataset.p;beep(b.dataset.p)}
   else return;
   save();renderMenu();
@@ -428,12 +457,13 @@ $('#again').addEventListener('click',()=>{if(!G||G.busy)return;if(G.online&&!G.o
 $('#toMenu').addEventListener('click',()=>{leaveOnline();G=null;calm();show('menu');renderMenu()});
 $('#snd').addEventListener('click',e=>{S.sound=!S.sound;save();e.target.textContent=S.sound?'Lyd på':'Lyd av';e.target.setAttribute('aria-pressed',S.sound)});
 $('#snd').textContent=S.sound?'Lyd på':'Lyd av';
-$('#start').addEventListener('click',()=>{
+function go(){
+  if(S.mode!=='online'&&S.p[0].piece===S.p[1].piece)S.p[1].piece=S.p[0].piece==='dino'?'esel':'dino';
   const nm=(w,d)=>(S.p[w].name||'').trim()||d;
   if(S.mode==='online')return seek();
-  if(S.mode==='cpu')startGame([{name:nm(0,'Spiller 1'),piece:S.p[0].piece,kind:'human',fig:'a'},{name:'Robo',piece:S.p[1].piece,kind:'cpu',fig:'robot'}]);
+  if(S.mode==='cpu')startGame([{name:nm(0,'Spiller 1'),piece:S.p[0].piece,kind:'human',fig:'a'},{name:'Robo '+{easy:'(lett)',mid:'(middels)',hard:'(vanskelig)'}[S.lvl],piece:S.p[1].piece,kind:'cpu',fig:'robot'}]);
   else startGame([{name:nm(0,'Spiller 1'),piece:S.p[0].piece,kind:'human',fig:'a'},{name:nm(1,'Spiller 2'),piece:S.p[1].piece,kind:'human',fig:'b'}]);
-});
+}
 
 /* ---------- online (via /api/trepa) ---------- */
 let ON={state:'off',timer:null};
@@ -447,7 +477,7 @@ function showTop(score){
   $('#lobbyTop').textContent=e.length?'Seiere på nett: '+e.map(([p,v])=>p+' '+v).join(', '):'';
 }
 async function seek(){
-  if(!S.who){$('#onNote').hidden=false;$('#onNote').textContent='Trykk på bokstaven din under «Hvem er du?» først.';return}
+  if(!S.who)return;
   show('lobby');$('#lobbyMsg').textContent='Kobler til lobbyen…';$('#lobbyWho').innerHTML='';$('#lobbyTop').textContent='';
   clearTimeout(ON.timer);ON={state:'wait',timer:null,fails:0};
   const tick=async()=>{
