@@ -1638,7 +1638,14 @@ function setupChat() {
   $('chatBtn').addEventListener('click', e => { e.stopPropagation(); ac(); if ($('chat').classList.contains('hidden')) openChat(); else closeChat(); });
   $('chatClose').addEventListener('click', e => { e.stopPropagation(); closeChat(); });
   $('chatSend').addEventListener('click', e => { e.stopPropagation(); sayIt($('chatIn').value); });
-  $('chatIn').addEventListener('click', e => { e.stopPropagation(); $('chatIn').focus(); });   // iPad: tastaturet må få komme opp
+  // På iPad (særlig gamle) kommer ikke tastaturet opp i feltet inne i spillet. Der åpnes iPadens egen skriveboks i stedet, den virker alltid.
+  const touch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+  if (touch) { $('chatIn').readOnly = true; $('chatIn').placeholder = '✏️ Trykk her for å skrive selv'; }
+  $('chatIn').addEventListener('click', e => {
+    e.stopPropagation();
+    if (!touch) { $('chatIn').focus(); return; }
+    const t = window.prompt('Hva vil du si? (inntil 40 tegn)', ''); if (t) sayIt(t);
+  });
   $('chatIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') sayIt($('chatIn').value); if (e.key === 'Escape') closeChat(); });
   for (const ev of ['pointerdown', 'pointerup', 'touchstart']) $('chat').addEventListener(ev, e => e.stopPropagation());
 }
