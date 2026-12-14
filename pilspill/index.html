@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ludvigs pilspill</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#121736">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { min-height: 100vh; background: #121736; background: radial-gradient(circle at 50% 10%, #2b3a8c, #121736 70%);
+         color: #fff; font-family: "Trebuchet MS", "Comic Sans MS", system-ui, sans-serif;
+         -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  main { max-width: 640px; margin: 0 auto; padding: 14px 14px 30px; }
+  .home { display: inline-block; color: #fff; text-decoration: none; background: rgba(255,255,255,.14);
+          padding: 8px 16px; border-radius: 999px; font-size: 17px; margin-bottom: 10px; }
+  .top { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+         -webkit-justify-content: space-between; justify-content: space-between; margin-bottom: 12px; }
+  .top > div { width: 33%; }
+  .top h1 { text-align: center; font-size: 30px; line-height: 1.05; color: #ffcf2e; text-shadow: 0 3px 0 #e0457b; }
+  .top h1 small { display: block; font-size: 17px; color: #c9b8ff; text-shadow: none; margin-top: 4px; }
+  #drops svg { width: 24px; height: 30px; margin-right: 4px; -webkit-transition: opacity .3s; transition: opacity .3s; }
+  #drops svg.gone { opacity: .15; }
+  .mv { text-align: right; font-size: 14px; }
+  .mv b { display: block; font-size: 30px; line-height: 1; color: #ffcf2e; }
+  #wrap { position: relative; width: 100%; padding-top: 100%; background: #fff; border-radius: 22px;
+          border: 4px solid #ffcf2e; overflow: hidden; box-shadow: 0 8px 0 rgba(0,0,0,.25); }
+  #sv { position: absolute; left: 3%; top: 3%; width: 94%; height: 94%; overflow: hidden; }
+  .hit { stroke: transparent; fill: none; cursor: pointer; stroke-linecap: round; stroke-linejoin: round; }
+  .tip { margin-top: 16px; font-size: 16px; opacity: .85; text-align: center; }
+  .ov { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background: rgba(255,255,255,.95); color: #1d1f33;
+        display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+        -webkit-justify-content: center; justify-content: center; text-align: center; padding: 20px; z-index: 5; }
+  .ov.skjult { display: none; }
+  .ov h2 { font-size: 42px; line-height: 1.05; margin-bottom: 8px; color: #e0457b; }
+  .ov p { margin-bottom: 16px; font-size: 18px; }
+  .legend { text-align: left; margin: 0 auto 20px; max-width: 360px; font-size: 16px; }
+  .legend div { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-bottom: 10px; }
+  .legend svg { width: 44px; height: 22px; -webkit-flex: none; flex: none; margin-right: 10px; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 18px; padding: 12px 28px; font-weight: bold;
+           font-size: 22px; background: #ffcf2e; color: #3a2400; box-shadow: 0 5px 0 #c99500; }
+  button:active { -webkit-transform: translateY(3px); transform: translateY(3px); box-shadow: 0 2px 0 #c99500; }
+  .by { opacity: .6; font-size: 15px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+<a href="/" class="home">← Hjem</a>
+<div class="top">
+  <div id="drops"></div>
+  <h1>Nivå <span id="lvl">1</span><small id="diff">Lett</small></h1>
+  <div class="mv">Trekk igjen<b id="moves">0</b></div>
+</div>
+<div id="wrap">
+  <svg id="sv"></svg>
+  <div class="ov" id="start">
+    <div>
+      <h2>Pilspillet</h2>
+      <p>Trykk på en pil så sklir den ut. Få ut alle pilene!</p>
+      <div class="legend">
+        <div><svg viewBox="0 0 40 20"><path d="M3 15H20V5H33" stroke="#1d1f33" stroke-width="3" fill="none"/><path d="M31 0L39 5L31 10Z" fill="#1d1f33"/></svg><span>Vanlig pil sklir ut hvis veien er fri</span></div>
+        <div><svg viewBox="0 0 40 20"><path d="M3 15H20V5H33" stroke="#e53030" stroke-width="3" fill="none"/><path d="M31 0L39 5L31 10Z" fill="#e53030"/></svg><span>Treffer en pil en annen pil, blir den røde. Røde piler sklir rett gjennom alt</span></div>
+        <div><svg viewBox="0 0 40 20"><defs><linearGradient id="lg"><stop offset="0" stop-color="#ff4d4d"/><stop offset=".5" stop-color="#3ccf5a"/><stop offset="1" stop-color="#7a4dff"/></linearGradient></defs><path d="M3 15H20V5H33" stroke="url(#lg)" stroke-width="3" fill="none"/><path d="M31 0L39 5L31 10Z" fill="#7a4dff"/></svg><span>Regnbuepil sender ut alle pilene som kan gå ut</span></div>
+      </div>
+      <button id="go">Start spillet</button>
+      <div class="by">Laget av Ludvig R</div>
+    </div>
+  </div>
+  <div class="ov skjult" id="end">
+    <div><h2 id="endT"></h2><p id="endP"></p><button id="endB"></button></div>
+  </div>
+</div>
+<p class="tip">Hvis en pil krasjer, mister du en dråpe. Du har tre dråper på hvert nivå.</p>
+</main>
+<script id="spill">
+"use strict";
+
+function _createForOfIteratorHelper(r, t) { var e = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (!e) { if (Array.isArray(r) || (e = _unsupportedIterableToArray(r)) || t && r && "number" == typeof r.length) { e && (r = e); var _n = 0, F = function F() {}; return { s: F, n: function n() { return _n >= r.length ? { done: !0 } : { done: !1, value: r[_n++] }; }, e: function e(r) { throw r; }, f: F }; } throw new TypeError("Invalid attempt to iterate non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); } var o, a = !0, i = !1; return { s: function s() { e = e.call(r); }, n: function n() { var r = e.next(); return a = r.done, r; }, e: function e(r) { i = !0, o = r; }, f: function f() { try { if (!a && null != e.return) { var r = e.return(); if (Object(r) !== r) throw TypeError("iterator result is not an object"); } } finally { if (i) throw o; } } }; }
+function _toConsumableArray(r) { var a = _iterableToArray(r); return a === r ? _arrayLikeToArray(r) : a || _unsupportedIterableToArray(r) || _nonIterableSpread(); }
+function _nonIterableSpread() { throw new TypeError("Invalid attempt to spread non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+function _iterableToArray(r) { var e = "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (Array.isArray(r) && (null == e || e === ("undefined" != typeof Symbol && [][Symbol.iterator]) || e === []["@@iterator"])) return r; if (null != e) { for (var t, o = [], a = e.call(r); !(t = a.next()).done;) o.push(t.value); return o; } }
+function _slicedToArray(r, e) { return _iterableToArrayLimit(r, e) || _unsupportedIterableToArray(r, e) || _nonIterableRest(); }
+function _nonIterableRest() { throw new TypeError("Invalid attempt to destructure non-iterable instance.\nIn order to be iterable, non-array objects must have a [Symbol.iterator]() method."); }
+function _unsupportedIterableToArray(r, a) { if (r) { if ("string" == typeof r) return _arrayLikeToArray(r, a); var t = {}.toString.call(r).slice(8, -1); return "Object" === t && r.constructor && (t = r.constructor.name), "Map" === t || "Set" === t ? Array.from(r) : "Arguments" === t || /^(?:Ui|I)nt(?:8|16|32)(?:Clamped)?Array$/.test(t) ? _arrayLikeToArray(r, a) : void 0; } }
+function _arrayLikeToArray(r, a) { (null == a || a > r.length) && (a = r.length); for (var e = 0, n = Array(a); e < a; e++) n[e] = r[e]; return n; }
+function _iterableToArrayLimit(r, t) { var e = null == r ? null : "undefined" != typeof Symbol && r[Symbol.iterator] || r["@@iterator"]; if (Array.isArray(r) && (null == e || e === ("undefined" != typeof Symbol && [][Symbol.iterator]) || e === []["@@iterator"])) return r; if (null != e) { var l, n, i, a, u = [], o = !0, f = !1; try { if (i = (e = e.call(r)).next, 0 === t) { if (Object(e) !== e) return; o = !1; } else for (; !(o = (l = i.call(e)).done) && (u.push(l.value), u.length !== t); o = !0); } catch (r) { f = !0, n = r; } finally { try { if (!o && null != e.return && (a = e.return(), Object(a) !== a)) return; } finally { if (f) throw n; } } return u; } }
+function _empty() {}
+function _awaitIgnored(value, direct) {
+  if (!direct) {
+    return value && value.then ? value.then(_empty) : Promise.resolve();
+  }
+}
+function _await(value, then, direct) {
+  if (direct) {
+    return then ? then(value) : value;
+  }
+  if (!value || !value.then) {
+    value = Promise.resolve(value);
+  }
+  return then ? value.then(then) : value;
+}
+function _settle(pact, state, value) {
+  if (!pact.s) {
+    if (value instanceof _Pact) {
+      if (value.s) {
+        if (state & 1) {
+          state = value.s;
+        }
+        value = value.v;
+      } else {
+        value.o = _settle.bind(null, pact, state);
+        return;
+      }
+    }
+    if (value && value.then) {
+      value.then(_settle.bind(null, pact, state), _settle.bind(null, pact, 2));
+      return;
+    }
+    pact.s = state;
+    pact.v = value;
+    var observer = pact.o;
+    if (observer) {
+      observer(pact);
+    }
+  }
+}
+var _Pact = function () {
+  function _Pact() {}
+  _Pact.prototype.then = function (onFulfilled, onRejected) {
+    var result = new _Pact();
+    var state = this.s;
+    if (state) {
+      var callback = state & 1 ? onFulfilled : onRejected;
+      if (callback) {
+        try {
+          _settle(result, 1, callback(this.v));
+        } catch (e) {
+          _settle(result, 2, e);
+        }
+        return result;
+      } else {
+        return this;
+      }
+    }
+    this.o = function (_this) {
+      try {
+        var value = _this.v;
+        if (_this.s & 1) {
+          _settle(result, 1, onFulfilled ? onFulfilled(value) : value);
+        } else if (onRejected) {
+          _settle(result, 1, onRejected(value));
+        } else {
+          _settle(result, 2, value);
+        }
+      } catch (e) {
+        _settle(result, 2, e);
+      }
+    };
+    return result;
+  };
+  return _Pact;
+}();
+function _isSettledPact(thenable) {
+  return thenable instanceof _Pact && thenable.s & 1;
+}
+function _for(test, update, body) {
+  var stage;
+  for (;;) {
+    var shouldContinue = test();
+    if (_isSettledPact(shouldContinue)) {
+      shouldContinue = shouldContinue.v;
+    }
+    if (!shouldContinue) {
+      return result;
+    }
+    if (shouldContinue.then) {
+      stage = 0;
+      break;
+    }
+    var result = body();
+    if (result && result.then) {
+      if (_isSettledPact(result)) {
+        result = result.s;
+      } else {
+        stage = 1;
+        break;
+      }
+    }
+    if (update) {
+      var updateValue = update();
+      if (updateValue && updateValue.then && !_isSettledPact(updateValue)) {
+        stage = 2;
+        break;
+      }
+    }
+  }
+  var pact = new _Pact();
+  var reject = _settle.bind(null, pact, 2);
+  (stage === 0 ? shouldContinue.then(_resumeAfterTest) : stage === 1 ? result.then(_resumeAfterBody) : updateValue.then(_resumeAfterUpdate)).then(void 0, reject);
+  return pact;
+  function _resumeAfterBody(value) {
+    result = value;
+    do {
+      if (update) {
+        updateValue = update();
+        if (updateValue && updateValue.then && !_isSettledPact(updateValue)) {
+          updateValue.then(_resumeAfterUpdate).then(void 0, reject);
+          return;
+        }
+      }
+      shouldContinue = test();
+      if (!shouldContinue || _isSettledPact(shouldContinue) && !shouldContinue.v) {
+        _settle(pact, 1, result);
+        return;
+      }
+      if (shouldContinue.then) {
+        shouldContinue.then(_resumeAfterTest).then(void 0, reject);
+        return;
+      }
+      result = body();
+      if (_isSettledPact(result)) {
+        result = result.v;
+      }
+    } while (!result || !result.then);
+    result.then(_resumeAfterBody).then(void 0, reject);
+  }
+  function _resumeAfterTest(shouldContinue) {
+    if (shouldContinue) {
+      result = body();
+      if (result && result.then) {
+        result.then(_resumeAfterBody).then(void 0, reject);
+      } else {
+        _resumeAfterBody(result);
+      }
+    } else {
+      _settle(pact, 1, result);
+    }
+  }
+  function _resumeAfterUpdate() {
+    if (shouldContinue = test()) {
+      if (shouldContinue.then) {
+        shouldContinue.then(_resumeAfterTest).then(void 0, reject);
+      } else {
+        _resumeAfterTest(shouldContinue);
+      }
+    } else {
+      _settle(pact, 1, result);
+    }
+  }
+}
+function _continueIgnored(value) {
+  if (value && value.then) {
+    return value.then(_empty);
+  }
+}
+function _async(f) {
+  return function () {
+    for (var args = [], i = 0; i < arguments.length; i++) {
+      args[i] = arguments[i];
+    }
+    try {
+      return Promise.resolve(f.apply(this, args));
+    } catch (e) {
+      return Promise.reject(e);
+    }
+  };
+}
+function _call(body, then, direct) {
+  if (direct) {
+    return then ? then(body()) : body();
+  }
+  try {
+    var result = Promise.resolve(body());
+    return then ? result.then(then) : result;
+  } catch (e) {
+    return Promise.reject(e);
+  }
+}
+function _callIgnored(body, direct) {
+  return _call(body, _empty, direct);
+}
+function _invokeIgnored(body) {
+  var result = body();
+  if (result && result.then) {
+    return result.then(_empty);
+  }
+}
+function _invoke(body, then) {
+  var result = body();
+  if (result && result.then) {
+    return result.then(then);
+  }
+  return then(result);
+}
+{
+  var ray = function ray(s) {
+    var out = [];
+    var x = s.hx + D[s.d][0],
+      y = s.hy + D[s.d][1];
+    while (inb(x, y)) {
+      out.push([x, y]);
+      x += D[s.d][0];
+      y += D[s.d][1];
+    }
+    return out;
+  };
+  var gen = function gen() {
+    N = Math.min(6 + level, 16);
+    occ = new Array(N * N).fill(-1);
+    snakes = [];
+    var res = new Set();
+    var maxL = Math.min(3 + Math.floor(level / 2), 12);
+    var _loop = function _loop() {
+        var sx = Math.random() * N | 0,
+          sy = Math.random() * N | 0;
+        if (occ[key(sx, sy)] >= 0 || res.has(key(sx, sy))) return 0;
+        var cells = [[sx, sy]],
+          own = new Set([key(sx, sy)]);
+        var L = 2 + (Math.random() * (maxL - 1) | 0);
+        var last = Math.random() * 4 | 0;
+        for (var _i = 1; _i < L; _i++) {
+          var _cells = _slicedToArray(cells[cells.length - 1], 2),
+            cx = _cells[0],
+            cy = _cells[1];
+          var ds = [0, 1, 2, 3].sort(function () {
+            return Math.random() - .5;
+          });
+          if (Math.random() < .45) ds = [last].concat(_toConsumableArray(ds.filter(function (d) {
+            return d !== last;
+          })));
+          var ok = false;
+          var _iterator = _createForOfIteratorHelper(ds),
+            _step;
+          try {
+            for (_iterator.s(); !(_step = _iterator.n()).done;) {
+              var _d = _step.value;
+              var nx = cx + D[_d][0],
+                ny = cy + D[_d][1];
+              if (inb(nx, ny) && occ[key(nx, ny)] < 0 && !res.has(key(nx, ny)) && !own.has(key(nx, ny))) {
+                cells.push([nx, ny]);
+                own.add(key(nx, ny));
+                last = _d;
+                ok = true;
+                break;
+              }
+            }
+          } catch (err) {
+            _iterator.e(err);
+          } finally {
+            _iterator.f();
+          }
+          if (!ok) break;
+        }
+        if (cells.length < 2) return 0;
+        var _cells2 = _slicedToArray(cells[cells.length - 1], 2),
+          hx = _cells2[0],
+          hy = _cells2[1],
+          _cells3 = _slicedToArray(cells[cells.length - 2], 2),
+          px = _cells3[0],
+          py = _cells3[1];
+        var d = D.findIndex(function (v) {
+          return v[0] === hx - px && v[1] === hy - py;
+        });
+        var s = {
+          id: snakes.length,
+          cells,
+          hx,
+          hy,
+          d,
+          red: false,
+          rain: false,
+          col: COLS[Math.random() * COLS.length | 0]
+        };
+        var r = ray(s);
+        if (r.some(function (_ref) {
+          var _ref2 = _slicedToArray(_ref, 2),
+            x = _ref2[0],
+            y = _ref2[1];
+          return own.has(key(x, y));
+        })) return 0;
+        cells.forEach(function (_ref3) {
+          var _ref4 = _slicedToArray(_ref3, 2),
+            x = _ref4[0],
+            y = _ref4[1];
+          return occ[key(x, y)] = s.id;
+        });
+        r.forEach(function (_ref5) {
+          var _ref6 = _slicedToArray(_ref5, 2),
+            x = _ref6[0],
+            y = _ref6[1];
+          return res.add(key(x, y));
+        });
+        snakes.push(s);
+      },
+      _ret;
+    for (var t = 0; t < 6000; t++) {
+      _ret = _loop();
+      if (_ret === 0) continue;
+    }
+    if (level >= 3) {
+      var n = level >= 8 ? 2 : 1;
+      for (var i = 0; i < n; i++) snakes[Math.random() * snakes.length | 0].rain = true;
+    }
+    moves = snakes.length + Math.max(2, 6 - level);
+    if (level >= 3) moves -= snakes.filter(function (s) {
+      return s.rain;
+    }).length;
+    lives = 3;
+    render();
+  };
+  var render = function render() {
+    sv.setAttribute('viewBox', "0 0 ".concat(N * C, " ").concat(N * C));
+    sv.innerHTML = "<defs><linearGradient id=\"rb\" gradientUnits=\"userSpaceOnUse\" x1=\"0\" y1=\"0\" x2=\"".concat(N * C, "\" y2=\"").concat(N * C, "\"><stop offset=\"0\" stop-color=\"#ff4d4d\"/><stop offset=\".2\" stop-color=\"#ffae2b\"/><stop offset=\".4\" stop-color=\"#e8d400\"/><stop offset=\".6\" stop-color=\"#3ccf5a\"/><stop offset=\".8\" stop-color=\"#2f9bf0\"/><stop offset=\"1\" stop-color=\"#a24dff\"/></linearGradient></defs>");
+    var _iterator2 = _createForOfIteratorHelper(snakes),
+      _step2;
+    try {
+      var _loop2 = function _loop2() {
+        var s = _step2.value;
+        var g = document.createElementNS(NS, 'g');
+        var pts = s.cells.map(function (_ref7) {
+          var _ref8 = _slicedToArray(_ref7, 2),
+            x = _ref8[0],
+            y = _ref8[1];
+          return [ctr(x), ctr(y)];
+        });
+        var r = ray(s);
+        var ext = _toConsumableArray(r);
+        var x = s.hx + D[s.d][0] * (r.length + 1),
+          y = s.hy + D[s.d][1] * (r.length + 1);
+        for (var i = 0; i < s.cells.length + 2; i++) {
+          ext.push([x, y]);
+          x += D[s.d][0];
+          y += D[s.d][1];
+        }
+        var full = [].concat(_toConsumableArray(pts), _toConsumableArray(ext.map(function (_ref9) {
+          var _ref0 = _slicedToArray(_ref9, 2),
+            a = _ref0[0],
+            b = _ref0[1];
+          return [ctr(a), ctr(b)];
+        })));
+        s.L = (s.cells.length - 1) * C;
+        var body = document.createElementNS(NS, 'polyline');
+        body.setAttribute('points', full.map(function (p) {
+          return p.join(',');
+        }).join(' '));
+        body.setAttribute('fill', 'none');
+        body.setAttribute('stroke-width', level > 6 ? 1.6 : 2);
+        body.setAttribute('stroke-linejoin', 'round');
+        body.setAttribute('stroke-linecap', 'round');
+        body.setAttribute('stroke-dasharray', "".concat(s.L, " 99999"));
+        var head = document.createElementNS(NS, 'polygon');
+        head.setAttribute('points', '-3.2,-2.6 3.2,0 -3.2,2.6');
+        var hit = document.createElementNS(NS, 'polyline');
+        hit.setAttribute('points', pts.map(function (p) {
+          return p.join(',');
+        }).join(' '));
+        hit.setAttribute('class', 'hit');
+        hit.setAttribute('stroke-width', C * .9);
+        g.appendChild(body);
+        g.appendChild(head);
+        g.appendChild(hit);
+        sv.appendChild(g);
+        s.g = g;
+        s.body = body;
+        s.head = head;
+        s.hit = hit;
+        hit.addEventListener('click', function () {
+          return tap(s);
+        });
+        paint(s);
+        place(s, 0);
+      };
+      for (_iterator2.s(); !(_step2 = _iterator2.n()).done;) {
+        _loop2();
+      }
+    } catch (err) {
+      _iterator2.e(err);
+    } finally {
+      _iterator2.f();
+    }
+    hud();
+  };
+  var paint = function paint(s) {
+    var c = s.red ? '#e53030' : s.rain ? 'url(#rb)' : s.col;
+    s.body.setAttribute('stroke', c);
+    s.head.setAttribute('fill', s.red ? '#e53030' : s.rain ? '#a24dff' : s.col);
+    s.body.setAttribute('stroke-width', (s.rain || s.red ? 1.4 : 1) * (level > 6 ? 1.6 : 2));
+  };
+  var place = function place(s, dist) {
+    s.body.setAttribute('stroke-dashoffset', -dist);
+    var a = s.d * 90,
+      x = ctr(s.hx) + D[s.d][0] * dist,
+      y = ctr(s.hy) + D[s.d][1] * dist;
+    s.head.setAttribute('transform', "translate(".concat(x, " ").concat(y, ") rotate(").concat(a - 90, ")"));
+  };
+  var anim = function anim(s, from, to, ms) {
+    return new Promise(function (res) {
+      var t0 = performance.now();
+      var _step3 = function step(t) {
+        var k = Math.min(1, (t - t0) / ms),
+          e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        place(s, from + (to - from) * e);
+        k < 1 ? requestAnimationFrame(_step3) : res();
+      };
+      requestAnimationFrame(_step3);
+    });
+  };
+  var blocker = function blocker(s) {
+    var _iterator3 = _createForOfIteratorHelper(ray(s)),
+      _step4;
+    try {
+      var _loop3 = function _loop3() {
+          var _step4$value = _slicedToArray(_step4.value, 2),
+            x = _step4$value[0],
+            y = _step4$value[1];
+          var o = occ[key(x, y)];
+          if (o >= 0 && o !== s.id) return {
+            v: {
+              s: snakes.find(function (q) {
+                return q.id === o;
+              }),
+              x,
+              y
+            }
+          };
+        },
+        _ret2;
+      for (_iterator3.s(); !(_step4 = _iterator3.n()).done;) {
+        _ret2 = _loop3();
+        if (_ret2) return _ret2.v;
+      }
+    } catch (err) {
+      _iterator3.e(err);
+    } finally {
+      _iterator3.f();
+    }
+    return null;
+  };
+  var out = function out(s) {
+    s.cells.forEach(function (_ref1) {
+      var _ref10 = _slicedToArray(_ref1, 2),
+        x = _ref10[0],
+        y = _ref10[1];
+      return occ[key(x, y)] = -1;
+    });
+    snakes = snakes.filter(function (q) {
+      return q !== s;
+    });
+    s.hit.parentNode.removeChild(s.hit);
+    var dist = (ray(s).length + s.cells.length + 2) * C;
+    return anim(s, 0, dist, Math.min(900, 250 + dist * 4)).then(function () {
+      if (s.g.parentNode) s.g.parentNode.removeChild(s.g);
+    });
+  };
+  var hud = function hud() {
+    $('lvl').textContent = level;
+    $('moves').textContent = moves;
+    $('diff').textContent = level < 4 ? 'Lett' : level < 9 ? 'Middels' : 'Vanskelig';
+    $('drops').innerHTML = [0, 1, 2].map(function (i) {
+      return "<svg viewBox=\"0 0 20 26\" class=\"".concat(i < lives ? '' : 'gone', "\"><path d=\"M10 1C10 1 2 12 2 17a8 8 0 0 0 16 0C18 12 10 1 10 1Z\" fill=\"#2f9bf0\"/></svg>");
+    }).join('');
+  };
+  var check = function check() {
+    if (!snakes.length) {
+      level++;
+      try {
+        localStorage.setItem('pilspill-niva', level);
+      } catch (e) {}
+      show('Bra jobba!', 'Du klarte nivå ' + (level - 1) + '. Klar for neste?', 'Neste nivå');
+    } else if (lives <= 0) show('Tom for dråper', 'Pilene krasjet for mange ganger. Prøv igjen!', 'Prøv igjen');else if (moves <= 0) show('Tom for trekk', 'Det var ' + snakes.length + ' piler igjen. Prøv igjen!', 'Prøv igjen');
+  };
+  var show = function show(t, p, b) {
+    $('endT').textContent = t;
+    $('endP').textContent = p;
+    $('endB').textContent = b;
+    $('end').classList.remove('skjult');
+  };
+  var tap = _async(function (s) {
+    if (busy || moves <= 0 || !snakes.includes(s)) return;
+    busy = true;
+    moves--;
+    hud();
+    return _invoke(function () {
+      if (s.rain) {
+        return _await(out(s), function () {
+          return _callIgnored(cascade);
+        });
+      } else return _invokeIgnored(function () {
+        if (s.red) {
+          return _awaitIgnored(out(s));
+        } else {
+          var b = blocker(s);
+          return _invokeIgnored(function () {
+            if (!b) return _awaitIgnored(out(s));else {
+              var k = (Math.abs(b.x - s.hx) + Math.abs(b.y - s.hy) - .6) * C;
+              return _await(anim(s, 0, k, 180 + k * 6), function () {
+                b.s.red = true;
+                paint(b.s);
+                lives--;
+                hud();
+                return _awaitIgnored(anim(s, k, 0, 250));
+              });
+            }
+          });
+        }
+      });
+    }, function () {
+      hud();
+      busy = false;
+      check();
+    });
+  });
+  var cascade = _async(function () {
+    var _interrupt = false;
+    return _continueIgnored(_for(function () {
+      return !_interrupt;
+    }, void 0, function () {
+      var go = snakes.filter(function (s) {
+        return s.red || !blocker(s);
+      });
+      if (!go.length) {
+        _interrupt = true;
+        return;
+      }
+      var p = go.map(out);
+      hud();
+      return _await(wait(220), function () {
+        return _awaitIgnored(Promise.all(p));
+      });
+    }));
+  });
+  var NS = 'http://www.w3.org/2000/svg';
+  var D = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  var COLS = ['#1d1f33', '#2b4fd8', '#0f8a6a', '#b43fb0', '#d0661a', '#1d1f33', '#5a3fd8'];
+  var sv = document.getElementById('sv');
+  var $ = function $(id) {
+    return document.getElementById(id);
+  };
+  var C = 10;
+  var level = 1,
+    N,
+    occ,
+    snakes,
+    moves,
+    lives,
+    busy = false;
+  try {
+    level = +localStorage.getItem('pilspill-niva') || 1;
+  } catch (e) {}
+  var inb = function inb(x, y) {
+    return x >= 0 && y >= 0 && x < N && y < N;
+  };
+  var key = function key(x, y) {
+    return y * N + x;
+  };
+  var ctr = function ctr(v) {
+    return v * C + C / 2;
+  };
+  var wait = function wait(ms) {
+    return new Promise(function (r) {
+      return setTimeout(r, ms);
+    });
+  };
+  $('go').addEventListener('click', function () {
+    $('start').classList.add('skjult');
+    gen();
+  });
+  $('endB').addEventListener('click', function () {
+    $('end').classList.add('skjult');
+    gen();
+  });
+  gen();
+}
+</script>
+</body>
+</html>
