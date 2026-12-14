@@ -48,7 +48,7 @@
 <main>
 <a href="/" class="home">← Hjem</a>
 <div class="top">
-  <div id="drops"></div>
+  <div></div>
   <h1>Nivå <span id="lvl">1</span><small id="diff">Lett</small></h1>
   <div class="mv">Trekk igjen<b id="moves">0</b></div>
 </div>
@@ -71,7 +71,7 @@
     <div><h2 id="endT"></h2><p id="endP"></p><button id="endB"></button></div>
   </div>
 </div>
-<p class="tip">Hvis en pil krasjer, mister du en dråpe. Du har tre dråper på hvert nivå.</p>
+<p class="tip">Krasjer en pil, koster det ingenting. Du kan prøve så mye du vil!</p>
 </main>
 <script id="spill">
 "use strict";
@@ -406,7 +406,6 @@ function _invoke(body, then) {
     if (level >= 3) moves -= snakes.filter(function (s) {
       return s.rain;
     }).length;
-    lives = 3;
     render();
   };
   var render = function render() {
@@ -557,9 +556,6 @@ function _invoke(body, then) {
     $('lvl').textContent = level;
     $('moves').textContent = moves;
     $('diff').textContent = level < 4 ? 'Lett' : level < 9 ? 'Middels' : 'Vanskelig';
-    $('drops').innerHTML = [0, 1, 2].map(function (i) {
-      return "<svg viewBox=\"0 0 20 26\" class=\"".concat(i < lives ? '' : 'gone', "\"><path d=\"M10 1C10 1 2 12 2 17a8 8 0 0 0 16 0C18 12 10 1 10 1Z\" fill=\"#2f9bf0\"/></svg>");
-    }).join('');
   };
   var check = function check() {
     if (!snakes.length) {
@@ -568,7 +564,7 @@ function _invoke(body, then) {
         localStorage.setItem('pilspill-niva', level);
       } catch (e) {}
       show('Bra jobba!', 'Du klarte nivå ' + (level - 1) + '. Klar for neste?', 'Neste nivå');
-    } else if (lives <= 0) show('Tom for dråper', 'Pilene krasjet for mange ganger. Prøv igjen!', 'Prøv igjen');else if (moves <= 0) show('Tom for trekk', 'Det var ' + snakes.length + ' piler igjen. Prøv igjen!', 'Prøv igjen');
+    } else if (moves <= 0) show('Tom for trekk', 'Det var ' + snakes.length + ' piler igjen. Prøv igjen!', 'Prøv igjen');
   };
   var show = function show(t, p, b) {
     $('endT').textContent = t;
@@ -579,8 +575,11 @@ function _invoke(body, then) {
   var tap = _async(function (s) {
     if (busy || moves <= 0 || !snakes.includes(s)) return;
     busy = true;
-    moves--;
-    hud();
+    var b0 = s.rain || s.red ? null : blocker(s);
+    if (!b0) {
+      moves--;
+      hud();
+    }
     return _invoke(function () {
       if (s.rain) {
         return _await(out(s), function () {
@@ -597,8 +596,6 @@ function _invoke(body, then) {
               return _await(anim(s, 0, k, 180 + k * 6), function () {
                 b.s.red = true;
                 paint(b.s);
-                lives--;
-                hud();
                 return _awaitIgnored(anim(s, k, 0, 250));
               });
             }
@@ -643,7 +640,6 @@ function _invoke(body, then) {
     occ,
     snakes,
     moves,
-    lives,
     busy = false;
   try {
     level = +localStorage.getItem('pilspill-niva') || 1;
