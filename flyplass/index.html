@@ -79,6 +79,10 @@
   #cars .pl.on { border-color: #ffcf2e; }
   #cars .pl canvas { width: 100%; height: auto; border-radius: 10px; background: #bfe4ff; }
   #cars .pl b { display: block; font-size: 18px; margin-top: 4px; } #cars .pl small { font-size: 14px; color: #44546a; }
+  /* styringsringen fra Maihaugenspillet */
+  #stick { display: none; position: fixed; left: 28px; left: max(28px, env(safe-area-inset-left)); bottom: 28px; width: 170px; height: 170px; border-radius: 50%; background: rgba(18,23,54,.35); border: 5px solid rgba(255,255,255,.85); z-index: 11; touch-action: none; }
+  #knob { position: absolute; left: 46px; top: 46px; width: 68px; height: 68px; border-radius: 50%; background: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.25); pointer-events: none; }
+  #knobA { position: absolute; left: 0; top: 0; width: 68px; height: 68px; line-height: 64px; text-align: center; font-size: 32px; color: #e0457b; }
   #wanted { display: none; position: fixed; top: 84px; left: 50%; transform: translateX(-50%); background: #0a1a4ae6; color: #ffd84a; font-size: 26px; font-weight: 900; padding: 6px 18px; border-radius: 14px; border: 3px solid #4d8dff; z-index: 12; white-space: nowrap; pointer-events: none; }
   #help { position: fixed; right: 10px; bottom: 10px; background: #000a; color: #fff; padding: 8px 12px; border-radius: 10px; font-size: 13px; z-index: 10; }
 </style>
@@ -139,6 +143,7 @@
 <div id="cars"><div class="hd"><b>Velg en bil!</b><button class="b red" id="carsX">✖ Lukk</button></div><div class="grid" id="carsGrid"></div></div>
 <div id="dbtns" style="display:none;position:fixed;top:56px;left:10px;z-index:12"><button class="b green" id="carBtn" style="font-size:17px;padding:10px 16px">🏎️ Bytt bil (N)</button><br><button class="b" id="hornBtn" style="font-size:17px;padding:10px 16px;margin-top:10px">📯 Tut (T)</button></div>
 <div id="wanted"></div>
+<div id="stick"><div id="knob"><div id="knobA">▲</div></div></div>
 <div id="planes"><div class="hd"><b>Velg et fly!</b><button class="b red" id="planesX">✖ Lukk</button></div><div class="grid" id="planesGrid"></div></div>
 <canvas id="instr" width="660" height="140" style="display:none;position:fixed;left:50%;bottom:8px;transform:translateX(-50%);width:min(56vw,660px);z-index:10;border-radius:14px;box-shadow:0 4px 14px #0007"></canvas>
 <div id="warn"></div>
@@ -2807,6 +2812,26 @@ function openCars() {
 $("carBtn").onclick = openCars; $("hornBtn").onclick = horn; $("carsX").onclick = () => $("cars").style.display = "none";
 addEventListener("keydown", e => { if (phase !== "drive" || e.repeat) return; const k = e.key.toLowerCase(); if (k === "n") openCars(); if (k === "t") horn(); });
 
+// --- styringsringen fra Maihaugenspillet: sett fingeren hvor som helst til venstre, og dra dit bilen skal ---
+const stick = $("stick"), knob = $("knob"), knobA = $("knobA"), MAXR = 62, joy = { id: null, sx: 0, sy: 0, x: 0, y: 0, st: 0 };
+function stickHome() { joy.id = null; joy.x = joy.y = joy.st = 0; stick.style.left = stick.style.top = stick.style.bottom = ""; knob.style.transform = knobA.style.transform = ""; }
+function stickDown(e) {
+  if (phase !== "drive" || joy.id !== null || e.clientX > innerWidth * 0.6) return;
+  e.preventDefault(); joy.id = e.pointerId; joy.sx = e.clientX; joy.sy = e.clientY;
+  stick.style.left = joy.sx - 85 + "px"; stick.style.top = joy.sy - 85 + "px"; stick.style.bottom = "auto";
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {}
+}
+function stickMove(e) {
+  if (e.pointerId !== joy.id) return; let dx = e.clientX - joy.sx, dy = e.clientY - joy.sy; const d = Math.hypot(dx, dy); if (d > MAXR) { dx *= MAXR / d; dy *= MAXR / d; }
+  joy.x = dx / MAXR; joy.y = dy / MAXR; knob.style.transform = `translate(${dx}px,${dy}px)`; knobA.style.transform = d > 10 ? `rotate(${Math.atan2(dx, -dy)}rad)` : "";
+}
+[stick, renderer.domElement].forEach(el => { el.addEventListener("pointerdown", stickDown); el.addEventListener("pointermove", stickMove); ["pointerup", "pointercancel"].forEach(ev => el.addEventListener(ev, e => { if (e.pointerId === joy.id) stickHome(); })); });
+function stickInput() {                              // opp = gass, til siden = sving, ned = brems og rygg
+  const m = Math.hypot(joy.x, joy.y), on = joy.id !== null && m > 0.22, dn = on && joy.y > 0.5, lim = joy.st ? 0.28 : 0.4;
+  joy.st = on && Math.abs(joy.x) > lim ? -Math.sign(joy.x) : 0;
+  return { up: on && !dn && (joy.y < -0.2 || joy.st !== 0), dn, st: joy.st, amt: joy.st ? Math.min(1, 0.45 + Math.abs(joy.x) * 0.7) : 1, pow: on ? Math.min(1, 0.45 + m * 0.6) : 1 };
+}
+
 // --- styrehjelp: bilen holder veien selv og svinger i neste kryss når du holder pila inne ---
 const TAU = Math.PI * 2, cityAt = (x, z, pad) => CITIES.find(c => Math.abs(x - c.cx) < c.w / 2 + 7 + pad && z > c.z0 - 7 - pad && z < c.z0 + c.d + 7 + pad);
 function streetsAt(x, z, tol) {                      // gatene du står i: retning og hvor langt til høyre for midten du er
@@ -2822,13 +2847,14 @@ function nextTurn(c, P, st) {                        // neste kryss rett fram, o
   const D = (hx ? Math.abs(i - u) : Math.abs(j - w)) * PITCH, tx = st > 0 ? hz : -hz, tz = st > 0 ? -hx : hx, I = i + tx, J = j + tz;      // st > 0 er venstre
   return { D, ok: i >= 0 && i <= c.nx && j >= 0 && j <= c.nz && I >= 0 && I <= c.nx && J >= 0 && J <= c.nz };
 }
-function steer(dt, st) {
+function steer(dt, st, amt = 1) {
   const P = myCar.position, v = car.v, c = cityAt(P.x, P.z, 0); let eff = st, slow = 1e9;
   if (!st) { car.lock = car.turning = false; car.turned = 0; }
   const L = streetsAt(P.x, P.z, car.lock || car.turning ? 8 : 3), S = L[0], byGarage = CITIES.some(q => q.garages.some(g => Math.hypot(g.x - P.x, g.z - P.z) < 24));
   if (st && v > 0 && !car.lock) {
-    if (c && v > 7 && S && Math.abs(S.d) < 0.5 && !car.turning && Math.abs(car.turned) < 0.3 && !byGarage) {
-      const n = nextTurn(c, P, st), start = (st < 0 ? 12.5 : 7) + (v - 9) * 0.3;
+    const n = c && S && Math.abs(S.d) < 0.5 && !car.turning && Math.abs(car.turned) < 0.3 && !byGarage ? nextTurn(c, P, st) : null;
+    if (n && (v > 7 || n.ok)) {                       // også fra stillestående: vent med å svinge til krysset
+      const start = (st < 0 ? 12.5 : 7) + (v - 9) * 0.3;
       if (n && n.ok && n.D < 38) slow = 9;
       if (n && n.ok && n.D <= start) car.turning = true; else { eff = 0; car.wait = n && n.ok && n.D < 38 ? st : 0; }
     } else if (!c && S && v > 10 && Math.abs(S.d) < 0.35 && Math.abs(S.lat) > 3.6 && Math.sign(S.lat) === -st) {       // ytterst på landeveien
@@ -2839,7 +2865,7 @@ function steer(dt, st) {
   }
   if (car.lock) eff = 0; if (eff || !st) car.wait = 0;
   if (v > slow) car.v = Math.max(slow, v - (24 + curCar().acc) * dt);
-  car.st += (eff - car.st) * (1 - Math.exp(-dt * (eff ? 4.5 : 8)));                    // rattet dreier gradvis
+  car.st += (eff * amt - car.st) * (1 - Math.exp(-dt * (eff ? 4.5 : 8)));                    // rattet dreier gradvis
   const rate = car.st * 1.4 * Math.max(-1, Math.min(1, v / 5)) / (1 + Math.max(0, Math.abs(v) - 10) * 0.06), dh = rate * dt; car.h += dh; if (st) car.turned += dh;
   if (!eff && v > 1 && S && Math.abs(S.d) < (c ? 0.8 : 0.6) && Math.abs(S.lat) < 15) {
     const lane = S.lat < -1.5 && !car.lock && v < 7 ? -3.2 : 3.2, want = angDiff(S.h + Math.max(-0.5, Math.min(0.5, (S.lat - lane) * 0.075)), car.h);
@@ -2847,13 +2873,13 @@ function steer(dt, st) {
   }
 }
 function driveStep(dt) {
-  const up = keys["w"] || keys["arrowup"] || keys.pad_f, dn = keys["s"] || keys["arrowdown"] || keys.pad_b, C = curCar(), P = myCar.position;
-  const st = ((keys["a"] || keys["arrowleft"] || keys.pad_l) ? 1 : 0) - ((keys["d"] || keys["arrowright"] || keys.pad_r) ? 1 : 0), inC = inCity(P.x, P.z, 0);
-  const top = onRoadG(P.x, P.z) && !inC ? C.road : C.top;
+  const J = stickInput(), up = keys["w"] || keys["arrowup"] || keys.pad_f || J.up, dn = keys["s"] || keys["arrowdown"] || keys.pad_b || J.dn, C = curCar(), P = myCar.position;
+  const st = ((keys["a"] || keys["arrowleft"] || keys.pad_l) ? 1 : 0) - ((keys["d"] || keys["arrowright"] || keys.pad_r) ? 1 : 0) || J.st, inC = inCity(P.x, P.z, 0);
+  const top = onRoadG(P.x, P.z) && !inC ? C.road * J.pow : C.top * J.pow;
   if (up && car.v >= 0) car.v = car.v > top ? Math.max(top, car.v - 14 * dt) : Math.min(top, car.v + C.acc * dt); else if (up) car.v += 18 * dt;
   else if (dn) car.v = Math.max(-6, car.v - (car.v > 0 ? 24 : 6) * dt);
   else car.v -= Math.sign(car.v) * Math.min(Math.abs(car.v), 6 * dt);
-  steer(dt, st);
+  steer(dt, st, J.amt);
   const mx = Math.cos(car.h) * car.v * dt, mz = -Math.sin(car.h) * car.v * dt;
   if (!carBlocked(P.x + mx, P.z + mz) || carBlocked(P.x, P.z)) { P.x += mx; P.z += mz; }
   else if (Math.abs(mx) > Math.abs(mz) * 0.5 && !carBlocked(P.x + mx, P.z)) { P.x += mx; car.v *= 1 - 1.6 * dt; }      // skli langs veggen
@@ -2869,7 +2895,7 @@ function driveStep(dt) {
   if (n && n !== "mitt") hint(`${FLEET[n].icon} ${FLEET[n].name}! ${FLEET[n].txt}`);
   else if (red) hint("🔴 Rødt lys! Stopp ved streken og vent på grønt.");
   else if (car.wait) hint(car.wait > 0 ? "⬅️ Svinger til venstre i neste kryss" : "➡️ Svinger til høyre i neste kryss");
-  else if (inC) hint(`🏙️ ${nc.name}! Hold pila inne for å svinge i neste kryss. Se opp for rødt lys!`);
+  else if (inC) hint(`🏙️ ${nc.name}! Dra til siden for å svinge i neste kryss. Se opp for rødt lys!`);
   else hint(trip.landed ? "🚗 Følg veien til byen 🏙️ på kartet, eller kjør tilbake til flyet ✈️." : "🚗 Kjør rundt terminalen til flyene bak, eller følg veien til byen!");
 }
 
@@ -2966,7 +2992,7 @@ function startDrive() {
   if (phase !== "walk") return;
   phase = "drive"; player.visible = false; act.style.display = "none"; noPax = true;
   car.h = myCar.rotation.y; car.v = 0; car.near = null; trip.act = ""; dcam.yaw = car.h;
-  $("help").textContent = "Kjør: ▲ gass · ▼ brems og rygg · ◀ ▶ sving";
+  $("help").textContent = "Dra ringen: opp = gass · til siden = sving · ned = brems";
   sayTemp("🚗 Brom brom! Trykk BYTT BIL for å velge en tøffere bil. Kjør til flyene eller til byen!", 6);
 }
 function boardFromCar(t) {
@@ -3042,14 +3068,14 @@ function loop() {
   officers.forEach(o => stepWalker(o, dt));
   stepWalker(mech, dt); repairTick(dt); tankerTick(dt);
   if (phase === "drive") driveStep(dt);
-  $("dbtns").style.display = phase === "drive" ? "block" : "none";
+  $("dbtns").style.display = stick.style.display = phase === "drive" ? "block" : "none"; if (phase !== "drive" && joy.id !== null) stickHome();
   startBtns.style.display = phase === "walk" ? "flex" : "none";
   policeTick(dt); outTick(dt);
   simTick(dt);
   if (phase === "boardPlane" && !passengers.some(p => p.state === "toPlane" && p.mesh.visible)) enterCockpit();
 
   // pilene skjules mens sjekklista trykkes, ellers dekker de knappene nederst til venstre
-  $("pad").style.display = cockpit.visible && inCockpit && !inCabin && step < CHECK.length ? "none" : "grid";
+  $("pad").style.display = cockpit.visible && inCockpit && !inCabin && step < CHECK.length || phase === "drive" ? "none" : "grid";
   // cockpitknapper
   if (cockpit.visible) {
     btnMeshes.forEach(m => m.material.color.set(m.userData.on ? 0x55ff77 : 0xb8b8b8));   // knappene lyser først når de er trykket på
@@ -3114,7 +3140,7 @@ function loop() {
   renderer.render(scene, camera);
   if (rafOn) requestAnimationFrame(loop);
 }
-if (location.hash === "#debug") window.__fp = { CARS, setCar, openCars, cop, cops, addStar, endChase, lit, inner, hiding, RUNWAYS, CITIES, trip, pil, keys, traffic, folk, exitPlane, backToPlane, enterCar, leaveCar, outHit, setLife, drawLocalMap, showLandedActs, get lifeCity() { return lifeCity; },  mountains, cells, chase, set raf(v) { rafOn = v; }, loop,  renderer, scene, pressButton, btnMeshes, get inCockpit() { return inCockpit; }, myPlane, police, officers, policeCar, camera, player, wcam, controls, decide, startBoarding, get phase() { return phase; }, get current() { return current; }, passengers,
+if (location.hash === "#debug") window.__fp = { joy, stickInput, CARS, setCar, openCars, cop, cops, addStar, endChase, lit, inner, hiding, RUNWAYS, CITIES, trip, pil, keys, traffic, folk, exitPlane, backToPlane, enterCar, leaveCar, outHit, setLife, drawLocalMap, showLandedActs, get lifeCity() { return lifeCity; },  mountains, cells, chase, set raf(v) { rafOn = v; }, loop,  renderer, scene, pressButton, btnMeshes, get inCockpit() { return inCockpit; }, myPlane, police, officers, policeCar, camera, player, wcam, controls, decide, startBoarding, get phase() { return phase; }, get current() { return current; }, passengers,
   sim: { quickFly, backToStart, fl, enterPlane, enterCockpit, nextFlight, applyWeather, camToCabin, camToOutside, camToCockpit, startReplay, setTarget, startEmergency, cabinPax, atc, birds, rec, toggleGear,
     startDrive, boardFromCar, myCar, car, callTanker, startRepair, tank, rep, setPlane, FLEET, choosePlane, openPlanes, flyStep, carBlocked, myPlane, get step() { return step; }, get cur() { return cur; }, onStopped, setPhase: v => phase = v, setStep: v => step = v, get inCabin() { return inCabin; } } };
 scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
