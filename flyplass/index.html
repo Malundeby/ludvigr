@@ -63,6 +63,14 @@
   @keyframes blink { 50% { opacity: .35; } }
   #radio { display: none; position: fixed; top: 100px; left: 50%; transform: translateX(-50%); background: #0b3d1fe0; color: #c8ffd6; border: 2px solid #3dff6a;
            padding: 8px 14px; border-radius: 12px; font-weight: bold; z-index: 10; max-width: 64vw; text-align: center; }
+  #planes { display: none; position: fixed; inset: 0; top: 0; left: 0; right: 0; bottom: 0; background: #0d1c3af2; z-index: 30; padding: 14px; overflow: auto; -webkit-overflow-scrolling: touch; }
+  #planes .hd { display: flex; justify-content: space-between; align-items: center; color: #fff; font-size: 26px; max-width: 900px; margin: 0 auto 12px; }
+  #planes .hd .b { font-size: 17px; padding: 10px 16px; }
+  #planes .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; max-width: 900px; margin: 0 auto; }
+  #planes .pl { font: inherit; border: 4px solid transparent; border-radius: 16px; background: #fff; color: #14202e; padding: 8px; cursor: pointer; text-align: center; }
+  #planes .pl.on { border-color: #ffcf2e; }
+  #planes .pl canvas { width: 100%; height: auto; border-radius: 10px; background: #bfe4ff; }
+  #planes .pl b { display: block; font-size: 18px; margin-top: 4px; } #planes .pl small { font-size: 14px; color: #44546a; }
   #help { position: fixed; right: 10px; bottom: 10px; background: #000a; color: #fff; padding: 8px 12px; border-radius: 10px; font-size: 13px; z-index: 10; }
 </style>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -78,7 +86,7 @@
 <a href="/" class="home">← Hjem</a>
 <div id="startBtns" style="position:fixed;top:56px;left:10px;z-index:12;display:flex;flex-direction:column;gap:10px;align-items:flex-start">
   <button class="b green" id="quickBtn" style="display:none;font-size:17px;padding:10px 16px">✈ Rett til rullebanen</button>
-  <button class="b green" id="quickJetBtn" style="display:none;font-size:17px;padding:10px 16px">🛩️ Rett til jagerflyet</button>
+  <button class="b green" id="pickBtn" style="font-size:17px;padding:10px 16px">🛩️ Velg fly</button>
   <button class="b" id="driveBtn" style="font-size:17px;padding:10px 16px;background:#ffcf2e;box-shadow:0 5px 0 #b38f1a">🚗 Kjør bil til flyene</button>
 </div>
 <button class="b green" id="tankBtn" style="display:none;position:fixed;top:56px;left:10px;z-index:12;font-size:18px;padding:12px 18px;animation:blink .8s steps(2) infinite">⛽ Ring etter tankfly!</button>
@@ -115,7 +123,9 @@
   <button class="b fb" id="guideBtn">PIL: AV (G)</button><button class="b fb" id="camBtn">KAMERA (C)</button>
   <button class="b fb" id="cabinBtn">KABIN (K)</button><button class="b fb" id="wxBtn">VÆR: SOL ☀️ (V)</button>
   <button class="b fb" id="tiltBtn">VIPP: AV 📱</button><button class="b red fb" id="restartBtn">🔄 TIL START (R)</button>
+  <button class="b green fb" id="swapBtn" style="grid-column:1/3">🛩️ BYTT FLY (H)</button>
 </div>
+<div id="planes"><div class="hd"><b>Velg et fly!</b><button class="b red" id="planesX">✖ Lukk</button></div><div class="grid" id="planesGrid"></div></div>
 <canvas id="instr" width="660" height="140" style="display:none;position:fixed;left:50%;bottom:8px;transform:translateX(-50%);width:min(56vw,660px);z-index:10;border-radius:14px;box-shadow:0 4px 14px #0007"></canvas>
 <div id="warn"></div>
 <div id="radio"></div>
@@ -212,6 +222,8 @@ box(80, 0.1, 14, texMat(TEX.pavers, 20, 3.5), 0, 0.06, 18);            // fortau
 for (let x = -37.5; x <= 37.5; x += 5) if (Math.abs(x) > 4) box(0.15, 0.02, 4.5, 0xffffff, x, 0.12, 19.5);   // parkeringslinjer
 box(160, 0.3, 0.4, 0xd0d0d6, 0, 0.15, 24.8); box(160, 0.3, 0.4, 0xd0d0d6, 0, 0.15, 11.2);   // fortauskanter
 box(400, 0.1, 30, texMat(TEX.asphalt, 60, 5, { color: 0x9a9aa2 }), 0, 0.07, -100);          // rullebane
+for (const sx of [-1, 1]) box(120, 0.1, 75, texMat(TEX.asphalt, 17, 10, { color: 0xc4c4cc }), sx * 130, 0.05, -47.5);   // plass til flere fly
+box(140, 0.1, 5, texMat(TEX.asphalt, 20, 1, { color: 0xc4c4cc }), 0, 0.05, -82.5);
 for (const z of [-114, -86]) box(400, 0.02, 0.5, 0xffffff, 0, 0.13, z);
 for (let x = -190; x < 200; x += 14) box(7, 0.02, 0.8, 0xffffff, x, 0.13, -100);
 box(10, 0.1, 30, texMat(TEX.asphalt, 2, 6), -60, 0.065, -80);         // taksebane
@@ -368,8 +380,7 @@ function makePlane(color, tailColor) {
 }
 const myPlane = makePlane(0xe0457b, 0x2b3a8c);       // døra ved x = -6 + 10 = 4
 myPlane.position.set(-6, 4, -26);
-const plane2 = makePlane(0x2fd3a6); plane2.position.set(-45, 4, -40); plane2.rotation.y = 0.3;
-const plane3 = makePlane(0xffb238, 0xff5d73); plane3.position.set(-180, 4, -100);
+const plane3 = makePlane(0x5b8cff); plane3.position.set(-180, 4, -100);
 const planeWall = [-30, 18, -29, -23]; walls.push(planeWall); // flyet
 let plane3speed = 0;
 
@@ -420,22 +431,141 @@ function makeJetModel() {
   g.userData = { gear, flame };
   return g;
 }
-const jetModel = makeJetModel(); jetModel.visible = false; myPlane.add(jetModel); mergeGroups.push(jetModel);
-const JET_SPOT = { x: 34, z: -58, ry: Math.PI };
-const jetParked = new THREE.Group(); jetParked.add(makeJetModel()); jetParked.position.set(JET_SPOT.x, 4, JET_SPOT.z); jetParked.rotation.y = JET_SPOT.ry;
-scene.add(jetParked); mergeGroups.push(jetParked.children[0]);
-sign("JAGERFLY 🛩️", JET_SPOT.x - 4, 6, JET_SPOT.z + 12.05, 8, 1.6, "#5a6470"); sign("JAGERFLY 🛩️", JET_SPOT.x - 4, 6, JET_SPOT.z + 11.95, 8, 1.6, "#5a6470", Math.PI);
-box(0.2, 5.2, 0.2, 0x3a3f48, JET_SPOT.x - 4, 2.6, JET_SPOT.z + 12);
-const gateLiner = makePlane(0xe0457b, 0x2b3a8c); gateLiner.position.set(-6, 4, -26); gateLiner.visible = false;   // står ved gaten når du flyr jagerfly
-let planeType = "liner", noPax = false, linerParts = null;
-function setPlaneType(t) {
-  planeType = t; const J = t === "jet";
-  if (!linerParts) linerParts = myPlane.children.filter(o => o !== jetModel && o !== cockpit && o !== cabin && o !== camera);
-  linerParts.forEach(o => o.visible = !J); jetModel.visible = J;
-  ENG[0].set(J ? -6 : 1, J ? 0 : -2.4, J ? -0.7 : -6.5); ENG[1].set(J ? -6 : 1, J ? 0 : -2.4, J ? 0.7 : 6.5);
-  if (J) { gateLiner.visible = true; jetParked.visible = false; }
+// ---------- Flere fly ----------
+// Alle modellene har x fremover, hjul 4 under midten og cockpitkamera ved (13.4, 0.95).
+const wWhite = () => stdMat({ color: 0xf6f6fa, roughness: 0.3, metalness: 0.15, envMapIntensity: 1.1 });
+const wDark = () => stdMat({ color: 0x14202e, roughness: 0.05, metalness: 0.6, envMapIntensity: 1.6 });
+function tube(rBack, rFront, len, mat, x, y, z, g, open = false) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rBack, rFront, len, 20, 1, open), mat); m.rotation.z = Math.PI / 2; m.position.set(x, y, z); g.add(m); return m;
+}
+function ball(r, sx, sy, sz, mat, x, y, z, g) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat); m.scale.set(sx, sy, sz); m.position.set(x, y, z); g.add(m); return m; }
+function wings(pts, d, mat, x, y, g) {          // samme form på begge sider
+  const sh = new THREE.Shape(); pts.forEach(([a, b], i) => i ? sh.lineTo(a, b) : sh.moveTo(a, b));
+  for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }), mat); w.rotation.x = s * Math.PI / 2; w.position.set(x, s > 0 ? y + d : y, 0); g.add(w); }
+}
+function finUp(pts, d, mat, x, y, g) { const sh = new THREE.Shape(); pts.forEach(([a, b], i) => i ? sh.lineTo(a, b) : sh.moveTo(a, b));
+  const f = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }), mat); f.position.set(x, y, -d / 2); g.add(f); }
+function windows(x0, x1, y, r, g, dark) { for (let x = x0; x < x1; x += 1.3) for (const s of [-1, 1]) box(0.5, 0.6, 0.12, dark, x, y, s * Math.sqrt(r * r - y * y), g); }
+function wheels(list, r, g) {
+  const gear = [];
+  list.forEach(([x, z, top = -1.5]) => { const bot = -4 + r, l = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, top - bot), M(0x555555)); l.position.set(x, (top + bot) / 2, z); g.add(l);
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.5, 14), M(0x111111)); w.rotation.x = Math.PI / 2; w.position.set(x, bot, z); g.add(w); l.userData.dyn = w.userData.dyn = true; gear.push(l, w); });
+  return gear;
+}
+function propeller(x, y, z, R, g) {
+  const p = new THREE.Group(); p.position.set(x, y, z);
+  for (const a of [0, Math.PI / 2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, R * 2, 0.35), M(0x2a2d33)); b.rotation.x = a; p.add(b); }
+  const d = new THREE.Mesh(new THREE.CircleGeometry(R, 24), new THREE.MeshBasicMaterial({ color: 0xdfe8f0, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })); d.rotation.y = Math.PI / 2; p.add(d);
+  const h = new THREE.Mesh(new THREE.ConeGeometry(0.4, 1, 14), M(0xd0d4de)); h.rotation.z = -Math.PI / 2; h.position.x = 0.45; p.add(h);
+  g.add(p); return p;
+}
+function navLights(x, y, z, g) { for (const [s, c] of [[-1, 0xff2222], [1, 0x22ff55]]) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6), new THREE.MeshBasicMaterial({ color: c })); n.position.set(x, y, s * z); g.add(n); } }
+function strobeAt(x, y, g) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.4, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff })); s.position.set(x, y, 0); g.add(s); return s; }
+function flames(list, g) {
+  const fl = new THREE.Group();
+  list.forEach(([x, y, z]) => { for (const [r, h, c, o] of [[0.55, 4, 0xff7a1a, 0.8], [0.3, 2.4, 0xfff1a0, 1]]) {
+    const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 12), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false })); m.rotation.z = Math.PI / 2; m.position.set(x - h / 2, y, z); fl.add(m); } });
+  fl.visible = false; g.add(fl); return fl;
+}
+function makeJumbo() {
+  const g = new THREE.Group(), w = wWhite(), d = wDark(), blue = stdMat({ color: 0x1f7fd6, roughness: 0.35 }), wing = M(0xd0d4de);
+  tube(2.4, 2.4, 34, w, -2, 0, 0, g); ball(2.4, 2, 1, 1, w, 15, 0, 0, g); tube(0.4, 2.4, 11, w, -24.5, 0, 0, g);
+  ball(1, 10, 1.9, 1.85, w, 8, 1.75, 0, g);                                            // pukkelen med andre etasje
+  for (const s of [-1, 1]) box(33, 0.55, 0.1, blue, -2, -0.55, s * 2.36, g);
+  windows(-17, 13, 0.4, 2.42, g, d);
+  for (let x = 2; x < 14; x += 1.3) for (const s of [-1, 1]) box(0.5, 0.5, 0.2, d, x, 2.35, s * 1.85 * Math.sqrt(Math.max(0.1, 1 - ((x - 8) / 10) ** 2 - (0.6 / 1.9) ** 2)), g);
+  wings([[0, 0], [-9, 23], [-12, 23], [-9.5, 0]], 0.4, wing, 5, -1.5, g);
+  for (const s of [-1, 1]) for (const [x, z] of [[3, 8], [-1, 15]]) { tube(0.8, 1, 4, blue, x, -2.5, s * z, g); tube(0.75, 0.75, 0.1, d, x + 2, -2.5, s * z, g); }
+  finUp([[0, 0], [-5.5, 9], [-8.5, 9], [-7, 0]], 0.35, blue, -19, 1.2, g); wings([[0, 0], [-4, 8], [-6, 8], [-4.8, 0]], 0.25, wing, -22, 0.8, g);
+  navLights(-5, -1.3, 23, g);
+  g.userData = { gear: wheels([[14, 0, -2], [1, -2.6, -2], [1, 2.6, -2], [-3, -2.6, -2], [-3, 2.6, -2]], 0.65, g), strobe: strobeAt(-27, 10.3, g) };
+  return g;
+}
+function makeSuper() {
+  const g = new THREE.Group(), w = wWhite(), d = wDark(), red = stdMat({ color: 0xd7263d, roughness: 0.35 }), metal = stdMat({ color: 0x3a3f48, roughness: 0.3, metalness: 0.8 });
+  tube(1.7, 1.7, 30, w, -1, 0, 0, g); tube(1.7, 0.1, 13, w, 20.5, 0, 0, g, true); tube(0.2, 1.7, 8, w, -20, 0, 0, g);
+  for (const s of [-1, 1]) { box(34, 0.3, 0.1, red, 0, -0.3, s * 1.69, g).scale.x = 0.88; const c = box(2, 0.55, 0.12, d, 15.4, 0.75, s * 1.22, g); c.rotation.y = s * 0.13; }
+  windows(-13, 12, 0.5, 1.74, g, d);
+  wings([[13, 0], [4, 3.5], [-6, 7], [-13, 13], [-16, 13], [-17, 0]], 0.3, M(0xe4e8ee), 0, -0.9, g);
+  const out = [];
+  for (const s of [-1, 1]) { box(8, 1.3, 2.9, metal, -12, -1.6, s * 5, g); for (const z of [4.3, 5.7]) { tube(0.6, 0.6, 1, metal, -16.4, -1.6, s * z, g); out.push([-16.9, -1.6, s * z]); } }
+  finUp([[0, 0], [-7, 7.5], [-9.5, 7.5], [-10, 0]], 0.3, red, -11, 1.2, g); navLights(-14.5, -0.75, 13, g);
+  g.userData = { gear: wheels([[12, 0], [-6, -4], [-6, 4]], 0.55, g), strobe: strobeAt(-20, 8.8, g), flame: flames(out, g) };
+  return g;
+}
+function makeProp() {
+  const g = new THREE.Group(), y = stdMat({ color: 0xffd200, roughness: 0.35, envMapIntensity: 1 }), w = wWhite(), d = wDark();
+  tube(1.9, 1.9, 13, y, 8.5, 0, 0, g); ball(1.9, 1.9, 1, 1, y, 15, 0, 0, g); tube(0.5, 1.9, 13, y, -4.5, 0, 0, g);
+  for (const s of [-1, 1]) { box(17, 0.45, 0.1, w, 6, -0.6, s * 1.82, g).scale.x = 0.7; const c = box(1.8, 0.75, 0.12, d, 16, 0.85, s * 1.42, g); c.rotation.y = s * 0.3; }
+  windows(3.5, 13, 0.5, 1.94, g, d);
+  wings([[2.2, 0], [1.6, 16], [-1, 16], [-2, 0]], 0.4, w, 7, 1.75, g);
+  const props = [];
+  for (const s of [-1, 1]) { tube(0.6, 0.95, 5, y, 8.6, 1.6, s * 6, g); props.push(propeller(11.2, 1.6, s * 6, 2.3, g)); }
+  finUp([[0, 0], [-3, 5.5], [-5.2, 5.5], [-5, 0]], 0.3, y, -5, 0.8, g); wings([[0, 0], [-1, 5.5], [-3, 5.5], [-3.2, 0]], 0.25, w, -7, 0.7, g);
+  navLights(7.3, 1.95, 16, g);
+  g.userData = { gear: wheels([[14, 0], [6, -2.2, -1], [6, 2.2, -1]], 0.6, g), strobe: strobeAt(-9.2, 6.5, g), props };
+  return g;
+}
+function makeBiplane() {
+  const g = new THREE.Group(), red = stdMat({ color: 0xd01f1f, roughness: 0.4, envMapIntensity: 1 }), w = M(0xfff3dc), wood = M(0x8a5a2b), dark = stdMat({ color: 0x2a2d33, roughness: 0.4, metalness: 0.6 });
+  tube(1.5, 1.6, 10, red, 14, -0.2, 0, g, true); tube(0.4, 1.5, 14, red, 2, -0.2, 0, g, true); tube(1.6, 1.35, 1.6, dark, 19.8, -0.2, 0, g, true);
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(1.35, 20), dark); cap.rotation.y = Math.PI / 2; cap.position.set(20.6, -0.2, 0); g.add(cap);   // bare synlig forfra, så piloten ser ut
+  const pr = propeller(20.9, -0.2, 0, 2.9, g);
+  for (const [y, half] of [[3.1, 13], [-1.2, 11.5]]) wings([[1.9, 0], [1.9, half - 1], [1, half], [-1.4, half], [-1.9, half - 1], [-1.9, 0]], 0.25, red, 16.5, y, g);
+  for (const s of [-1, 1]) {
+    for (const z of [3.5, 9.5]) for (const x of [15.4, 17.6]) box(0.16, 4.1, 0.16, wood, x, 1.0, s * z, g);
+    for (const x of [15.4, 17.6]) box(0.14, 2.1, 0.14, wood, x, 2.1, s * 0.9, g);
+    for (const y of [3.37, -0.93]) { const c = new THREE.Mesh(new THREE.CircleGeometry(1.2, 22), w); c.rotation.x = -Math.PI / 2; c.position.set(16.5, y, s * 8); g.add(c); }
+  }
+  finUp([[0, 0], [-1.6, 3.6], [-3.4, 3.8], [-4, 0]], 0.25, red, -2, 0, g); wings([[0, 0], [-1, 4.5], [-3, 4.5], [-3.4, 0]], 0.2, w, -1.6, 0, g);
+  const pilot = new THREE.Group(); pilot.position.set(12.4, 1.75, 0);                   // pilot med skinnhette, skjules når du sitter i cockpiten
+  ball(0.75, 1, 1, 1, M(0xf1c27d), 0, 0.3, 0, pilot); ball(0.82, 1, 1, 1, M(0x6b4423), -0.14, 0.42, 0, pilot); for (const s of [-1, 1]) ball(0.22, 0.6, 1, 1, dark, 0.68, 0.42, s * 0.28, pilot);
+  box(1.6, 0.25, 0.3, 0xffffff, -1, -0.35, 0, pilot); g.add(pilot);
+  g.userData = { gear: wheels([[15.5, -2.2, -1], [15.5, 2.2, -1], [-3, 0, -0.4]], 0.6, g), props: [pr], pilot };
+  return g;
+}
+
+// ctl: [maks stigning, stigefart, maks krenging, krengefart, svingfart]
+const LINER = { cls: "liner", icon: "✈️", thrust: 12, drag: 0.0015, fuel: 0.5, stall: 38, ctl: [0.5, 0.6, 0.9, 1.2, 0.7], eng: [[1, -2.4, -6.5], [1, -2.4, 6.5]] };
+const N = Math.PI / 2, ROW = -40;
+const FLEET = {
+  rosa: { ...LINER, name: "Rosa rutefly", txt: "Det vanlige flyet, lett å fly.", x: -6, z: -26, ry: 0 },
+  gronn: { ...LINER, name: "Grønt rutefly", txt: "God plass til passasjerer.", x: -45, z: -40, ry: 0.3, make: () => makePlane(0x2fd3a6) },
+  oransje: { ...LINER, name: "Oransje rutefly", txt: "God plass til passasjerer.", x: 88, z: ROW, ry: N, make: () => makePlane(0xffb238, 0xff5d73) },
+  blaa: { ...LINER, name: "Blått rutefly", txt: "God plass til passasjerer.", x: -96, z: ROW, ry: N, make: () => makePlane(0x5b8cff) },
+  jager: { cls: "jet", icon: "🛩️", name: "Jagerfly", txt: "Kjemperask med etterbrenner!", thrust: 24, drag: 0.0015, fuel: 0.8, stall: 38, ctl: [0.8, 1, 1.25, 2.4, 1], eng: [[-6, 0, -0.7], [-6, 0, 0.7]],
+    fix: [-8, 2.8], nose: 21.5, cam: 0.65, x: 46, z: -52, ry: Math.PI, make: makeJetModel },
+  jumbo: { ...LINER, name: "Jumbojet", txt: "Størst av alle, med fire motorer og to etasjer.", thrust: 12.5, fuel: 0.6, ctl: [0.45, 0.5, 0.8, 0.8, 0.65], eng: [[3, -2.5, -8], [3, -2.5, 8]], nose: 19.8, cam: 1.2, x: 132, z: ROW, ry: N, make: makeJumbo },
+  overlyd: { ...LINER, icon: "🚀", name: "Overlydsfly", txt: "Spiss nese og flammer bak. Veldig raskt!", thrust: 22, fuel: 0.75, ctl: [0.65, 0.8, 1, 1.6, 0.8], eng: [[-15, -1.6, -5], [-15, -1.6, 5]], fix: [-12, 9], nose: 27, x: 172, z: ROW + 2, ry: N, make: makeSuper },
+  propell: { cls: "jet", icon: "🛩️", name: "Propellfly", txt: "Rolig og snilt. Letter på kort bane.", thrust: 8, drag: 0.0024, fuel: 0.35, stall: 28, ctl: [0.5, 0.7, 0.9, 1.5, 0.85], eng: [[10, 1.6, -6], [10, 1.6, 6]], fix: [8, 6], nose: 18.5, cam: 0.75, x: -136, z: ROW, ry: N, make: makeProp },
+  dobbel: { cls: "jet", icon: "🛩️", name: "Dobbeltdekker", txt: "Gammeldags fly som svinger superfort.", thrust: 9, drag: 0.0032, fuel: 0.35, stall: 26, ctl: [0.9, 1.1, 1.3, 2.6, 1.1], eng: [[19, 0, -0.6], [19, 0, 0.6]], single: true, fix: [16, 4], nose: 21.5, cam: 0.6, x: -168, z: ROW, ry: N, make: makeBiplane },
+};
+for (const k in FLEET) {
+  const f = FLEET[k]; if (!f.make) continue;
+  f.model = f.make(); if (!mergeGroups.includes(f.model)) mergeGroups.push(f.model);
+  f.model.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = !o.material.transparent; });
+  scene.add(f.model); parkPlane(f);
+  if (k === "gronn") continue;
+  const sx = k === "jager" ? f.x - 4 : f.x, sz = k === "jager" ? f.z + 14 : -6;          // skilt med navnet
+  for (const [o, ry] of [[0.05, 0], [-0.05, Math.PI]]) sign(f.name.toUpperCase(), sx, 6, sz + o, 11, 1.7, "#2b3a8c", ry);
+  box(0.2, 5.2, 0.2, 0x3a3f48, sx, 2.6, sz);
+}
+function parkPlane(f) {
+  const m = f.model, u = m.userData; scene.add(m); m.position.set(f.x, 4, f.z); m.rotation.set(0, f.ry, 0);
+  u.gear.forEach(o => o.visible = true); if (u.flame) u.flame.visible = false; if (u.pilot) u.pilot.visible = true; if (u.strobe) u.strobe.visible = true; if (u.flaps) u.flaps.forEach(o => o.rotation.z = 0);
+}
+const gateLiner = makePlane(0xe0457b, 0x2b3a8c); gateLiner.position.set(-6, 4, -26); gateLiner.visible = false;   // står ved gaten når du flyr et annet fly
+let curKey = "rosa", cur = FLEET.rosa, planeType = "liner", noPax = false, linerParts = null;
+const curData = () => cur.model ? cur.model.userData : myPlane.userData;
+function setPlane(key) {
+  if (!linerParts) linerParts = myPlane.children.filter(o => o !== cockpit && o !== cabin && o !== camera);
+  if (cur.model) parkPlane(cur);
+  curKey = key; cur = FLEET[key]; planeType = cur.cls;
+  linerParts.forEach(o => o.visible = !cur.model); gateLiner.visible = !!cur.model;
+  if (cur.model) { myPlane.add(cur.model); cur.model.position.set(0, 0, 0); cur.model.rotation.set(0, 0, 0); }
+  cur.eng.forEach((e, i) => ENG[i].set(...e));
   setGearVis(fl.gear);
-  $("cabinBtn").style.display = J ? "none" : "";
+  $("cabinBtn").style.display = planeType === "liner" ? "" : "none";
 }
 
 // ---------- Tankfly som fyller i lufta ----------
@@ -919,7 +1049,7 @@ function labelTex(text) {
   const all = [...CHECK.map(c => ({ label: c[0], key: c[1] })), ...DECOR.map(d => ({ label: d, key: null }))].sort(() => Math.random() - 0.5);
   all.forEach((b, i) => {
     const col = i % 6, row = Math.floor(i / 6);
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.15), new THREE.MeshBasicMaterial({ map: labelTex(b.label), color: 0xaa5555 }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.15), new THREE.MeshBasicMaterial({ map: labelTex(b.label), color: 0xb8b8b8 }));
     m.position.set(14.64, 0.17 - row * 0.17, -0.95 + col * 0.38); m.rotation.y = -Math.PI / 2;
     m.userData = { ...b, on: false }; cockpit.add(m); btnMeshes.push(m);
   });
@@ -945,10 +1075,10 @@ function enterCockpit() {
   walls.splice(walls.indexOf(planeWall), 1); plane3.visible = false; myPlane.rotation.order = "YZX";
   scene.fog.near = 700; scene.fog.far = 3500; camera.far = 4000; camera.updateProjectionMatrix();
   camToCockpit(); hud.style.display = "block"; fpad.style.display = "grid"; buildMapBg();
-  taxiRoute = planeType === "jet" ? [[myPlane.position.x, myPlane.position.z], [26, -70], [-60, -70], [-60, -100], [-140, -100]] : route;
+  { const { x, z } = myPlane.position; taxiRoute = x < -70 ? [[x, z], [x, -100], [-140, -100]] : [[x, z], [x, -80], [-60, -80], [-60, -100], [-140, -100]]; }
   if (planeType === "liner") buildCabin(); fogBase = { near: 700, far: 3500 }; const wa = rr(0, 6.28); wind.x = Math.cos(wa) * 2; wind.z = Math.sin(wa) * 2; applyWeather("sol"); fl.fuel = 20;
   document.getElementById("help").style.display = "none";
-  say("Velkommen i cockpiten, kaptein! Trykk på knappen som BLINKER.");
+  say("Velkommen i cockpiten, kaptein! Trykk på " + CHECK[step][0] + ".");
 }
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 let downXY = null;
@@ -976,28 +1106,26 @@ function pressButton(m) {
     if (u.key === "gas" && !atc.cleared) { say("Vent! Tårnet har ikke sagt at du kan ta av ennå. 📻"); beep(250, .2); return; }
     u.on = true; step++; beep(1200, .08);
     if (u.key === "fuel") { fuelFill = true; say("⛽ Tankbilen fyller drivstoff... vent til tanken er full!"); }
-    else if (u.key === "brake") { say("Parkeringsbrems av! Flyet takser ut til rullebanen..."); phase = "taxi"; taxiT = 0; lastDrag = 0; camToOutside(); radio("LR 14, takse til bane 27 via taksebane A."); }
-    else if (u.key === "gas") { fl.thr = 1; say("FULL GASS! Vent til farten er over 90 knop, så trykker du ↑!"); }
+    else if (u.key === "brake") { say("Parkeringsbrems av! Flyet takser ut til rullebanen..."); phase = "taxi"; taxiT = taxiSeg = 0; lastDrag = 0; camToOutside(); radio("LR 14, takse til bane 27 via taksebane A."); }
+    else if (u.key === "gas") { fl.thr = 1; say(`FULL GASS! Vent til farten er over ${Math.round((cur.stall + 7) * 1.94)} knop, så trykker du ↑!`); }
     else if (u.key === "land") say("Landingslys på! Trykk GASS.");
-    else say(`${u.label} er på! Neste knapp blinker.`);
+    else say(`${u.label} er på! Trykk på ${CHECK[step][0]}.`);
   } else if (!u.key) { u.on = !u.on; beep(u.on ? 900 : 500, .05); }
-  else { beep(220, .2); say("Ikke den ennå! Trykk på knappen som blinker."); }
+  else { beep(220, .2); say(want ? `Ikke den ennå! Finn knappen ${CHECK[step][0]}.` : "Den trenger du ikke nå."); }
 }
 
 // Taksing
-const route = [[-6, -26], [-6, -45], [-60, -60], [-60, -100], [-140, -100]];
-let taxiRoute = route;
-let taxiT = 0;
+let taxiRoute = [], taxiT = 0, taxiSeg = 0;
 function taxiStep(dt) {
-  taxiT += dt; const legT = 4, seg = Math.floor(taxiT / legT);
-  if (seg < taxiRoute.length - 1) {
-    const f = (taxiT % legT) / legT, [x1, z1] = taxiRoute[seg], [x2, z2] = taxiRoute[seg + 1];
+  if (taxiSeg < taxiRoute.length - 1) {
+    const [x1, z1] = taxiRoute[taxiSeg], [x2, z2] = taxiRoute[taxiSeg + 1], legT = Math.max(3, Math.hypot(x2 - x1, z2 - z1) / 20);
+    taxiT += dt; const f = Math.min(1, taxiT / legT); if (f >= 1) { taxiT = 0; taxiSeg++; }
     myPlane.position.x = x1 + (x2 - x1) * f; myPlane.position.z = z1 + (z2 - z1) * f;
     const target = Math.atan2(-(z2 - z1), x2 - x1);
-    myPlane.rotation.y += (target - myPlane.rotation.y) * Math.min(1, dt * 3);
+    myPlane.rotation.y += angDiff(target, myPlane.rotation.y) * Math.min(1, dt * 3);
   } else {
-    myPlane.rotation.y += (0 - myPlane.rotation.y) * Math.min(1, dt * 3);
-    if (Math.abs(myPlane.rotation.y) < 0.02) {
+    myPlane.rotation.y += angDiff(0, myPlane.rotation.y) * Math.min(1, dt * 3);
+    if (Math.abs(angDiff(0, myPlane.rotation.y)) < 0.02) {
       myPlane.rotation.y = 0; fl.h = 0; phase = "runway"; if (!inCockpit) camToCockpit();
       say("Vi står på rullebanen! Slå på LANDINGSLYS."); startTraffic();
     }
@@ -1006,7 +1134,7 @@ function taxiStep(dt) {
 
 // Flyging
 const fl = { thr: 0, spd: 0, h: 0, p: 0, r: 0, air: false, landed: false, fuel: 20, gear: true, flaps: 0, engOut: 0, cracked: false, emergency: false, vs: 0, from: null };
-let wonMsg = false;
+let wonMsg = false, landRw = null;
 // Rullebaner
 const LX = 4000, LZ = -1500;
 const RUNWAYS = [
@@ -1063,12 +1191,12 @@ function flyStep(dt) {
   if (inCabin) { pitchIn = 0; rollIn = 0; }                    // autopilot mens du er i kabinen
   if (keys["w"] || keys.pad_gp) { if (!fl.air && !atc.cleared) hint("Vent på klarering fra tårnet! 📻"); else { fl.thr = Math.min(1, fl.thr + dt * 0.5); fl.landed = false; } }
   if (keys["s"] || keys.pad_gm) fl.thr = Math.max(0, fl.thr - dt * 0.5);
-  const J = planeType === "jet";
-  if (fl.fuel > 0) { fl.fuel = Math.max(0, fl.fuel - engineThrust() * dt * (J ? 0.8 : 0.5));
+  const C = cur;
+  if (fl.fuel > 0) { fl.fuel = Math.max(0, fl.fuel - engineThrust() * dt * C.fuel);
     if (fl.fuel <= 0) { sayTemp("😱 Tom for drivstoff! Motorene stoppet. Trykk ⛽ for å ringe etter tankfly, eller gli rolig ned og nødland!", 7); speak("Tom for drivstoff!"); fl.emergency = true; } }
-  const eff = engineThrust(), groundY = fl.gear ? 4 : 2.6, stallSpd = 38 - fl.flaps * 5, rotSpd = 45 - fl.flaps * 5;
-  const drag = 0.0015 + (fl.gear ? 0.0003 : 0) + fl.flaps * 0.0004;
-  fl.spd = Math.max(0, fl.spd + (eff * (J ? 24 : 12) - fl.spd * fl.spd * drag - (fl.air ? Math.sin(fl.p) * 5 : 0.5)) * dt);
+  const eff = engineThrust(), groundY = fl.gear ? 4 : 2.6, stallSpd = C.stall - fl.flaps * 5, rotSpd = C.stall + 7 - fl.flaps * 5;
+  const drag = C.drag + (fl.gear ? 0.0003 : 0) + fl.flaps * 0.0004;
+  fl.spd = Math.max(0, fl.spd + (eff * C.thrust - fl.spd * fl.spd * drag - (fl.air ? Math.sin(fl.p) * 5 : 0.5)) * dt);
   const ground = !fl.air && P.y <= groundY + 0.01;
   if (ground) {
     fl.r *= 0.8;
@@ -1083,10 +1211,10 @@ function flyStep(dt) {
     fl.h -= rollIn * dt * 0.25;
   } else {
     fl.air = true;
-    const pm = J ? 0.8 : 0.5, rm = J ? 1.25 : 0.9;
-    if (pitchIn) fl.p = Math.max(-pm, Math.min(pm, fl.p + pitchIn * dt * (J ? 1.0 : 0.6))); else fl.p -= fl.p * dt * 0.4;
-    if (rollIn) fl.r = Math.max(-rm, Math.min(rm, fl.r + rollIn * dt * (J ? 2.4 : 1.2))); else fl.r -= fl.r * dt * 1.5;
-    fl.h -= fl.r * dt * (J ? 1.0 : 0.7);
+    const [pm, pv, rm, rv, tv] = C.ctl;
+    if (pitchIn) fl.p = Math.max(-pm, Math.min(pm, fl.p + pitchIn * dt * pv)); else fl.p -= fl.p * dt * 0.4;
+    if (rollIn) fl.r = Math.max(-rm, Math.min(rm, fl.r + rollIn * dt * rv)); else fl.r -= fl.r * dt * 1.5;
+    fl.h -= fl.r * dt * tv;
     if (fl.spd < stallSpd) { fl.p -= dt * 0.6; fl.r += (Math.random() - 0.5) * dt * 2; }
     if (fl.engOut && fl.fuel > 0) fl.h += (fl.engOut === 1 ? 1 : -1) * 0.04 * eff * dt;
     if (turbAmt > 0) { fl.p += (Math.random() - 0.5) * turbAmt * dt * 1.5; fl.r += (Math.random() - 0.5) * turbAmt * dt * 3; }
@@ -1096,14 +1224,18 @@ function flyStep(dt) {
   P.x += Math.cos(fl.h) * cp * fl.spd * dt;
   P.z += -Math.sin(fl.h) * cp * fl.spd * dt;
   if (fl.air) P.y += Math.sin(fl.p) * fl.spd * dt;
+  if (ground && fl.landed && landRw) {   // skjev landing: flyet retter seg opp langs rullebanen av seg selv
+    fl.h += angDiff(Math.cos(fl.h) >= 0 ? 0 : Math.PI, fl.h) * (1 - Math.exp(-dt * 3));
+    const off = P.z - landRw.z, lim = landRw.w / 2 - 4, hard = landRw.w / 2 + 4, want = Math.max(-lim, Math.min(lim, off));
+    P.z = landRw.z + Math.max(-hard, Math.min(hard, off + (want - off) * Math.min(1, dt * 2)));
+  }
   if (P.y < groundY) {
     const vs = -Math.sin(fl.p) * fl.spd; P.y = groundY;
     if (fl.air) {               // touchdown
       fl.air = false;
       if (fl.p < -0.3) return crash("For bratt! Flyet krasjet i bakken. Kom inn slakere neste gang.");
-      if (Math.abs(fl.r) > 0.5) return crash("Vingen traff bakken! Hold flyet rett når du lander.");
       if (!onRunway(P.x, P.z)) return crash(onSea(P.x, P.z) ? "Plask! Du landet i sjøen! 🌊 Sikt på rullebanen neste gang." : "Du landet utenfor rullebanen! Se på kartet og prøv igjen.");
-      touchdown(vs);
+      landRw = onRunway(P.x, P.z); touchdown(vs);
     }
     if (fl.p < 0) fl.p = 0;
   }
@@ -1435,7 +1567,7 @@ function drawInstr() {
   g.fillStyle = "#23272f"; g.fillRect(0, 0, 660, 140);
   // fart
   dial(58, cy, R, "FART");
-  const stK = (38 - fl.flaps * 5) * 1.94;
+  const stK = (cur.stall - fl.flaps * 5) * 1.94;
   band(58, cy, R - 7, A(0), A(stK / 260), "#d33"); band(58, cy, R - 7, A(stK / 260), A(210 / 260), "#2b2"); band(58, cy, R - 7, A(210 / 260), A(1), "#fc0");
   ticks(58, cy, R, 13, A(0), A(1)); num(58, cy + 30, Math.round(kn) + " kn", 13); needle(58, cy, R - 12, A(kn / 260));
   // kunstig horisont
@@ -1490,7 +1622,7 @@ function updateBtns() {
 }
 
 // --- hjul og flaps ---
-function setGearVis(v) { myPlane.userData.gear.forEach(m => m.visible = v && planeType === "liner"); jetModel.userData.gear.forEach(m => m.visible = v && planeType === "jet"); }
+function setGearVis(v) { curData().gear.forEach(m => m.visible = v); }
 function toggleGear() {
   if (!["fly", "runway", "landed"].includes(phase)) return;
   if (!fl.air) { sayTemp("Hjulene må være nede når flyet står på bakken! 😄"); return; }
@@ -1601,7 +1733,7 @@ const birds = new THREE.Group();
 birds.visible = false; scene.add(birds);
 function startEmergency() {
   fl.emergency = true;
-  if (Math.random() < 0.35) {
+  if (!cur.single && Math.random() < 0.35) {
     fl.engOut = Math.random() < 0.5 ? 1 : 2; beep(500, 0.5, 0.1); shake = 0.6;
     sayTemp(`🔥 Motor ${fl.engOut} har stoppet! Du har én motor igjen. Hold farten oppe og land på nærmeste flyplass!`, 6);
     speak(`Motorfeil! Motor ${fl.engOut} har stoppet.`);
@@ -1623,8 +1755,8 @@ function emgTick(dt) {
     birds.lookAt(P);
     const d = birds.position.distanceTo(P);
     if (d < 19) {
-      birds.visible = false; fl.cracked = true; fl.engOut = 2; beep(90, 0.5, 0.15); shake = 1.2;
-      sayTemp("💥 BANG! Fuglene traff flyet! Ruta sprakk og motor 2 stoppet. Land så fort du kan!", 6); speak("Fuglekollisjon! Motor to har stoppet.");
+      birds.visible = false; fl.cracked = true; fl.engOut = cur.single ? 0 : 2; beep(90, 0.5, 0.15); shake = 1.2;
+      sayTemp(`💥 BANG! Fuglene traff flyet! Ruta sprakk${cur.single ? "" : " og motor 2 stoppet"}. Land så fort du kan!`, 6); speak(cur.single ? "Fuglekollisjon! Ruta sprakk." : "Fuglekollisjon! Motor to har stoppet.");
     } else if (u.minD < 150 && d > u.minD + 40) {
       birds.visible = false; fl.emergency = false; score.pts += 20; updateScore(); sayTemp("😅 Puh! Du svingte unna fuglene! +20 poeng 🐦", 4);
     }
@@ -1684,7 +1816,7 @@ function camToCabin() {
   $("serve").style.display = "flex"; updateBtns();
   sayTemp("🧑‍✈️ Du er i kabinen, og autopiloten flyr. Velg mat nederst og trykk på passasjeren som vinker!", 4);
 }
-function toggleCabin() { if (!cockpit.visible) return; if (planeType === "jet") { sayTemp("🛩️ Jagerflyet har bare plass til piloten!"); return; }
+function toggleCabin() { if (!cockpit.visible) return; if (planeType === "jet") { sayTemp(`${cur.icon} ${cur.name} har bare plass til piloten!`); return; }
   if (!inCabin && noPax) sayTemp("Ingen passasjerer i dag. Hele flyet er ditt! 😎", 3); if (inCabin) camToCockpit(); else camToCabin(); }
 function selectItem(it) {
   serveItem = it; document.querySelectorAll("#serve [data-item]").forEach(b => b.style.outline = b.dataset.item === it ? "4px solid #3dff6a" : "none"); beep(700, 0.05);
@@ -1711,7 +1843,7 @@ function cabinClick(e) {
 }
 function cabinTick(dt) {
   if (!cabinBuilt) return;
-  cabin.visible = inCabin;
+  cabin.visible = inCabin; if (planeType !== "liner") return;
   if (fl.air && phase === "fly") {
     wishT -= dt;
     if (wishT <= 0) {
@@ -1781,7 +1913,7 @@ function showLandedActs() {
   $("replayBtn").style.display = rec.length > 20 ? "inline-block" : "none";
 }
 function touchdown(vs) {
-  fl.landed = true; fl.thr = 0; fl.p = 0; fl.r = 0; rp.td = myPlane.position.clone();
+  fl.landed = true; fl.thr = 0; fl.p = 0; rp.td = myPlane.position.clone();
   const fpm = Math.round(Math.max(0, vs) * 3.28 * 60);
   for (const [x, z] of [[1, -2], [1, 2], [13, 0]]) puff(myPlane.localToWorld(new THREE.Vector3(x, -3.6, z)), 0xeeeeee, 2, 1.5, new THREE.Vector3(-3, 1.5, 0));
   let stars, t;
@@ -1826,15 +1958,17 @@ const camW = new THREE.Vector3();
 function simTick(dt) {
   trafficTick(dt); puffTick(dt); cabinTick(dt); emgTick(dt); audioTick();
   camera.getWorldPosition(camW); sky.position.copy(camW); rainTick(dt, camW);
-  if (fuelFill) { fl.fuel = Math.min(100, fl.fuel + dt * 25); if (fl.fuel >= 100) { fuelFill = false; say("⛽ Tanken er full! Trykk på knappen som blinker."); } }
+  if (fuelFill) { fl.fuel = Math.min(100, fl.fuel + dt * 25); if (fl.fuel >= 100) { fuelFill = false; say(`⛽ Tanken er full! Trykk på ${CHECK[step][0]}.`); } }
   fuelTruck.visible = fuelFill;
   if (radioT > 0 && (radioT -= dt) <= 0) $("radio").style.display = "none";
   shake = Math.max(0, shake - dt);
   if (cockpit.visible) {
-    const u = myPlane.userData; u.strobe.visible = planeType === "liner" && performance.now() % 1200 < 90;
-    const fm = jetModel.userData.flame; fm.visible = planeType === "jet" && engineThrust() > 0.6 && ["fly", "runway"].includes(phase);
-    if (fm.visible) fm.scale.set(0.8 + Math.random() * 0.4 + engineThrust() * 0.3, 1, 1);
-    u.flaps.forEach(f => f.rotation.z += (fl.flaps * 0.32 - f.rotation.z) * Math.min(1, dt * 3));
+    const u = curData(), fm = u.flame; if (u.strobe) u.strobe.visible = performance.now() % 1200 < 90;
+    if (u.pilot) u.pilot.visible = !inCockpit;
+    if (u.props && (step > 3 || phase === "fly") && phase !== "crashed" && fl.fuel > 0) u.props.forEach(q => q.rotation.x += dt * (9 + engineThrust() * 22));
+    if (fm) fm.visible = engineThrust() > 0.6 && ["fly", "runway"].includes(phase);
+    if (fm && fm.visible) fm.scale.set(0.8 + Math.random() * 0.4 + engineThrust() * 0.3, 1, 1);
+    if (u.flaps) u.flaps.forEach(f => f.rotation.z += (fl.flaps * 0.32 - f.rotation.z) * Math.min(1, dt * 3));
   }
   $("crack").style.display = fl.cracked && inCockpit && !inCabin && phase !== "replay" ? "block" : "none";
   const showI = cockpit.visible && phase !== "replay" && step >= CHECK.length;
@@ -2000,7 +2134,7 @@ function startRepair() {
   if (inCabin || inCockpit) camToOutside();
   const sgn = fl.engOut === 1 ? -1 : 1, h = myPlane.rotation.y;
   rep.side.set(Math.sin(h) * sgn, 0, Math.cos(h) * sgn);
-  const loc = planeType === "jet" ? new THREE.Vector3(-8, -4, 2.8 * sgn) : fl.engOut ? new THREE.Vector3(4.6, -4, ENG[fl.engOut - 1].z) : new THREE.Vector3(19.5, -4, 2.8);
+  const loc = cur.fix ? new THREE.Vector3(cur.fix[0], -4, cur.fix[1] * sgn) : fl.engOut ? new THREE.Vector3(4.6, -4, ENG[fl.engOut - 1].z) : new THREE.Vector3(19.5, -4, 2.8);
   rep.what = fl.engOut && fl.cracked ? "motoren og frontruta" : fl.engOut ? "motoren" : "frontruta";
   myPlane.updateMatrixWorld(); rep.target.copy(myPlane.localToWorld(loc)).setY(0);
   rep.stop.copy(rep.target).addScaledVector(rep.side, 11); rep.from.copy(rep.target).addScaledVector(rep.side, 90);
@@ -2053,8 +2187,8 @@ function tankerTick(dt) {
   if ((btn.style.display === "block") !== want) btn.style.display = want ? "block" : "none";
   if (!tank.state) return;
   if (phase !== "fly") { stopTanker(); return; }
-  tank.t += dt; const J = planeType === "jet";
-  TK_SLOT.set(J ? 50 : 54, J ? 9 : 11, 0);
+  tank.t += dt; const J = planeType === "jet", nx = cur.nose || 18.5;
+  TK_SLOT.set(nx + (J ? 28.5 : 35.5), J ? 9 : 11, 0);
   if (tank.state === "coming") {
     const k = Math.min(1, tank.t / 7); tkV.lerpVectors(TK_FROM, TK_SLOT, k * k * (3 - 2 * k));
     if (k >= 1) { tank.state = "fueling"; tank.t = 0; sayTemp("⛽ Slangen er koblet til! Fyller drivstoff i lufta...", 5); beep(900, 0.1); }
@@ -2068,7 +2202,7 @@ function tankerTick(dt) {
   hose.visible = drogue.visible = on;
   if (on) {
     tanker.updateMatrixWorld();
-    tkA.set(-21, -1, 0); tanker.localToWorld(tkA); tkB.set(J ? 21.5 : 18.5, J ? 0.6 : 1.2, 0); myPlane.localToWorld(tkB);
+    tkA.set(-21, -1, 0); tanker.localToWorld(tkA); tkB.set(nx, J ? 0.6 : 1.2, 0); myPlane.localToWorld(tkB);
     const d = tkB.clone().sub(tkA), L = d.length();
     hose.position.copy(tkA).addScaledVector(d, 0.5); hose.scale.set(1, L, 1); hose.quaternion.setFromUnitVectors(UPV, d.normalize());
     drogue.position.copy(tkB).addScaledVector(d, -0.6); drogue.quaternion.copy(hose.quaternion);
@@ -2084,8 +2218,9 @@ function carBlocked(x, z) {
   if (x > -31.8 && x < 31.8 && z > -11.8 && z < 11.8) return true;             // terminalen
   if (x > 2.2 && x < 6.2 && z > -25 && z < -10) return true;                     // gangbroen
   if (x > 42 && x < 48 && z > -18 && z < -12) return true;                       // tårnet
-  if (x > -64 && x < -26 && z > -46 && z < -34) return true;                     // det grønne flyet
-  if (x > JET_SPOT.x - 23 && x < JET_SPOT.x + 7 && Math.abs(z - JET_SPOT.z) < 2.6 && jetParked.visible) return true;
+  for (const k in FLEET) { const f = FLEET[k]; if (k === "rosa" || k === curKey) continue;      // flyene som står parkert
+    const dx = x - f.x, dz = z - f.z, c = Math.cos(f.ry), n = Math.sin(f.ry), lx = dx * c - dz * n, lz = dx * n + dz * c;
+    if (lx > -24 && lx < (f.nose || 19) + 1 && Math.abs(lz) < 3.4) return true; }
   if (walls.includes(planeWall) && x > -30 && x < 18 && z > -29 && z < -23) return true;
   return walls.some(([a, b, c, d]) => x > a - 1.3 && x < b + 1.3 && z > c - 1.3 && z < d + 1.3);
 }
@@ -2094,7 +2229,7 @@ function startDrive() {
   phase = "drive"; player.visible = false; act.style.display = "none"; noPax = true;
   car.h = myCar.rotation.y; car.v = 0; car.near = null; dcam.yaw = car.h;
   $("help").textContent = "Kjør: ▲ gass · ▼ brems og rygg · ◀ ▶ sving";
-  sayTemp("🚗 Brom brom! Kjør rundt terminalen til flyene bak. Det rosa er passasjerflyet, det grå er jagerflyet!", 6);
+  sayTemp("🚗 Brom brom! Kjør rundt terminalen til flyene bak. Du kan hoppe inn i alle sammen!", 6);
 }
 function driveStep(dt) {
   const up = keys["w"] || keys["arrowup"] || keys.pad_f, dn = keys["s"] || keys["arrowdown"] || keys.pad_b;
@@ -2106,22 +2241,20 @@ function driveStep(dt) {
   const P = myCar.position, nx = P.x + Math.cos(car.h) * car.v * dt, nz = P.z - Math.sin(car.h) * car.v * dt;
   if (carBlocked(nx, nz)) { if (Math.abs(car.v) > 4) beep(150, 0.08); car.v = -car.v * 0.25; } else { P.x = nx; P.z = nz; }
   myCar.rotation.y = car.h; player.position.set(P.x, 0, P.z);
-  const nearJet = Math.hypot(P.x - (JET_SPOT.x - 8), P.z - JET_SPOT.z) < 20;
-  const nearLiner = !nearJet && P.x > -36 && P.x < 24 && P.z < -12 && P.z > -50;
-  const n = nearJet ? "jet" : nearLiner ? "liner" : null;
+  let n = null, best = 27;
+  for (const k in FLEET) { const f = FLEET[k], d = Math.hypot(P.x - f.x, P.z - f.z); if (P.z < -11 && d < best) { best = d; n = k; } }
   if (n !== car.near) {
     car.near = n;
-    if (n === "jet") showAct("🛩️ Hopp inn i jagerflyet (E)", () => boardFromCar("jet"));
-    else if (n === "liner") showAct("✈ Gå om bord i passasjerflyet (E)", () => boardFromCar("liner"));
+    if (n) showAct(`${FLEET[n].icon} Hopp inn: ${FLEET[n].name} (E)`, () => boardFromCar(n));
     else act.style.display = "none";
   }
   if (!n) hint(P.z > -12 ? "🚗 Kjør rundt terminalen til flyene bak!" : "🚗 Kjør bort til et av flyene!");
-  else hint(n === "jet" ? "Trykk på knappen for å hoppe inn i jagerflyet! 🛩️" : "Trykk på knappen for å gå om bord. Ingen passasjerer i dag! ✈");
+  else hint(`${FLEET[n].icon} ${FLEET[n].name}! ${FLEET[n].txt}`);
 }
 function boardFromCar(t) {
-  if (phase !== "drive") return;
-  car.v = 0; act.style.display = "none"; $("help").style.display = "none";
-  if (t === "jet") { setPlaneType("jet"); myPlane.position.set(JET_SPOT.x, 4, JET_SPOT.z); myPlane.rotation.set(0, JET_SPOT.ry, 0); }
+  if (phase !== "drive" && phase !== "walk") return;
+  car.v = 0; player.visible = false; act.style.display = "none"; $("help").style.display = "none";
+  const f = FLEET[t]; setPlane(t); myPlane.position.set(f.x, 4, f.z); myPlane.rotation.set(0, f.ry, 0);
   phase = "boardPlane"; followTarget = myPlane;
 }
 const dcam = { yaw: 0 };
@@ -2193,14 +2326,10 @@ function loop() {
   simTick(dt);
   if (phase === "boardPlane" && !passengers.some(p => p.state === "toPlane" && p.mesh.visible)) enterCockpit();
 
-  // blinkende knapp
+  // cockpitknapper
   if (cockpit.visible) {
-    const want = CHECK[step] && CHECK[step][1], blink = Math.floor(performance.now() / 300) % 2;
-    btnMeshes.forEach(m => {
-      const u = m.userData;
-      if (u.key && u.key === want) { m.material.color.set(blink ? 0xffff33 : 0xffffff); m.scale.setScalar(blink ? 1.15 : 1); }
-      else { m.material.color.set(u.on ? 0x55ff77 : 0xaa5555); m.scale.setScalar(1); }
-    });
+    btnMeshes.forEach(m => m.material.color.set(m.userData.on ? 0x55ff77 : 0xb8b8b8));   // knappene lyser først når de er trykket på
+    cockpit.children.forEach(o => o.visible = inCockpit);
   }
   if (phase === "taxi") taxiStep(dt);
   if (phase === "runway" && step >= CHECK.length) phase = "fly";
@@ -2222,7 +2351,7 @@ function loop() {
     chase.h += angDiff(myPlane.rotation.y, chase.h) * k;
     chase.p += ((phase === "fly" ? fl.p * 0.6 : 0) - chase.p) * k;
     const side = phase === "taxi" ? 0.6 : 0, hh = chase.h + side;      // litt fra siden mens vi takser
-    const J = planeType === "jet", dist = (phase === "taxi" ? 40 : 48) * (J ? 0.65 : 1);
+    const J = planeType === "jet", dist = (phase === "taxi" ? 40 : 48) * (cur.cam || 1);
     if (rep.on && phase === "landed") { const f = rep.side; camera.position.set(P.x + f.x * 34 - Math.cos(myPlane.rotation.y) * 14, 9, P.z + f.z * 34 + Math.sin(myPlane.rotation.y) * 14); camera.lookAt(P.x, 2, P.z); }
     else camera.position.set(P.x - Math.cos(hh) * Math.cos(chase.p) * dist, Math.max(3, P.y + (J ? 8 : 13) - Math.sin(chase.p) * dist), P.z + Math.sin(hh) * Math.cos(chase.p) * dist);
     if (!(rep.on && phase === "landed")) { controls.target.set(P.x, P.y + 4, P.z); camera.lookAt(controls.target); }
@@ -2262,7 +2391,7 @@ function loop() {
 }
 if (location.hash === "#debug") window.__fp = { renderer, scene, pressButton, btnMeshes, get inCockpit() { return inCockpit; }, myPlane, police, officers, policeCar, camera, player, wcam, controls, decide, startBoarding, get phase() { return phase; }, get current() { return current; }, passengers,
   sim: { quickFly, backToStart, fl, enterPlane, enterCockpit, nextFlight, applyWeather, camToCabin, camToOutside, camToCockpit, startReplay, setTarget, startEmergency, cabinPax, atc, birds, rec, toggleGear,
-    startDrive, boardFromCar, myCar, car, callTanker, startRepair, tank, rep, setPlaneType, quickFlyJet: () => $("quickJetBtn").onclick(), onStopped, setPhase: v => phase = v, setStep: v => step = v, get inCabin() { return inCabin; } } };
+    startDrive, boardFromCar, myCar, car, callTanker, startRepair, tank, rep, setPlane, FLEET, choosePlane, openPlanes, flyStep, carBlocked, myPlane, get step() { return step; }, get cur() { return cur; }, onStopped, setPhase: v => phase = v, setStep: v => step = v, get inCabin() { return inCabin; } } };
 scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
   ms.forEach(m => { if (m.map && m.map.isCanvasTexture) { m.map.colorSpace = THREE.SRGBColorSpace; m.map.anisotropy = 4; m.map.needsUpdate = true; }
     if (m.isMeshBasicMaterial) m.toneMapped = false; }); });
@@ -2307,8 +2436,48 @@ scene.traverse(o => { if (o.isMesh && o.parent === scene && !o.userData.dyn) { o
 const flownKey = "flyplass_har_flydd";
 const hasFlown = () => { try { return localStorage.getItem(flownKey) === "1"; } catch (e) { return false; } };
 const quickBtn = document.getElementById("quickBtn"), startBtns = $("startBtns");
-if (hasFlown()) { quickBtn.style.display = "block"; $("quickJetBtn").style.display = "block"; }
-$("quickJetBtn").onclick = () => { if (phase !== "walk") return; noPax = true; setPlaneType("jet"); quickFly(); };
+if (hasFlown()) { quickBtn.style.display = "block"; }
+// ---------- Flymeny: alle flyene kan velges ----------
+let menuBuilt = false;
+function buildPlaneMenu() {                        // små bilder av de ekte 3D-modellene, tegnes én gang
+  menuBuilt = true;
+  const ts = new THREE.Scene(); ts.background = new THREE.Color(0xbfe4ff); ts.environment = scene.environment;
+  const dl = new THREE.DirectionalLight(0xffffff, 2); dl.position.set(20, 40, 30); ts.add(dl, new THREE.AmbientLight(0xffffff, 0.7));
+  const tc = new THREE.PerspectiveCamera(30, 1.7, 1, 400), pr = renderer.getPixelRatio(), size = renderer.getSize(new THREE.Vector2());
+  renderer.setPixelRatio(1); renderer.setSize(408, 240, false);
+  for (const k in FLEET) {
+    const f = FLEET[k], m = f.model || gateLiner, par = m.parent, pos = m.position.clone(), rot = m.rotation.clone(), vis = m.visible;
+    ts.add(m); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.visible = true;
+    const D = f.cam ? f.cam * 70 : 72, cx = { dobbel: 9, propell: 5, jager: 7, overlyd: 1, jumbo: -4 }[k] || -1;
+    tc.position.set(cx + D * 0.62, D * 0.38, D * 0.7); tc.lookAt(cx, 0.5, 0); renderer.render(ts, tc);
+    const c = document.createElement("canvas"); c.width = 408; c.height = 240; c.getContext("2d").drawImage(renderer.domElement, 0, 0);
+    par.add(m); m.position.copy(pos); m.rotation.copy(rot); m.visible = vis;
+    const b = document.createElement("button"); b.className = "pl"; b.dataset.k = k; b.appendChild(c);
+    const n = document.createElement("b"), t = document.createElement("small"); n.textContent = f.name; t.textContent = f.txt; b.appendChild(n); b.appendChild(t);
+    b.onclick = () => choosePlane(k); $("planesGrid").appendChild(b);
+  }
+  renderer.setPixelRatio(pr); renderer.setSize(size.x, size.y);
+}
+const canSwap = () => ["landed", "crashed"].includes(phase) || (phase === "fly" && !fl.air && fl.spd < 2);
+function openPlanes() {
+  if (phase !== "walk" && !canSwap()) { sayTemp(cockpit.visible && !fl.air && phase !== "fly" ? "Du kan bytte fly når du står på rullebanen." : "Land først, så kan du bytte fly! 🛬"); return; }
+  if (!menuBuilt) buildPlaneMenu();
+  document.querySelectorAll("#planes .pl").forEach(b => b.classList.toggle("on", b.dataset.k === curKey));
+  $("planes").style.display = "block";
+}
+function closePlanes() { $("planes").style.display = "none"; }
+function choosePlane(k) {
+  closePlanes();
+  if (phase === "walk") {
+    if (!hasFlown()) return boardFromCar(k);       // første gang: start på plassen med alle knappene
+    setPlane(k); quickFly();
+  } else if (canSwap()) {
+    stopRepair(); act.style.display = "none"; setPlane(k); if (planeType === "liner") buildCabin(); nextFlight();
+  }
+  sayTemp(`${cur.icon} ${cur.name}! ${cur.txt}`, 4);
+}
+$("pickBtn").onclick = openPlanes; $("swapBtn").onclick = openPlanes; $("planesX").onclick = closePlanes;
+addEventListener("keydown", e => { const k = e.key.toLowerCase(); if (k === "h" && (cockpit.visible || phase === "walk")) openPlanes(); if (k === "escape") closePlanes(); });
 function quickFly() {
   if (phase !== "walk") return;
   quickBtn.style.display = "none"; act.style.display = "none"; check.style.display = "none"; closeBtn.style.display = "none";
