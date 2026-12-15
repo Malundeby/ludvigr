@@ -13,7 +13,7 @@
   #msg { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: #000a; color: #fff;
          padding: 10px 20px; border-radius: 14px; font-size: 18px; font-weight: bold; text-align: center; max-width: 70vw; z-index: 10; }
   #score { position: fixed; top: 10px; right: 10px; background: #000a; color: #fff; padding: 8px 14px; border-radius: 12px; font-weight: bold; z-index: 10; }
-  #act { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); display: none; z-index: 10; }
+  #act { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); display: none; z-index: 10; text-align: center; max-width: calc(100vw - 440px); min-width: 300px; } #act .b { margin-top: 8px; }
   .b { font: inherit; font-size: 20px; font-weight: bold; padding: 14px 28px; border: none; border-radius: 14px; cursor: pointer;
        background: #ffcf2e; color: #3a2400; box-shadow: 0 5px 0 #c99500; }
   .b:active { transform: translateY(3px); box-shadow: 0 2px 0 #c99500; }
@@ -93,7 +93,8 @@
 <div id="msg">Gå inn på flyplassen!</div>
 <div id="score">⭐ 0 poeng · ✔ 0 · ✖ 0 · 🚓 0</div>
 <div id="streak"></div>
-<div id="act"><button class="b green" id="actBtn">Start</button><button class="b" id="replayBtn" style="display:none;margin-left:10px">🎬 Se reprise</button></div>
+<div id="act"><button class="b green" id="actBtn">Start</button><button class="b" id="replayBtn" style="display:none;margin-left:10px">🎬 Se reprise</button><button class="b" id="exitBtn" style="display:none;margin-left:10px;background:#8fd3ff;box-shadow:0 5px 0 #3f8fc0">🚶 Gå ut av flyet</button></div>
+<div id="fade" style="position:fixed;top:0;left:0;right:0;bottom:0;background:#000;opacity:0;transition:opacity .4s;pointer-events:none;z-index:40"></div>
 <div id="check">
   <div id="quote"></div>
   <div class="docs">
@@ -330,7 +331,7 @@ function sign(text, x, y, z, w = 16, h = 2.4, bg = "#2b3a8c", rotY = 0) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), side: THREE.DoubleSide }));
   m.position.set(x, y, z); m.rotation.y = rotY; scene.add(m); return m;
 }
-sign("LUDVIG LUFTHAVN ✈", 0, 9.2, 10.2, 22, 3);
+{ const a = sign("LUDVIG LUFTHAVN ✈", 0, 9.2, 10.2, 22, 3); a.material.side = THREE.FrontSide; const b = sign("LUDVIG LUFTHAVN ✈", 0, 9.2, 10.2, 22, 3); b.material.side = THREE.FrontSide; b.rotation.y += Math.PI; b.position.z -= 0.1; }
 sign("GATE 1 · LR 14 LONDON", 0, 5, -9.4, 12, 1.4, "#e0457b");
 // ETTERLYST-plakat
 (function () {
@@ -594,7 +595,7 @@ const FLEET = {
     fix: [-8, 2.8], nose: 21.5, cam: 0.65, x: 46, z: -52, ry: Math.PI, make: makeJetModel },
   jumbo: { ...LINER, name: "Jumbojet", txt: "Størst av alle, med fire motorer og to etasjer.", thrust: 12.5, fuel: 0.6, ctl: [0.45, 0.5, 0.8, 0.8, 0.65], eng: [[3, -2.5, -8], [3, -2.5, 8]], nose: 19.8, cam: 1.2, x: 132, z: ROW, ry: N, make: makeJumbo },
   overlyd: { ...LINER, icon: "🚀", name: "Overlydsfly", txt: "Spiss nese og flammer bak. Veldig raskt!", thrust: 22, fuel: 0.75, ctl: [0.65, 0.8, 1, 1.6, 0.8], eng: [[-15, -1.6, -5], [-15, -1.6, 5]], fix: [-12, 9], nose: 27, x: 172, z: ROW + 2, ry: N, make: makeSuper },
-  propell: { cls: "jet", icon: "🛩️", name: "Propellfly", txt: "Rolig og snilt. Letter på kort bane.", thrust: 8, drag: 0.0024, fuel: 0.35, stall: 28, ctl: [0.5, 0.7, 0.9, 1.5, 0.85], eng: [[10, 1.6, -6], [10, 1.6, 6]], fix: [8, 6], nose: 18.5, cam: 0.75, x: -136, z: ROW, ry: N, make: makeProp },
+  propell: { cls: "jet", icon: "🛩️", name: "Propellfly", txt: "Rolig og snilt. Letter på kort bane.", thrust: 8, drag: 0.0024, fuel: 0.35, stall: 28, ctl: [0.5, 0.7, 0.9, 1.5, 0.85], eng: [[10, 1.6, -6], [10, 1.6, 6]], fix: [8, 6], nose: 18.5, cam: 0.75, x: -136, z: ROW, ry: N, cabin: true, make: makeProp },
   dobbel: { cls: "jet", icon: "🛩️", name: "Dobbeltdekker", txt: "Gammeldags fly som svinger superfort.", thrust: 9, drag: 0.0032, fuel: 0.35, stall: 26, ctl: [0.9, 1.1, 1.3, 2.6, 1.1], eng: [[19, 0, -0.6], [19, 0, 0.6]], single: true, fix: [16, 4], nose: 21.5, cam: 0.6, x: -168, z: ROW, ry: N, make: makeBiplane },
 };
 for (const k in FLEET) {
@@ -622,7 +623,7 @@ function setPlane(key) {
   if (cur.model) { myPlane.add(cur.model); cur.model.position.set(0, 0, 0); cur.model.rotation.set(0, 0, 0); }
   cur.eng.forEach((e, i) => ENG[i].set(...e));
   setGearVis(fl.gear);
-  $("cabinBtn").style.display = planeType === "liner" ? "" : "none";
+  $("cabinBtn").style.display = planeType === "liner" || cur.cabin ? "" : "none";
 }
 
 // ---------- Tankfly som fyller i lufta ----------
@@ -933,7 +934,7 @@ const LINES = ["Hei! Jeg gleder meg sånn til London! 🇬🇧", "God dag! Får 
 const ROBBER_LINES = ["Ehm... jeg er helt vanlig, altså. 😅", "Ikke se på posene mine! 💰", "Penger? Hvilke penger?", "Fort, fort, slipp meg gjennom!",
   "Jeg har ALDRI vært i en bank. Aldri.", "Fin bart, ikke sant? Den er ekte. 🥸"];
 function say(t) { msg.textContent = t; }
-function showAct(text, fn) { const rb = document.getElementById("replayBtn"); if (rb) rb.style.display = "none"; actBtn.textContent = text; actBtn.onclick = () => { act.style.display = "none"; fn(); }; act.style.display = "block"; }
+function showAct(text, fn) { const rb = document.getElementById("replayBtn"); if (rb) rb.style.display = "none"; document.getElementById("exitBtn").style.display = "none"; actBtn.textContent = text; actBtn.onclick = () => { act.style.display = "none"; fn(); }; act.style.display = "block"; }
 
 function makePassengers() {
   const names = [...NAMES].sort(() => Math.random() - 0.5);
@@ -1125,7 +1126,7 @@ function camToOutside() {
   camera.position.set(p.x - Math.cos(fl.h) * 45, p.y + 14, p.z + Math.sin(fl.h) * 45);
 }
 let inCockpit = false, lookYaw = 0, lookPitch = 0;
-function applyLook() { camera.rotation.set((inCabin ? -0.06 : -0.3) + lookPitch, -Math.PI / 2 + lookYaw, 0, "YXZ"); }
+function applyLook() { camera.rotation.set((inCabin ? -0.2 : -0.3) + lookPitch, -Math.PI / 2 + lookYaw, 0, "YXZ"); }
 function enterCockpit() {
   if (phase !== "boardPlane") return;
   phase = "cockpit"; cockpit.visible = true; myPlane.userData.door.material.color.set(0xccccdd);
@@ -1133,7 +1134,7 @@ function enterCockpit() {
   scene.fog.near = 700; scene.fog.far = 3500; camera.far = 4000; camera.updateProjectionMatrix();
   camToCockpit(); hud.style.display = "block"; fpad.style.display = "grid"; buildMapBg();
   { const { x, z } = myPlane.position; taxiRoute = x < -70 ? [[x, z], [x, HZ], [-200, HZ]] : [[x, z], [x, -80], [-60, -80], [-60, HZ], [-200, HZ]]; }
-  if (planeType === "liner") buildCabin(); fogBase = { near: 700, far: 3500 }; const wa = rr(0, 6.28); wind.x = Math.cos(wa) * 2; wind.z = Math.sin(wa) * 2; applyWeather("sol"); fl.fuel = 20;
+  if (hasCabin()) buildCabin(); fogBase = { near: 700, far: 3500 }; const wa = rr(0, 6.28); wind.x = Math.cos(wa) * 2; wind.z = Math.sin(wa) * 2; applyWeather("sol"); fl.fuel = 20;
   document.getElementById("help").style.display = "none";
   say("Velkommen i cockpiten, kaptein! Trykk på " + CHECK[step][0] + ".");
 }
@@ -1207,14 +1208,14 @@ const [HOME, LONDON, PAR, TRO, ISL, OSL, KAI] = RUNWAYS;
 for (const m of [HOME, LONDON, OSL, PAR]) RUNWAYS.push({ name: m.name, of: m, x1: m.x1, x2: m.x2, z: m.z - 125, w: 42 });
 fl.from = HOME;
 const SEA = { x0: ISL.x1 - 650, x1: ISL.x2 + 650, z0: ISL.z - 650, z1: ISL.z + 850 };
-const SNOW = { x0: TRO.x1 - 900, x1: TRO.x2 + 900, z0: TRO.z - 750, z1: TRO.z + 750 };
-const DESERT = { x0: KAI.x1 - 800, x1: KAI.x2 + 900, z0: KAI.z - 650, z1: KAI.z + 850 };
+const SNOW = { x0: TRO.x1 - 900, x1: TRO.x2 + 900, z0: TRO.z - 750, z1: TRO.z + 1200 };
+const DESERT = { x0: KAI.x1 - 800, x1: KAI.x2 + 900, z0: KAI.z - 650, z1: KAI.z + 980 };
 // Myke former for hav, øy og innsjøer
 const blobR = (b, a) => 0.9 + 0.05 * Math.sin(2 * a + b.s) + 0.035 * Math.sin(3 * a + b.s * 2) + 0.015 * Math.sin(7 * a + b.s);
 const inBlob = (b, x, z, pad = 0) => { const dx = x - b.x, dz = z - b.z, a = Math.atan2(dz / b.rz, dx / b.rx); return Math.hypot(dx, dz) < blobR(b, a) * Math.hypot(Math.cos(a) * b.rx, Math.sin(a) * b.rz) + pad; };
 const SEAB = { x: (SEA.x0 + SEA.x1) / 2, z: (SEA.z0 + SEA.z1) / 2, rx: 950, rz: 750, s: 1 };
-const ISLB = { x: (ISL.x1 + ISL.x2) / 2, z: ISL.z + 25, rx: 440, rz: 150, s: 0 };
-const LAKES = [[1450, 520, 210, 160, 2], [4330, 520, 190, 290, 4], [-1000, -1400, 330, 220, 1], [2150, 1150, 230, 170, 5], [1650, -1180, 360, 120, 3], [1200, 2250, 260, 200, 2.6], [-1300, -2300, 220, 170, 0.6]].map(([x, z, rx, rz, s]) => ({ x, z, rx, rz, s }));
+const ISLB = { x: (ISL.x1 + ISL.x2) / 2, z: ISL.z + 120, rx: 480, rz: 280, s: 0 };
+const LAKES = [[1450, 520, 210, 160, 2], [4330, 520, 190, 290, 4], [-1000, -1400, 330, 220, 1], [2150, 1150, 230, 170, 5], [1650, -1090, 360, 120, 3], [1200, 2250, 260, 200, 2.6], [-1300, -2300, 220, 170, 0.6]].map(([x, z, rx, rz, s]) => ({ x, z, rx, rz, s }));
 const RIVERS = [
   [[2720, -2600], [2700, -2000], [2660, -1300], [2330, -800], [1950, -300], [1740, 160], [1480, 520], [1050, 850], [620, 1180], [100, 1500]],
   [[5200, -900], [4850, -350], [4450, 100], [4330, 520], [4480, 1100], [4720, 1700], [4600, 2400], [4750, 3400]],
@@ -1222,6 +1223,30 @@ const RIVERS = [
 const RIVER_W = i => Math.sin(i * 0.5) * 4;
 const nearRiver = (x, z, pad) => RIVERS.some(r => r.some(p => Math.hypot(p.x - x, p.z - z) < 27 + pad));
 const nearWater = (x, z, pad) => LAKES.some(b => inBlob(b, x, z, pad)) || nearRiver(x, z, pad);
+// Byer ved flyplassene. z0 er øverste gate, hvert kvartal er 60 meter med gatene imellom.
+const PITCH = 60, CITIES = [
+  { name: "LUDVIGSTAD", rw: HOME, cx: 500, z0: 200, nx: 6, nz: 4, hs: [12, 48], cols: [0xd9dde6, 0xe9d7ae, 0x8fa3b8, 0xb5765a, 0x9fc4d8] },
+  { name: "LONDON", rw: LONDON, nx: 6, nz: 4, hs: [16, 105], cols: [0xa4573f, 0xb5765a, 0x8fa3b8, 0xc9b79a, 0x7d8896] },
+  { name: "PARIS", rw: PAR, nx: 6, nz: 4, hs: [17, 24], cols: [0xeadfc6, 0xe2d3b2, 0xf1e8d6] },
+  { name: "TROMSØ", rw: TRO, nx: 4, nz: 3, wood: true, cols: [0xb8362a, 0xe9b04a, 0xffffff, 0x3f7fb0, 0x5a9a63] },
+  { name: "ØYA", rw: ISL, nx: 4, nz: 2, off: 150, wood: true, cols: [0xff9a8a, 0x7fd6d0, 0xffe08a, 0xffffff, 0xb9a0ea] },
+  { name: "OSLO", rw: OSL, nx: 6, nz: 4, hs: [14, 62], cols: [0xb5765a, 0xd9dde6, 0x6c7a89, 0xe9d7ae, 0x49586a] },
+  { name: "KAIRO", rw: KAI, nx: 6, nz: 4, hs: [7, 20], sand: true, cols: [0xe8cf9c, 0xd9b97e, 0xf2e2bd, 0xc9a267] },
+];
+CITIES.forEach(c => { c.cx = c.cx || (c.rw.x1 + c.rw.x2) / 2; c.z0 = c.z0 || c.rw.z + (c.off || 220); c.w = c.nx * PITCH; c.d = c.nz * PITCH; c.shops = []; c.rw.city = c; });
+const inCity = (x, z, pad) => CITIES.some(c => Math.abs(x - c.cx) < c.w / 2 + 8 + pad && z > c.z0 - 8 - pad && z < c.z0 + c.d + 8 + pad);
+// Faste veier: fra terminalen til byen, og landeveier mellom byene
+const ROADS = [], hRoad = (x0, x1, z, w = 12) => ROADS.push({ x: (x0 + x1) / 2, y: 0.05, z, sx: x1 - x0, sy: 1, sz: w, ry: 0, color: 0x6a6a70 }), vRoad = (x, z0, z1, w = 12) => ROADS.push({ x, y: 0.05, z: (z0 + z1) / 2, sx: z1 - z0, sy: 1, sz: w, ry: Math.PI / 2, color: 0x6a6a70 });
+hRoad(-300, 4100, 160); hRoad(80, 256, 30); vRoad(250, 24, 166); vRoad(500, 154, 194);
+CITIES.slice(1).forEach(c => { const z = c.rw.z + (c.rw === ISL ? 119 : 129); hRoad(c.cx - 100, c.cx + 100, z); vRoad(c.cx, z - 6, c.z0 - 6); });
+vRoad(4030, LONDON.z + 460, 166); vRoad(4000, 154, 2246); hRoad(3460, 4006, 2240); hRoad(1860, 2256, OSL.z + 340); vRoad(2250, OSL.z + 334, 166);
+const allRoads = ROADS.slice();
+const onRoadG = (x, z, pad = 0) => allRoads.some(r => { const dx = x - r.x, dz = z - r.z, c = Math.cos(r.ry), s = Math.sin(r.ry); return Math.abs(dx * c - dz * s) < r.sx / 2 + pad && Math.abs(dx * s + dz * c) < r.sz / 2 + pad; }) || inCity(x, z, pad);
+// Hus og vegger man ikke kan gå eller kjøre gjennom, delt i ruter så det går fort å sjekke
+const COL = new Map();
+function addCol(x0, x1, z0, z1) { for (let a = Math.floor((x0 - 3) / 40); a <= Math.floor((x1 + 3) / 40); a++) for (let b = Math.floor((z0 - 3) / 40); b <= Math.floor((z1 + 3) / 40); b++) { const k = a + "," + b; if (!COL.has(k)) COL.set(k, []); COL.get(k).push([x0, x1, z0, z1]); } }
+const colHit = (x, z, r) => (COL.get(Math.floor(x / 40) + "," + Math.floor(z / 40)) || []).some(c => x > c[0] - r && x < c[1] + r && z > c[2] - r && z < c[3] + r);
+const halls = [];
 const edgeItems = [], cloudCenters = [];
 let guideTo = LONDON, guideOn = false;
 const guide = new THREE.Group();
@@ -1256,6 +1281,11 @@ function crash(text) {
   phase = "crashed"; fl.spd = 0; fl.thr = 0; beep(120, 0.6, 0.1);
   say("💥 " + text); showAct("Prøv igjen fra rullebanen ✈", resetFlight);
 }
+function autopilot(dt) {                             // holder trygg høyde, flyr mot målet og sirkler der til du er tilbake
+  const P = myPlane.position, lx = guideTo.x1 - 900 - P.x, lz = guideTo.z - P.z, near = Math.hypot(lx, lz) < 900, rel = angDiff(Math.atan2(-lz, lx), fl.h);
+  const want = Math.max(-0.1, Math.min(0.3, (400 - P.y) * 0.01)), bank = near ? 0.3 : terrainAhead(P) ? 0.6 : Math.max(-0.4, Math.min(0.4, -rel * 1.2));
+  fl.p += (want - fl.p) * Math.min(1, dt * 1.5); fl.r += (bank - fl.r) * Math.min(1, dt * 1.5); if (fl.fuel > 0) fl.thr += ((want > 0.1 ? 1 : 0.65) - fl.thr) * Math.min(1, dt);
+}
 function resetFlight() { nextFlight(); say("Nytt forsøk! Vent på klarering fra tårnet..."); }
 function flyStep(dt) {
   const P = myPlane.position;
@@ -1263,8 +1293,9 @@ function flyStep(dt) {
   let rollIn = ((keys["arrowright"] || keys["d"] || keys.pad_r) ? 1 : 0) - ((keys["arrowleft"] || keys["a"] || keys.pad_l) ? 1 : 0);
   if (tilt.on) { pitchIn = clamp1(pitchIn + tilt.p); rollIn = clamp1(rollIn + tilt.r); }
   if (inCabin) { pitchIn = 0; rollIn = 0; }                    // autopilot mens du er i kabinen
-  if (keys["w"] || keys.pad_gp) { if (!fl.air && !atc.cleared) hint("Vent på klarering fra tårnet! 📻"); else { fl.thr = Math.min(1, fl.thr + dt * 0.5); fl.landed = false; } }
-  if (keys["s"] || keys.pad_gm) fl.thr = Math.max(0, fl.thr - dt * 0.5);
+  if (inCabin && fl.air) autopilot(dt);
+  if ((keys["w"] && !inCabin) || keys.pad_gp) { if (!fl.air && !atc.cleared) hint("Vent på klarering fra tårnet! 📻"); else { fl.thr = Math.min(1, fl.thr + dt * 0.5); fl.landed = false; } }
+  if ((keys["s"] && !inCabin) || keys.pad_gm) fl.thr = Math.max(0, fl.thr - dt * 0.5);
   const C = cur;
   if (fl.fuel > 0) { fl.fuel = Math.max(0, fl.fuel - engineThrust() * dt * C.fuel);
     if (fl.fuel <= 0) { sayTemp("😱 Tom for drivstoff! Motorene stoppet. Trykk ⛽ for å ringe etter tankfly, eller gli rolig ned og nødland!", 7); speak("Tom for drivstoff!"); fl.emergency = true; } }
@@ -1386,10 +1417,16 @@ function drawMap() {
 }
 
 // Verden å fly over
+const wetMats = [];
+const cityRoadMat = worldMat({ color: 0x5c5d63, roughness: 0.92 }, `col *= 0.78 + 0.4 * nzf(vW.xz / 30.0);
+  vec2 cp = vL + (vS - 14.0) * 0.5, cd = abs(mod(cp + 30.0, 60.0) - 30.0); float cq = 1.0 - smoothstep(250.0, 900.0, dist);
+  if (cd.x < 0.15 && cd.y > 12.0 && fract(cp.y / 6.0) < 0.5 || cd.y < 0.15 && cd.x > 12.0 && fract(cp.x / 6.0) < 0.5) col = mix(col, vec3(0.85), cq);
+  if (cd.x > 8.0 && cd.x < 11.0 && cd.y < 6.5 && fract(cp.y / 1.6) < 0.5 || cd.y > 8.0 && cd.y < 11.0 && cd.x < 6.5 && fract(cp.x / 1.6) < 0.5) col = mix(col, vec3(0.88), cq);`);
+wetMats.push(cityRoadMat);
 function nearAirport(x, z, pad = 0) {
   const inR = (x0, x1, z0, z1) => x > x0 - pad && x < x1 + pad && z > z0 - pad && z < z1 + pad;
-  if (inR(HOME.x1 - 520, HOME.x2 + 420, -400, 80) || inR(260, 760, 100, 500)) return true;
-  if (RUNWAYS.slice(1).some(r => inR(r.x1 - 820, r.x2 + 420, r.z - 200, r.z + 340))) return true;
+  if (inR(HOME.x1 - 520, HOME.x2 + 420, -400, 80) || inR(260, 760, 100, 470)) return true;
+  if (RUNWAYS.slice(1).some(r => inR(r.x1 - 820, r.x2 + 420, r.z - 200, r.z + 520))) return true;
   return inR(SEA.x0, SEA.x1, SEA.z0, SEA.z1) || inR(SNOW.x0, SNOW.x1, SNOW.z0, SNOW.z1) || inR(DESERT.x0, DESERT.x1, DESERT.z0, DESERT.z1);
 }
 // --- fjell: ekte topper med rygger, skog nederst, stein og snø ---
@@ -1430,7 +1467,7 @@ function addMountain(mx, mz, h, snowy) {
 // --- vann: hav, innsjøer og elver med bølger ---
 const waterMat = worldMat({ vertexColors: true, roughness: 0.16, metalness: 0.05, envMapIntensity: 1.25 }, `
   float w1 = nzf(vW.xz / 210.0 + uTime * 0.004); col *= 0.82 + 0.4 * w1;`, `
-  { vec2 p = vW.xz; float e = 0.6, wd = 1.0 - smoothstep(250.0, 1500.0, distance(vW, cameraPosition)) * 0.75;
+  { vec2 p = vW.xz; float e = 0.6, wd = 1.0 - smoothstep(250.0, 1500.0, distance(vW, cameraPosition)) * 0.75; wd *= 0.3 + 0.7 * smoothstep(15.0, 160.0, distance(vW, cameraPosition));
     vec2 q1 = p / 38.0 + uTime * vec2(0.020, 0.013), q2 = p / 17.0 - uTime * vec2(0.017, 0.028);
     vec2 d = vec2(nzf(q1 + vec2(e / 38.0, 0.0)) - nzf(q1 - vec2(e / 38.0, 0.0)), nzf(q1 + vec2(0.0, e / 38.0)) - nzf(q1 - vec2(0.0, e / 38.0))) * 1.3
            + vec2(nzf(q2 + vec2(e / 17.0, 0.0)) - nzf(q2 - vec2(e / 17.0, 0.0)), nzf(q2 + vec2(0.0, e / 17.0)) - nzf(q2 - vec2(0.0, e / 17.0)));
@@ -1470,7 +1507,7 @@ function wear(g, W, H) { for (let i = 0; i < W * H / 420; i++) { g.fillStyle = "
 function skid(g, W, H, x0, x1, n) { for (let i = 0; i < n; i++) { const a = x0 + Math.random() * (x1 - x0) * 0.7, L = (x1 - x0) * (0.08 + Math.random() * 0.25), y = H / 2 + (Math.random() < 0.5 ? -1 : 1) * H * (0.07 + Math.random() * 0.07);
   const gr = g.createLinearGradient(a, 0, a + L, 0); gr.addColorStop(0, "rgba(14,14,16,0)"); gr.addColorStop(0.2, "rgba(14,14,16,.4)"); gr.addColorStop(1, "rgba(14,14,16,0)"); g.fillStyle = gr; g.fillRect(a, y, L, 2 + Math.random() * 4); } }
 function cvTex(W, H, draw) { const cv = document.createElement("canvas"); cv.width = W; cv.height = H; draw(cv.getContext("2d"), W, H); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
-const wetMats = [], RW_FRAG = "col *= 0.8 + 0.36 * nzf(vW.xz / vec2(260.0, 70.0));";
+const RW_FRAG = "col *= 0.8 + 0.36 * nzf(vW.xz / vec2(260.0, 70.0));";
 function rwMat(map) { const m = worldMat({ map, roughness: 0.9 }, RW_FRAG); m.userData.aniso = 16; wetMats.push(m); return m; }
 const rwMid = cvTex(1024, RW_PX, (g, W, H) => { asphaltBase(g, W, H, W / 60); edges(g, W, H); dashes(g, H, W * 0.25, W * 0.5); skid(g, W, H, 0, W, 10); wear(g, W, H); });
 rwMid.wrapS = THREE.RepeatWrapping;
@@ -1536,29 +1573,57 @@ const padMat = worldMat({ color: 0x6fae4c, roughness: 1 }, GRASS_FRAG + " col *=
 const snowMat = worldMat({ color: 0xf1f6fc, roughness: 0.9 }, "float s1 = nzf(vW.xz / 420.0), s2 = nzf(vW.xz / 60.0); col *= mix(vec3(0.80, 0.87, 0.97), vec3(1.0), s1 * 0.6 + s2 * 0.5); if (nzf(vW.xz / 900.0 + 0.2) + s2 * 0.25 - smoothstep(0.80, 1.0, max(abs(vL.x) / (0.5 * vS.x), abs(vL.y) / (0.5 * vS.y))) < 0.05) discard;");
 const duneMat = worldMat({ color: 0xe6c27c, roughness: 1 }, "float u1 = nzf(vW.xz / 700.0), u2 = nzf(vW.xz / 90.0), u3 = sin(vW.x / 13.0 + u1 * 40.0 + vW.z / 31.0); col *= 0.74 + 0.3 * u1 + 0.18 * u2 + 0.05 * u3 * (1.0 - smoothstep(400.0, 1400.0, dist)); if (nzf(vW.xz / 900.0 + 0.6) + u2 * 0.25 - smoothstep(0.80, 1.0, max(abs(vL.x) / (0.5 * vS.x), abs(vL.y) / (0.5 * vS.y))) < 0.05) discard;");
 function zone(R, mat) { const m = new THREE.InstancedMesh(flatGeo, mat, 1); m.setMatrixAt(0, new THREE.Matrix4().makeScale(R.x1 - R.x0, 1, R.z1 - R.z0).setPosition((R.x0 + R.x1) / 2, 0.05, (R.z0 + R.z1) / 2)); layer(m, LAY.pad + 0.5); }
+function sign1(...a) { const m = sign(...a); m.material.side = THREE.FrontSide; return m; }
+// Terminal man kan gå gjennom: dører midt på begge sider, disker, benker og kiosk inni
+const tileMat = worldMat({ color: 0xe9e2d2, roughness: 0.55 }, "vec2 tl = floor(vW.xz / 2.0); col *= 0.93 + 0.07 * mod(tl.x + tl.y, 2.0);");
+const paveMat = worldMat({ color: 0xb4b2b0, roughness: 0.95 }, "vec2 pv = fract(vW.xz / 1.5); col *= (0.84 + 0.26 * nzf(vW.xz / 20.0)) * (1.0 - 0.14 * (step(pv.x, 0.06) + step(pv.y, 0.06)) * (1.0 - smoothstep(40.0, 160.0, dist)));");
+function hall(rw, cx, tz, tw, th, td) {
+  const F = tz - td / 2, B = tz + td / 2, half = tw / 2, side = half - 5, white = 0xe6e9f0; halls.push({ x0: cx - half, x1: cx + half, z0: F, z1: B });
+  flat(tw, td, tileMat, cx, tz, LAY.rwEnd);
+  for (const z of [F, B]) {
+    for (const s of [-1, 1]) { box(side, th - 1, 0.25, glass, cx + s * (5 + side / 2), th / 2 + 0.5, z); box(side, 1, 0.5, white, cx + s * (5 + side / 2), 0.5, z); addCol(cx + s * (5 + side / 2) - side / 2, cx + s * (5 + side / 2) + side / 2, z - 0.3, z + 0.3); }
+    box(10, th - 6.8, 0.25, glass, cx, 6.8 + (th - 6.8) / 2, z); box(10.6, 0.4, 0.7, rw.c, cx, 6.8, z);
+    for (let x = -half; x <= half + 0.1; x += tw / (tw > 100 ? 16 : 10)) if (Math.abs(x) > 4.9) box(0.5, th, 0.6, white, cx + x, th / 2, z);
+    for (const s of [-1, 1]) box(0.5, th, 0.6, white, cx + s * 5, th / 2, z);
+  }
+  for (const s of [-1, 1]) { box(0.6, th, td, white, cx + s * half, th / 2, tz); addCol(cx + s * half - 0.4, cx + s * half + 0.4, F, B); }
+  box(tw + 2, 2, td + 2, rw.c, cx, th + 1, tz);
+  const desk = (f, label, bg, em) => { const x = cx + f * tw, z = tz + td * 0.28; box(7, 1.1, 1.3, parseInt(bg.slice(1), 16), x, 0.55, z); box(7.2, 0.1, 1.6, 0xffffff, x, 1.15, z); addCol(x - 3.6, x + 3.6, z - 0.8, z + 0.8);
+    sign1(label, x, 3.6, z + 0.1, 6.5, 1.1, bg, Math.PI); for (const s of [-1, 1]) box(0.12, 3.2, 0.12, 0x555c68, x + s * 3.1, 1.6, z + 0.2);
+    if (em) rw.city.shops.push({ x, z: z - 2.4, em, label: label.replace(/ [^ ]*$/, "") }); };
+  desk(-0.36, "INNSJEKK 🧳", "#2b3a8c"); desk(-0.2, "INFO ℹ️", "#2a7f9e"); desk(0.2, "IS OG KAKE 🍦", "#e0457b", "🍦"); desk(0.36, "KAFÉ ☕", "#8a5a2b", "🥐");
+  for (const f of [-0.4, -0.3, -0.2, 0.2, 0.3, 0.4]) { const x = cx + f * tw, z = tz - td * 0.3; box(5, 0.16, 1, 0x3e6ec2, x, 0.65, z); box(5, 0.8, 0.14, 0x3e6ec2, x, 1.1, z - 0.5); box(4.4, 0.6, 0.2, 0x555c68, x, 0.3, z); addCol(x - 2.5, x + 2.5, z - 0.6, z + 0.5); }
+  for (const s of [-1, 1]) { const x = cx + s * 8; box(1.3, 1, 1.3, 0x8a5a3a, x, 0.5, tz); box(1.8, 2, 1.8, 0x3a8f45, x, 2, tz); addCol(x - 0.8, x + 0.8, tz - 0.8, tz + 0.8); }
+  sign1("VELKOMMEN TIL " + rw.name, cx, Math.min(7.5, th - 1.5), F + 4, 18, 1.8, rw.col, Math.PI); sign1("TIL FLYENE ✈", cx, Math.min(7.5, th - 1.5), B - 4, 12, 1.8, "#2b3a8c");
+  flat(tw + 40, 8, paveMat, cx, B + 4, LAY.road + 0.5);
+  sign1("← BIL OG BY →", cx, Math.min(8.2, th - 0.4), B - 0.5, 10, 1.1, "#1f7a3a", Math.PI);
+}
 function makeAirport(rw) {
   if (rw.of) { runwayDetails(rw); for (const x of [rw.x1 + 60, (rw.x1 + rw.x2) / 2 + 60, rw.x2 - 30]) taxiway(x, rw.z + rw.w / 2, rw.of.z - rw.of.w / 2); return; }
   const cx = (rw.x1 + rw.x2) / 2, L = rw.x2 - rw.x1, y = 0.05;
   if (rw.island) {
     blobFan(SEAB, 26, sandMat, LAY.sand); blobFan(SEAB, 0, waterMat, LAY.water, [0x0f4f86, 0x135c94, 0x2488b2, 0x7cc8c4]);
     blobFan(ISLB, 60, waterMat, LAY.water + 0.5, [0x7cd6cc, 0x7cd6cc, 0x6fd0c8, 0x3a9cbc]); blobFan(ISLB, 12, sandMat, LAY.isle); blobFan(ISLB, -12, padMat, LAY.isleGrass);
-    for (let i = 0; i < 26; i++) { const a = i / 26 * 6.28, R = blobR(ISLB, a) * 0.9, px = ISLB.x + Math.cos(a) * R * ISLB.rx, pz = ISLB.z + Math.sin(a) * R * ISLB.rz; if (Math.abs(pz - rw.z) > 40) palm(px, pz); }
+    for (let i = 0; i < 26; i++) { const a = i / 26 * 6.28, R = blobR(ISLB, a) * 0.9, px = ISLB.x + Math.cos(a) * R * ISLB.rx, pz = ISLB.z + Math.sin(a) * R * ISLB.rz; if (Math.abs(pz - rw.z) > 40 && !onRoadG(px, pz, 8)) palm(px, pz); }
   } else if (rw.snow) zone(SNOW, snowMat); else if (rw.desert) zone(DESERT, duneMat); else flat(L + 400, 420, padMat, cx, rw.z - 10, LAY.pad);
   runwayDetails(rw);
-  const big = !rw.island, tw = big ? 160 : 50, th = big ? 16 : 8, td = big ? 34 : 16, tz = rw.z + (big ? 96 : 58);
-  flat(big ? 340 : 80, tz - td / 2 - rw.z - rw.w / 2 - 6, shoulderMat, cx, (tz - td / 2 + rw.z + rw.w / 2 + 6) / 2, LAY.shoulder);
+  const big = !rw.island, tw = big ? 160 : 50, th = big ? 16 : 8, td = big ? 34 : 16, tz = rw.z + 96;
+  flat(big ? 340 : 170, tz - td / 2 - rw.z - rw.w / 2 - 6, shoulderMat, cx, (tz - td / 2 + rw.z + rw.w / 2 + 6) / 2, LAY.shoulder);
   if (big) for (const s of [-1, 1]) taxiway(cx + s * 130, rw.z + rw.w / 2, rw.z + 64);
-  box(tw, th, td, 0xd9dde6, cx, th / 2 + y, tz); box(tw + 2, 2, td + 2, rw.c, cx, th + 1 + y, tz);
-  box(tw - 10, th * 0.45, 0.4, glass, cx, th * 0.45 + y, tz - td / 2 - 0.3);
+  hall(rw, cx, tz, tw, th, td); rw.stand = { x: cx + (big ? 95 : 50), z: rw.z + (big ? 48 : 54) };
+  { const X = cx + tw / 2 + 30; addCol(X - 3, X + 3, tz - 13, tz - 7); }
   box(6, 40, 6, 0xd9dde6, cx + tw / 2 + 30, 20, tz - 10); box(10, 5, 10, glass, cx + tw / 2 + 30, 42, tz - 10); box(10.6, 0.8, 10.6, rw.c, cx + tw / 2 + 30, 44.9, tz - 10);
   const sw = big ? 70 : 30, sh = big ? 10 : 5;
-  sign(rw.name + " ✈", cx, th + sh / 2 + 3 + y, tz - td / 2 - 0.6, sw, sh, rw.col, Math.PI);
-  sign(rw.name + " ✈", cx, th + sh / 2 + 3 + y, tz + td / 2 + 0.6, sw, sh, rw.col);
-  if (big) [[-60, 0x5b8cff], [-10, 0x2fd3a6], [45, 0xffb238]].forEach(([dx, c]) => { const pl = makePlane(c); pl.position.set(cx + dx, 4, rw.z + 54); pl.rotation.y = Math.PI / 2; });
-  if (rw.snow) for (const [dx, dz, h] of [[-100, 480, 300], [180, -420, 330], [420, 490, 270], [700, -430, 310], [1250, 500, 320], [-350, -490, 260], [1150, -450, 290], [800, 520, 240], [-500, 420, 280]]) addMountain(rw.x1 + dx, rw.z + dz, h, true);
-  if (rw === PAR) eiffel(rw.x1 + 260, rw.z + 330);
-  if (rw.desert) { pyramid(cx - 260, rw.z + 400, 130); pyramid(cx - 30, rw.z + 470, 100); pyramid(cx + 160, rw.z + 400, 65);
-    for (let i = 0; i < 26; i++) palm(cx + rr(-420, 420), rw.z + rr(150, 250)); }
+  sign1(rw.name + " ✈", cx, th + sh / 2 + 3 + y, tz - td / 2 - 0.6, sw, sh, rw.col, Math.PI);
+  sign1(rw.name + " ✈", cx, th + sh / 2 + 3 + y, tz + td / 2 + 0.6, sw, sh, rw.col);
+  // fly som står parkert: noen rutefly og ett eller to litt spesielle på hver flyplass
+  const X = { LONDON: [makeJumbo, makeBiplane], PARIS: [makeSuper, makeProp], TROMSØ: [makeProp, makeJetModel], OSLO: [makeJumbo, makeJetModel], KAIRO: [makeJumbo, makeProp], ØYA: [makeBiplane] }[rw.name];
+  const PC = { LONDON: [0xc8102e, 0x1f4fa8, 0xffb238], PARIS: [0x1f4fa8, 0x2fd3a6, 0xe0457b], TROMSØ: [0x2fa37a, 0x5b8cff, 0xff5d73], OSLO: [0x7a4fd0, 0xc8102e, 0x5b8cff], KAIRO: [0xd08a10, 0x2fd3a6, 0x1f4fa8] }[rw.name] || [];
+  const park = (pl, dx) => { const u = pl.userData; scene.add(pl); if (!mergeGroups.includes(pl)) mergeGroups.push(pl); if (u.flame) u.flame.visible = false; pl.traverse(o => { if (o.isMesh) o.castShadow = !o.material.transparent; }); pl.position.set(cx + dx, 4, rw.z + (big ? 48 : 54)); pl.rotation.y = Math.PI / 2; addCol(cx + dx - 2.2, cx + dx + 2.2, rw.z + 30, rw.z + (big ? 70 : 76)); cells.push({ im: pl, x: cx + dx, z: rw.z + 54 }); };
+  if (big) { PC.forEach((c, i) => park(makePlane(c), [-66, -30, 42][i])); park(X[0](), -112); park(X[1](), 148); } else { park(X[0](), -45); park(makeProp(), -18); }
+  if (rw.snow) for (const [dx, dz, h] of [[-100, 480, 300], [180, -420, 330], [420, 880, 270], [700, -430, 310], [1250, 500, 320], [-350, -490, 260], [1150, -450, 290], [930, 520, 240], [-500, 420, 280]]) addMountain(rw.x1 + dx, rw.z + dz, h, true);
+  if (rw.desert) { pyramid(cx - 260, rw.z + 660, 130); pyramid(cx - 10, rw.z + 720, 100); pyramid(cx + 190, rw.z + 640, 65);
+    for (let i = 0; i < 40; i++) { const x = cx + rr(-460, 460), z = rw.z + rr(150, 560); if (!onRoadG(x, z, 8)) palm(x, z); } }
 }
 function instanced(geo, mat, items) {   // items: {x,y,z,sx,sy,sz,ry,color}
   const im = new THREE.InstancedMesh(geo, mat, items.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
@@ -1611,7 +1676,7 @@ const rr = (a, b) => a + Math.random() * (b - a);
   RIVERS.forEach((r, i) => { ribbon(r, i ? 26 : 24, sandMat, LAY.sand); ribbon(r, i ? 19 : 17, waterMat, LAY.water, [0x17689a, 0x5fb4bc]); });
   LAKES.forEach(b => { blobFan(b, 9, sandMat, LAY.sand); blobFan(b, 0, waterMat, LAY.water + 0.2, WCOL); });
   // fjell i kjeder
-  const roadZ = (x, z, r) => x > -500 && x < LX + 300 && Math.abs(z - 160) < r + 30;
+  const roadZ = (x, z, r) => onRoadG(x, z, r + 30);
   const mtnOk = (x, z, h) => Math.hypot(x, z) > 800 && !nearAirport(x, z, h * 1.1 + 40) && !nearWater(x, z, h * 1.1 + 20) && !roadZ(x, z, h * 1.1);
   for (let k = 0, tries = 0; k < 15 && tries < 600; tries++) {
     let [x, z] = rndPt(), a = rr(0, 6.28), n = 0; const big = rr(170, 340);
@@ -1625,13 +1690,13 @@ const rr = (a, b) => a + Math.random() * (b - a);
   // veier
   const roads = [];
   for (let i = 0; i < 260 && roads.length < 22; i++) { const [x, z] = rndPt(), len = rr(500, 2200), ry = rr(0, Math.PI); let ok = true;
-    for (let t = -len / 2; t <= len / 2 && ok; t += 40) { const px = x + Math.cos(ry) * t, pz = z - Math.sin(ry) * t; if (nearAirport(px, pz, 12) || onMtn(px, pz, 5) || LAKES.some(b => inBlob(b, px, pz, 20))) ok = false; }
+    for (let t = -len / 2; t <= len / 2 && ok; t += 40) { const px = x + Math.cos(ry) * t, pz = z - Math.sin(ry) * t; if (nearAirport(px, pz, 12) || inCity(px, pz, 10) || onMtn(px, pz, 5) || LAKES.some(b => inBlob(b, px, pz, 20))) ok = false; }
     if (ok) roads.push({ x, y: 0.05, z, sx: len, sy: 1, sz: 10, ry, color: 0x6a6a70 }); }
-  roads.push({ x: (LX - 200) / 2, y: 0.05, z: 160, sx: LX + 400, sy: 1, sz: 12, ry: 0, color: 0x6a6a70 });
+  allRoads.push(...roads); roads.push(...ROADS);
   layer(instanced(flatGeo, worldMat({ color: 0xffffff, roughness: 0.95 }, `float q = 1.0 - smoothstep(250.0, 900.0, dist); col *= 0.8 + 0.3 * nzf(vW.xz / 30.0);
     if (abs(vL.y) < 0.25 && fract(vL.x / 12.0) < 0.5) col = mix(col, vec3(0.85), q); if (abs(abs(vL.y) - vS.y * 0.44) < 0.16) col = mix(col, vec3(0.8), q);`), roads), LAY.road);
   const onRoad = (x, z, pad) => roads.some(r => { const dx = x - r.x, dz = z - r.z, c = Math.cos(r.ry), s = Math.sin(r.ry); return Math.abs(dx * c - dz * s) < r.sx / 2 + pad && Math.abs(dx * s + dz * c) < r.sz / 2 + pad; });
-  const free = (x, z, p) => !nearAirport(x, z, p) && !nearWater(x, z, p) && !onMtn(x, z, p);
+  const free = (x, z, p) => !inCity(x, z, p) && !nearAirport(x, z, p) && !nearWater(x, z, p) && !onMtn(x, z, p);
   const firs = [], leafy = [];
   const tree = (x, z, s, y = 0) => { const fir = nz(x / 1800, z / 1800) + rr(-0.15, 0.15) > 0.42 || y > 4; (fir ? firs : leafy).push({ x, y: y - 0.2, z, sx: s, sy: s * rr(0.85, 1.25), sz: s, ry: rr(0, 6), color: fir ? pick([0xffffff, 0xd8e8d0, 0xe8f0c8]) : pick([0xffffff, 0xf0ffc0, 0xd8f0c8, 0xffe9a8]) }); };
   // åkre i lappeteppe med busker og trær i kantene
@@ -1657,8 +1722,6 @@ const rr = (a, b) => a + Math.random() * (b - a);
   for (let i = 0; i < 500; i++) { const a = rr(0, 7), d = rr(160, 1300), x = Math.cos(a) * d, z = Math.sin(a) * d; if (free(x, z, 8) && !onRoad(x, z, 6) && !onField(x, z)) tree(x, z, rr(0.8, 1.5)); }
   const cone = (r, h, y) => new THREE.ConeGeometry(r, h, 7, 1, true).translate(0, y, 0), ico = (r, x, y, z) => { const g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), k = 0.86 + 0.3 * nz(X * 0.31 + Y * 0.17, Z * 0.31 - Y * 0.2); p.setXYZ(i, X * k, Y * k * 0.9, Z * k); } return g.translate(x, y, z); };
   const treeMat = stdMat({ vertexColors: true, roughness: 1 });
-  inCells(joinGeo([[new THREE.CylinderGeometry(0.3, 0.45, 2, 5, 1, true).translate(0, 1, 0), 0x4a3320, 0x5a3f28], [cone(2.9, 4.6, 3.9), 0x1c4420, 0x2f6b34], [cone(2.2, 4, 6.2), 0x24542a, 0x3a7a3c], [cone(1.4, 3.4, 8.4), 0x2c6231, 0x55954e]]), treeMat, firs);
-  inCells(joinGeo([[new THREE.CylinderGeometry(0.3, 0.5, 3.4, 5, 1, true).translate(0, 1.7, 0), 0x4a3320, 0x6a4c30], [ico(2.9, 0, 5.2, 0), 0x2c5a22, 0x6fae45], [ico(1.9, 1.5, 6.9, 0.6), 0x3d7a2c, 0x86c254]]), treeMat, leafy);
   // landsbyer med mønetak og kirke
   const houses = [], roofs = [], vill = [];
   const prism = (() => { const p = [[-.5, 0, .5], [.5, 0, .5], [.5, 1, 0], [-.5, 0, .5], [.5, 1, 0], [-.5, 1, 0], [.5, 0, -.5], [-.5, 0, -.5], [-.5, 1, 0], [.5, 0, -.5], [-.5, 1, 0], [.5, 1, 0], [.5, 0, .5], [.5, 0, -.5], [.5, 1, 0], [-.5, 0, -.5], [-.5, 0, .5], [-.5, 1, 0]]; const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p.flat(), 3)); g.computeVertexNormals(); return g; })();
@@ -1668,13 +1731,41 @@ const rr = (a, b) => a + Math.random() * (b - a);
       houses.push({ x, y: 3, z, sx: 12, sy: 6, sz: 8, ry, color: pick([0xffffff, 0xf3e2b3, 0xb8362a, 0xe9b04a, 0x9fc4d8]) });
       roofs.push({ x, y: 6, z, sx: 13, sy: 4, sz: 9.6, ry, color: pick([0x7a2f2b, 0x3a3a40, 0x8a5a2b]) }); if (k % 2) tree(x + 12, z + 8, 0.8); } }
   const winFrag = (w, h, m) => `if (abs(normalize(vNw).y) < 0.5) { vec2 p = vec2((vW.x + vW.z) / ${w}, vW.y / ${h}); vec2 f = fract(p); float q = 1.0 - smoothstep(500.0, 1500.0, dist); if (f.x > 0.3 && f.x < 0.72 && f.y > 0.3 && f.y < 0.75) { float on = step(0.55, fract(sin(dot(floor(p), vec2(12.98, 78.23))) * 437.5)); col = mix(col, mix(vec3(0.10, 0.17, 0.24), vec3(3.2, 2.2, 0.9) * on, uNight), q * ${m}); } }`;
+  houses.forEach(h => addCol(h.x - h.sx / 2, h.x + h.sx / 2, h.z - h.sz / 2, h.z + h.sz / 2));
   inCells(new THREE.BoxGeometry(1, 1, 1), worldMat({ color: 0xffffff }, winFrag("4.2", "5.0", "0.9")), houses); inCells(prism, stdMat({ color: 0xffffff, side: THREE.DoubleSide }), roofs);
-  // byer
-  const blocks = [];
-  [[500, 300, 18, 60], [LX + 200, LZ + 520, 26, 120], [PAR.x1 + 150, PAR.z + 560, 16, 70], [OSL.x2 + 130, OSL.z + 560, 13, 75]].forEach(([cx, cz, n, maxH]) => { mapItems.cities.push({ x: cx, z: cz });
-    for (let i = 0; i < n * n * 0.5; i++) { const x = cx + rr(-n * 11, n * 11), z = cz + rr(-n * 9, n * 9), h = rr(10, maxH) * (1.15 - Math.hypot((x - cx) / (n * 11), (z - cz) / (n * 9)) * 0.55); if (nearWater(x, z, 14) || onRoad(x, z, 12)) continue;
-      blocks.push({ x, y: h / 2, z, sx: 16, sy: h, sz: 16, color: pick([0xd9dde6, 0xb0b8c8, 0xe9d7ae, 0x8fa3b8, 0xb5765a]) }); } });
-  inCells(new THREE.BoxGeometry(1, 1, 1), worldMat({ color: 0xffffff, roughness: 0.6 }, winFrag("4.0", "4.0", "0.85")), blocks);
+  // byer med gater, fortau, hus, parker og butikker
+  const blocks = [], walks = [], parks = [], lampP = [], lampH = [], cHouses = [], cRoofs = [];
+  const SHOPS = [["PIZZA 🍕", "#c0392b", "🍕"], ["LEKETØY 🧸", "#7a4fd0", "🧸"], ["BOLLER 🥐", "#b8731a", "🥐"], ["BALLONGER 🎈", "#e0457b", "🎈"], ["FOTBALL ⚽", "#1f7a3a", "⚽"], ["BØKER 📚", "#2a5f9e", "📚"]];
+  CITIES.forEach((c, ci) => {
+    mapItems.cities.push({ x: c.cx, z: c.z0 + c.d / 2 });
+    const m = new THREE.InstancedMesh(flatGeo, cityRoadMat, 1); m.setMatrixAt(0, new THREE.Matrix4().makeScale(c.w + 14, 1, c.d + 14).setPosition(c.cx, 0.05, c.z0 + c.d / 2)); layer(m, LAY.road + 0.6);
+    c.blocks = []; let sh = ci;
+    for (let a = 0; a < c.nx; a++) for (let b = 0; b < c.nz; b++) {
+      const x = c.cx + (a - (c.nx - 1) / 2) * PITCH, z = c.z0 + PITCH / 2 + b * PITCH, tower = c.rw === PAR && a === 1 && b === 1, park = tower || (a + b * 2 + ci) % 7 === 3;
+      c.blocks.push({ x, z, park }); walks.push({ x, y: 0.05, z, sx: 46, sy: 1, sz: 46, ry: 0 });
+      for (const [sx, sz] of [[-1, -1], [1, 1]]) { const lx = x + sx * 22, lz = z + sz * 15; lampP.push({ x: lx, y: 2.8, z: lz, sx: 0.16, sy: 5.6, sz: 0.16 }); lampH.push({ x: lx, y: 5.7, z: lz, sx: 0.7, sy: 0.35, sz: 0.7, color: 0xfff0c0 }); }
+      if (park) { parks.push({ x, y: 0.05, z, sx: 38, sy: 1, sz: 38, ry: 0 }); if (tower) { eiffel(x, z); continue; }
+        for (let k = 0; k < 9; k++) { const tx = x + rr(-16, 16), tz = z + rr(-16, 16); if (Math.hypot(tx - x, tz - z) > 6) c.sand ? palm(tx, tz) : leafy.push({ x: tx, y: -0.2, z: tz, sx: 0.9, sy: 1, sz: 0.9, ry: k, color: 0xffffff }); }
+        box(7, 0.7, 7, 0xb9b4aa, x, 0.35, z); box(6, 0.1, 6, stdMat({ color: 0x3fa7d8, roughness: 0.1 }), x, 0.74, z); box(0.8, 2.6, 0.8, 0xd8d3c8, x, 1.3, z); addCol(x - 3.6, x + 3.6, z - 3.6, z + 3.6); continue; }
+      const big = !c.wood && !c.sand && Math.random() < 0.22, mid = 1.2 - Math.hypot(a - (c.nx - 1) / 2, b - (c.nz - 1) / 2) / c.nx;
+      if (big) { const h = rr(c.hs[0], c.hs[1]) * mid + 8; blocks.push({ x, y: h / 2, z, sx: 34, sy: h, sz: 34, color: pick(c.cols) }); addCol(x - 17, x + 17, z - 17, z + 17); }
+      else for (const i of [-1, 1]) for (const j of [-1, 1]) { const bx = x + i * 10, bz = z + j * 10;
+        if (c.wood) { const ry = 0; cHouses.push({ x: bx, y: 3.2, z: bz, sx: 13, sy: 6.4, sz: 10, ry, color: pick(c.cols) }); cRoofs.push({ x: bx, y: 6.4, z: bz, sx: 14, sy: 4.2, sz: 11.4, ry, color: pick([0x4a3a38, 0x3a3a40, 0x7a3f2b]) }); addCol(bx - 6.5, bx + 6.5, bz - 5, bz + 5); }
+        else { const h = rr(c.hs[0], c.hs[1]) * mid + 3; blocks.push({ x: bx, y: h / 2, z: bz, sx: 18, sy: h, sz: 18, color: pick(c.cols) }); addCol(bx - 9, bx + 9, bz - 9, bz + 9); } }
+      if ((a + b) % 2 === 0 && c.shops.length < 9) { const [t, bg, em] = SHOPS[sh++ % SHOPS.length], fz = big ? 17 : c.wood ? 15 : 19, sx = big ? x : x - 10;       // butikk mot gata nord for kvartalet
+        sign1(t, sx, 4, z - fz - 0.35, 9, 1.5, bg, Math.PI); box(9, 0.2, 1.5, parseInt(bg.slice(1), 16), sx, 3, z - fz - 0.75); c.shops.push({ x: sx, z: z - fz - 2, em, label: t.replace(/ [^ ]*$/, "") }); }
+      if (!c.sand) for (const s of [-1, 1]) leafy.push({ x: x + s * 21.6, y: -0.2, z: z - s * 4, sx: 0.5, sy: 0.6, sz: 0.5, ry: a, color: 0xffffff });
+    }
+    for (const [o, ry] of [[0, 0], [-0.1, Math.PI]]) sign1(c.name + " SENTRUM", c.cx + 15, 5, c.z0 - 10 + o, 14, 2, "#1f5fa8", ry);
+    for (const s of [-1, 1]) { box(0.2, 5, 0.2, 0x555c68, c.cx + 15 + s * 6, 2.5, c.z0 - 10.05); }
+  });
+  layer(instanced(flatGeo, paveMat, walks), LAY.road + 0.8); layer(instanced(flatGeo, worldMat({ color: 0x5b9a45, roughness: 1 }, "col *= 0.8 + 0.4 * nzf(vW.xz / 18.0); if (abs(vL.x) < 1.4 || abs(vL.y) < 1.4) col = vec3(0.62, 0.52, 0.36);"), parks), LAY.road + 1);
+  const shopFrag = "if (vW.y < 3.6 && abs(normalize(vNw).y) < 0.5) { float q3 = 1.0 - smoothstep(300.0, 900.0, dist); float sx = fract((vW.x + vW.z) / 5.0); float isw = step(0.08, sx) * step(sx, 0.92) * step(0.5, vW.y) * step(vW.y, 2.9); col = mix(col, mix(vec3(0.16, 0.17, 0.2), mix(vec3(0.16, 0.27, 0.34), vec3(2.6, 1.9, 0.9), uNight), isw), q3); } else ";
+  inCells(new THREE.BoxGeometry(1, 1, 1), worldMat({ color: 0xffffff, roughness: 0.6 }, shopFrag + winFrag("4.0", "4.0", "0.85")), blocks);
+  inCells(new THREE.BoxGeometry(1, 1, 1), worldMat({ color: 0xffffff }, winFrag("3.2", "3.2", "0.9")), cHouses); inCells(prism, stdMat({ color: 0xffffff, side: THREE.DoubleSide }), cRoofs);
+  inCells(new THREE.BoxGeometry(1, 1, 1), stdMat({ color: 0x3a3f48, roughness: 0.5 }), lampP); inCells(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), lampH);
+  inCells(joinGeo([[new THREE.CylinderGeometry(0.3, 0.45, 2, 5, 1, true).translate(0, 1, 0), 0x4a3320, 0x5a3f28], [cone(2.9, 4.6, 3.9), 0x1c4420, 0x2f6b34], [cone(2.2, 4, 6.2), 0x24542a, 0x3a7a3c], [cone(1.4, 3.4, 8.4), 0x2c6231, 0x55954e]]), treeMat, firs);
+  inCells(joinGeo([[new THREE.CylinderGeometry(0.3, 0.5, 3.4, 5, 1, true).translate(0, 1.7, 0), 0x4a3320, 0x6a4c30], [ico(2.9, 0, 5.2, 0), 0x2c5a22, 0x6fae45], [ico(1.9, 1.5, 6.9, 0.6), 0x3d7a2c, 0x86c254]]), treeMat, leafy);
   // seilbåter
   const hull = [], sails = [];
   [SEAB, ...LAKES].forEach((b, i) => { for (let k = 0; k < (i ? 3 : 16); k++) { const a = rr(0, 6.28), d = i ? rr(0.1, 0.7) : rr(0.62, 0.88), x = b.x + Math.cos(a) * d * b.rx, z = b.z + Math.sin(a) * d * b.rz, ry = rr(0, 6); if (inBlob(ISLB, x, z, 60)) continue; hull.push({ x, y: 0.9, z, sx: 9, sy: 1.6, sz: 3, ry, color: pick([0xffffff, 0xc0392b, 0x2b5a9c]) }); sails.push({ x, y: 2, z, sx: 6, sy: 10, sz: 0.5, ry, color: pick([0xffffff, 0xffe08a, 0xff9a8a]) }); } });
@@ -2060,6 +2151,12 @@ function buildCabin() {
     box(0.5, 0.12, 0.5, col, x, -0.55, z, cabin); box(0.1, 0.75, 0.5, col, x - 0.27, -0.17, z, cabin);
     seats.push(new THREE.Vector3(x + 0.05, -1.03, z));
   }
+  // bysse foran, do og skap bak
+  box(1.5, 1.5, 0.75, 0xb9c0cc, 8.6, -0.28, -1.3, cabin); box(1.6, 0.08, 0.85, 0xf4f4f6, 8.6, 0.5, -1.3, cabin); box(0.4, 0.45, 0.4, 0x333842, 8.2, 0.75, -1.35, cabin); box(0.3, 0.25, 0.3, 0xc0392b, 8.9, 0.65, -1.3, cabin);
+  box(1.1, 2.2, 0.12, 0xc9ced8, 10, 0, 1.62, cabin); box(0.5, 0.08, 0.1, 0xc0392b, 10, 0.1, 1.52, cabin);
+  box(0.12, 2.2, 0.9, 0x6f86a6, -13.45, 0, 0, cabin); box(0.1, 0.12, 0.2, 0xffd34d, -13.35, 0, 0.3, cabin);
+  for (const [t, x, y, z, w, ry, bg] of [["WC 🚻", -13.3, 1.35, 0, 1, Math.PI / 2, "#2b3a8c"], ["COCKPIT", 12.0, 1.3, 0, 1.1, -Math.PI / 2, "#2b3a8c"], ["UTGANG", 10, 1.32, 1.4, 0.9, Math.PI, "#1f7a3a"], ["KJØKKEN ☕", 8.6, 1.32, -1.45, 1.2, 0, "#8a5a2b"]]) { sign(t, x, y, z, w, 0.26, bg, ry); cabin.add(scene.children[scene.children.length - 1]); }
+  makePilotFig();
   let flyers = passengers.filter(p => p.state === "toPlane");
   if (!flyers.length && !noPax) flyers = [0, 1, 2, 3].map(() => ({ skin: pick(SKIN), hair: pick(HAIR), shirt: pick(SHIRT), robber: false }));
   const free = seats.sort((a, b) => a.x - b.x).slice(-Math.max(12, flyers.length)).sort(() => Math.random() - 0.5);   // de fremste radene, nær kameraet
@@ -2067,17 +2164,18 @@ function buildCabin() {
     const m = makePerson(p.skin, p.hair, p.shirt, 0x333344, p.robber); cabin.add(m); m.scale.setScalar(0.6);
     const c = { mesh: m, robber: p.robber, wish: null, sprite: null, state: "seated", seat: free.pop() }; sitPose(c); cabinPax.push(c);
   });
+  cabin.children.forEach(o => { const m = o.material; if (m && m.isMeshStandardMaterial) { m.envMapIntensity = 0.15; m.emissive.copy(m.color).multiplyScalar(0.3); } });
   cabin.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
   mergeIn(cabin);
 }
 function camToCabin() {
-  if (!cabinBuilt || !["fly", "landed"].includes(phase)) return;
+  if (!cabinBuilt || !["fly", "landed", "cockpit", "runway"].includes(phase)) return;
   inCockpit = true; inCabin = true; myPlane.add(camera); controls.enabled = false;
-  camera.fov = 75; camera.updateProjectionMatrix(); camera.position.set(11.6, 0.6, 0); lookYaw = Math.PI; lookPitch = 0; applyLook();
+  camera.fov = 75; camera.updateProjectionMatrix(); pil.x = 10.6; pil.z = 0; lookYaw = Math.PI; lookPitch = 0; applyLook(); cabinWalk(0);
   $("serve").style.display = "flex"; updateBtns();
-  sayTemp("🧑‍✈️ Du er i kabinen, og autopiloten flyr. Velg mat nederst og trykk på passasjeren som vinker!", 4);
+  sayTemp((fl.air ? "🧑‍✈️ Autopiloten flyr! " : "🧑‍✈️ ") + "Gå rundt med pilene. Velg mat og trykk på den som vinker. Gå fram til cockpitdøra for å fly igjen.", 4);
 }
-function toggleCabin() { if (!cockpit.visible) return; if (planeType === "jet") { sayTemp(`${cur.icon} ${cur.name} har bare plass til piloten!`); return; }
+function toggleCabin() { if (!cockpit.visible) return; if (!hasCabin()) { sayTemp(`${cur.icon} ${cur.name} har bare plass til piloten!`); return; }
   if (!inCabin && noPax) sayTemp("Ingen passasjerer i dag. Hele flyet er ditt! 😎", 3); if (inCabin) camToCockpit(); else camToCabin(); }
 function selectItem(it) {
   serveItem = it; document.querySelectorAll("#serve [data-item]").forEach(b => b.style.outline = b.dataset.item === it ? "4px solid #3dff6a" : "none"); beep(700, 0.05);
@@ -2104,7 +2202,7 @@ function cabinClick(e) {
 }
 function cabinTick(dt) {
   if (!cabinBuilt) return;
-  cabin.visible = inCabin; if (planeType !== "liner") return;
+  cabin.visible = inCabin; if (cur.model) cur.model.visible = !inCabin; if (!hasCabin()) return;
   if (fl.air && phase === "fly") {
     wishT -= dt;
     if (wishT <= 0) {
@@ -2171,7 +2269,7 @@ function endReplay() {
 function setTarget(name) { guideTo = RUNWAYS.find(r => r.name === name); atc.landClr = false; buildMapBg(); }
 function showLandedActs() {
   showAct(`⛽ Fyll tanken og fly til ${guideTo.name} ✈`, nextFlight);
-  $("replayBtn").style.display = rec.length > 20 ? "inline-block" : "none";
+  $("replayBtn").style.display = rec.length > 20 ? "inline-block" : "none"; $("exitBtn").style.display = "inline-block";
 }
 function touchdown(vs) {
   fl.landed = true; fl.thr = 0; fl.p = 0; rp.td = myPlane.position.clone();
@@ -2234,7 +2332,7 @@ function simTick(dt) {
   }
   $("crack").style.display = fl.cracked && inCockpit && !inCabin && phase !== "replay" ? "block" : "none";
   const showI = cockpit.visible && phase !== "replay" && step >= CHECK.length;
-  instrC.style.display = showI ? "block" : "none"; if (showI && frameN % 3 === 0) drawInstr();
+  instrC.style.display = showI && !inCabin ? "block" : "none"; if (showI && frameN % 3 === 0 && !inCabin) drawInstr();
   if (!(cockpit.visible && ["fly", "landed"].includes(phase))) $("serve").style.display = "none";
 }
 document.getElementById("gearBtn").onclick = toggleGear;
@@ -2254,7 +2352,7 @@ addEventListener("keydown", e => {
 // Kameraet ligger alltid på en linje bak spilleren. Inne i terminalen kortes linja
 // av (i stedet for å klemme hver akse), så kameraet aldri havner foran deg.
 const wcam = { yaw: 0, pitch: 0.38, dist: 11, cur: 11 };
-const walkCamOn = () => (phase === "walk" || phase === "walkToPlane") && !inCockpit;
+const walkCamOn = () => (phase === "walk" || phase === "walkToPlane" || phase === "out") && !inCockpit;
 let camDrag = null;
 renderer.domElement.addEventListener("pointerdown", e => { camDrag = [e.clientX, e.clientY]; });
 addEventListener("pointerup", () => { camDrag = null; });
@@ -2282,6 +2380,9 @@ function walkCamera(dt) {
     d = Math.min(d, lim(camT.x, camDir.x, -29.3, 29.3));   // glassveggene foran/bak kan vi se gjennom
     d = Math.max(d, 3.5);
   }
+  const hl = halls.find(h => P.x > h.x0 && P.x < h.x1 && P.z > h.z0 && P.z < h.z1);
+  if (hl) { if (camDir.x > 0.01) d = Math.min(d, (hl.x1 - 1 - camT.x) / camDir.x); if (camDir.x < -0.01) d = Math.min(d, (hl.x0 + 1 - camT.x) / camDir.x); d = Math.max(3, d); }
+  else if (phase === "out") for (let q = 2; q < d; q += 0.7) if (camT.y + camDir.y * q < 12 && (colHit(camT.x + camDir.x * q, camT.z + camDir.z * q, 0.3) || planeHit(camT.x + camDir.x * q, camT.z + camDir.z * q, myPlane.position.x, myPlane.position.z, myPlane.rotation.y, cur.nose, 0.4))) { d = Math.max(2.2, q - 0.7); break; }
   wcam.cur = d < wcam.cur ? d : wcam.cur + (d - wcam.cur) * Math.min(1, dt * 2.5);
   camera.position.copy(camT).addScaledVector(camDir, wcam.cur);
   camera.lookAt(camT);
@@ -2472,50 +2573,188 @@ function tankerTick(dt) {
 }
 function stopTanker() { tank.state = null; tanker.visible = false; hose.visible = drogue.visible = false; }
 
+// ---------- Pilot i kabinen: gå rundt inne i flyet ----------
+const hasCabin = () => planeType === "liner" || !!cur.cabin;
+const pil = { x: 10.6, z: 0, yaw: Math.PI, fig: null };
+function makePilotFig() {
+  const f = makePerson(0xf1c27d, 0xe6c35c, 0x2b3a8c, 0x1b2550); f.add(cap.clone(), visor.clone(), badge.clone()); f.scale.setScalar(0.6); cabin.add(f);
+  f.traverse(o => { if (o.isMesh) o.castShadow = false; }); pil.fig = f;
+}
+function cabinWalk(dt) {
+  const up = (keys["w"] || keys["arrowup"] || keys.pad_f ? 1 : 0) - (keys["s"] || keys["arrowdown"] || keys.pad_b ? 1 : 0), tr = (keys["a"] || keys["arrowleft"] || keys.pad_l ? 1 : 0) - (keys["d"] || keys["arrowright"] || keys.pad_r ? 1 : 0);
+  lookYaw += tr * 2 * dt;
+  if (up) {
+    // i midtgangen hjelper vi piloten med å gå rett fram
+    const c = Math.cos(lookYaw), v = 2.8 * dt * up, row = x => x > -11.7 && x < 6.9; let nx = pil.x + c * v, nz = pil.z - Math.sin(lookYaw) * v;
+    if (row(nx)) { if (Math.abs(pil.z) > 0.3 && !row(pil.x)) { nx = pil.x; nz = pil.z - Math.sign(pil.z) * Math.abs(v); } else nz = pil.z * (1 - Math.min(1, dt * 6)); if (!tr && !downXY) lookYaw += angDiff(c >= 0 ? 0 : Math.PI, lookYaw) * Math.min(1, dt * 2.5); }
+    pil.z = Math.max(-0.9, Math.min(0.9, nz)); pil.x = Math.max(-12.9, nx);
+    if (pil.x > 11.75) { if (Math.abs(pil.z) < 0.6 && Math.cos(lookYaw) * up > 0.3) { camToCockpit(); sayTemp("🧑‍✈️ Du satte deg i pilotsetet igjen."); return; } pil.x = 11.75; }
+  }
+  const f = pil.fig, dx = Math.cos(lookYaw), dz = -Math.sin(lookYaw); f.position.set(pil.x, -0.97, pil.z); f.rotation.y = Math.atan2(dx, dz); animWalk(f, !!up, dt);
+  let d = 2.3; if (dx > 0.01) d = Math.min(d, (pil.x + 13.2) / dx); if (dx < -0.01) d = Math.min(d, (pil.x - 11.9) / dx); if (Math.abs(dz) > 0.01) d = Math.min(d, (1.15 + pil.z * Math.sign(dz)) / Math.abs(dz));
+  const close = d < 1.1; f.visible = !close; if (close) d = 0;
+  camera.position.set(pil.x - dx * d, close ? 0.45 : 0.95, pil.z - dz * d);
+}
+
+// ---------- Ut av flyet: gå på nye flyplasser, kjør bil til byen ----------
+const trip = { landed: false, act: "", visited: new Set() };
+const fadeEl = $("fade");
+function fade(fn) { if (fade.busy) return; fade.busy = true; fadeEl.style.opacity = 1; setTimeout(() => { fn(); fadeEl.style.opacity = 0; fade.busy = false; }, 450); }
+function riverHit(x, z) { return RIVERS.some(r => { for (let i = 1; i < r.length; i++) { const a = r[i - 1], b = r[i], dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz))); if (Math.hypot(a.x + dx * t - x, a.z + dz * t - z) < 19) return true; } return false; }); }
+function planeHit(x, z, px, pz, ry, nose, r) { const dx = x - px, dz = z - pz, c = Math.cos(ry), n = Math.sin(ry), lx = dx * c - dz * n, lz = dx * n + dz * c; return lx > -22 - r && lx < (nose || 19) + r && Math.abs(lz) < 2 + r; }
+function outHit(x, z, r) {
+  if (x < -2400 || x > 5900 || z < -4900 || z > 3200 || colHit(x, z, r)) return true;
+  if (Math.abs(x) < 260 && Math.abs(z) < 160) {                                     // hjemmeflyplassen
+    if (x > 2.2 - r && x < 6.2 + r && z > -25 - r && z < -10 || x > 43 - r && x < 47 + r && z > -17 - r && z < -13 + r) return true;
+    if (walls.some(w => w !== planeWall && x > w[0] - r && x < w[1] + r && z > w[2] - r && z < w[3] + r)) return true;
+    for (const k in FLEET) if (k !== curKey && planeHit(x, z, FLEET[k].x, FLEET[k].z, FLEET[k].ry, FLEET[k].nose, r)) return true;
+  }
+  if (planeHit(x, z, myPlane.position.x, myPlane.position.z, myPlane.rotation.y, cur.nose, r)) return true;
+  if (mountains.some(m => Math.hypot(x - m.x, z - m.z) < (m.y ? m.r * MR - 4 : m.r > 40 ? m.r : 26))) return true;
+  return (onSea(x, z) || riverHit(x, z)) && !onRoadG(x, z);
+}
+const nearCity = p => CITIES.reduce((a, c) => { const d = Math.hypot(c.cx - p.x, c.z0 + c.d / 2 - p.z); return d < a.d ? { c, d } : a; }, { c: null, d: 1e9 });
+function freeSpot(x, z, r) { for (let d = 0; d < 30; d += 2) for (let a = 0; a < 6.28; a += 0.7) { const X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d; if (!outHit(X, Z, r)) return [X, Z]; } return [x, z]; }
+function exitPlane() {
+  if (phase !== "landed" || fade.busy) return;
+  act.style.display = "none"; fade(() => {
+    if (phase !== "landed") return;
+    const P = myPlane.position, rw = mainRw(onRunway(P.x, P.z)) || mainRw(fl.from), home = rw === HOME, S = home ? cur : rw.stand;
+    camToOutside(); stopTanker(); setWarning(null); phase = "out"; trip.landed = true; trip.act = ""; cockpit.visible = false; trip.rw = rw;
+    hud.style.display = fpad.style.display = "none"; $("cabinBtn").blur();
+    P.set(S.x, 4, S.z); fl.h = home ? cur.ry : Math.PI / 2; fl.r = fl.p = 0; myPlane.rotation.set(0, fl.h, 0);
+    const [x, z] = freeSpot(home ? S.x - 12 : S.x - 10, home ? S.z - 8 : S.z - 6, 0.8); player.position.set(x, 0, z); player.rotation.y = 0; player.visible = true; scene.add(player);
+    wcam.yaw = Math.PI; wcam.pitch = 0.32; wcam.dragT = 0;
+    if (home) { const [a, b] = freeSpot(x - 4, -68, 2.6); myCar.position.set(a, 0.1, b); myCar.rotation.y = Math.PI; } else { myCar.position.set(rw.city.cx + 14, 0.1, rw.city === ISL.city ? rw.z + 122 : rw.z + 132); myCar.rotation.y = 0; }
+    car.h = myCar.rotation.y; car.v = 0; lifeCity = null; score.pts += trip.visited.has(rw.name) ? 0 : 20; trip.visited.add(rw.name); updateScore();
+    sayTemp(home ? "🏠 Velkommen hjem! Den røde bilen står ved flyet. Kjør en tur til Ludvigstad!" : `👋 Velkommen til ${twrName(rw)}! Gå gjennom terminalen. Bilen din står på andre siden.`, 6);
+  });
+}
+function backToPlane() {
+  if (!["out", "drive"].includes(phase) || fade.busy) return;
+  act.style.display = "none"; fade(() => {
+    player.visible = false; phase = "landed"; trip.landed = false; cockpit.visible = true; hud.style.display = "block"; fpad.style.display = "grid"; camToCockpit(); fl.from = trip.rw; mapC.style.display = "block"; buildMapBg(); drawMap(); showLandedActs();
+    sayTemp(`🧑‍✈️ Velkommen om bord igjen, kaptein! Neste tur går til ${guideTo.name}.`, 5);
+  });
+}
+function outAct(key, text, fn) { if (trip.act === key) return; trip.act = key; if (key) showAct(text, fn); else act.style.display = "none"; }
+function boardable(P, R) {                           // flyet ditt, eller et av flyene hjemme før første tur
+  if (trip.landed) return Math.hypot(P.x - myPlane.position.x, P.z - myPlane.position.z) < R ? "mitt" : null;
+  let n = null, best = R; for (const k in FLEET) { const f = FLEET[k], d = Math.hypot(P.x - f.x, P.z - f.z); if (P.z < -11 && d < best) { best = d; n = k; } } return n;
+}
+function actPlane(n) { if (n === "mitt") outAct("fly", `${cur.icon} Gå om bord i flyet ditt (E)`, backToPlane); else outAct(n, `${FLEET[n].icon} Hopp inn: ${FLEET[n].name} (E)`, () => boardFromCar(n)); }
+function shopAct(s) { outAct("butikk" + s.x, `${s.em} Kjøp noe her: ${s.label} (E)`, () => {
+  const first = !s.done; s.done = true; trip.act = "kjøpt"; player.userData.wave = 1.6; if (first) { score.pts += 10; updateScore(); } beep(1046, 0.08); setTimeout(() => beep(1568, 0.12), 90);
+  if (trip.item) player.remove(trip.item); trip.item = emojiSprite(s.em); trip.item.scale.set(1.1, 1.1, 1); trip.item.position.y = 3.4; player.add(trip.item); trip.itemT = 12; act.style.display = "none";
+  sayTemp(`${s.em} ${pick(["Takk for handelen!", "Vær så god, kaptein!", "Ha en fin dag!"])}${first ? " +10 poeng" : ""}`, 3); }); }
+function outStep(dt) {
+  camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize(); right.crossVectors(fwd, new THREE.Vector3(0, 1, 0)); const P = player.position;
+  const u = (keys["w"] || keys["arrowup"] || keys.pad_f ? 1 : 0) - (keys["s"] || keys["arrowdown"] || keys.pad_b ? 1 : 0), s = (keys["d"] || keys["arrowright"] || keys.pad_r ? 1 : 0) - (keys["a"] || keys["arrowleft"] || keys.pad_l ? 1 : 0);
+  const mx = fwd.x * u + right.x * s, mz = fwd.z * u + right.z * s, len = Math.hypot(mx, mz);
+  if (len > 0.01) { const v = 9 * dt / len, stuck = outHit(P.x, P.z, 0.5); if (stuck || !outHit(P.x + mx * v, P.z, 0.5)) P.x += mx * v; if (stuck || !outHit(P.x, P.z + mz * v, 0.5)) P.z += mz * v; player.rotation.y = Math.atan2(mx, mz); }
+  P.y = 0.05; animWalk(player, len > 0.01, dt);
+  const n = boardable(P, 22), dc = Math.hypot(P.x - myCar.position.x, P.z - myCar.position.z), nc = nearCity(P), shop = nc.c && nc.c.shops.find(q => Math.hypot(q.x - P.x, q.z - P.z) < 3.2);
+  if (dc < 5) outAct("bil", "🚗 Kjør bil (E)", enterCar); else if (shop) { if (trip.act !== "kjøpt") shopAct(shop); } else if (n) actPlane(n); else outAct("");
+  const H = halls.some(h => P.x > h.x0 && P.x < h.x1 && P.z > h.z0 && P.z < h.z1);
+  hint(inCity(P.x, P.z, 0) ? `🏙️ Du er i ${nc.c.name}! Gå inn til en butikk, eller ta bilen.` : H ? "🛄 Gå ut døra på andre siden. Der står bilen din!" : trip.landed && n ? "Gå gjennom terminalen til bilen, eller gå om bord igjen." : trip.landed && trip.rw !== HOME && Math.abs(P.x - trip.rw.city.cx) < 260 && P.z < trip.rw.z + 80 ? "🛄 Gå inn døra midt på terminalen!" : "🚗 Finn den røde bilen på kartet og kjør til byen!");
+}
+function enterCar() {
+  if (phase !== "out") return; phase = "drive"; player.visible = false; trip.act = ""; act.style.display = "none"; car.v = 0; car.h = myCar.rotation.y; dcam.yaw = car.h; beep(180, 0.2, 0.08);
+  sayTemp("🚗 Brom brom! Følg veien til byen. Se på kartet nederst.", 4);
+}
+function leaveCar() {
+  if (phase !== "drive") return; phase = "out"; car.v = 0; trip.act = "";
+  const P = myCar.position, [x, z] = freeSpot(P.x - Math.sin(car.h) * 3, P.z - Math.cos(car.h) * 3, 0.7); player.position.set(x, 0, z); player.visible = true; player.rotation.y = car.h + Math.PI / 2; wcam.yaw = dcam.yaw - Math.PI / 2; wcam.dragT = 0; act.style.display = "none";
+}
+// --- liv i byene: biler og folk flytter til den byen du er nærmest ---
+let lifeCity = null, lifeT = 0;
+const traffic = [0x2b6cb0, 0xffffff, 0xf2b632, 0x2fa37a, 0x8a4fd0, 0xff7a3d, 0x30343c, 0x9fc4d8].map(c => { const m = makeCar(c, 0, 0, 0); m.visible = false; return { m, v: 0 }; });
+const folk = [...Array(15)].map((_, i) => { const m = makePerson(pick(SKIN), pick(HAIR), pick(SHIRT), pick([0x333344, 0x5a4632, 0x2b4a6a])); m.visible = false; return { m, hall: i < 5 }; });
+const loopPt = (b, h, s) => { const L = h * 2, k = Math.floor(s / L) % 4, f = s % L - h; return [[b.x + f, b.z - h, 0], [b.x + h, b.z + f, -Math.PI / 2], [b.x - f, b.z + h, Math.PI], [b.x - h, b.z - f, Math.PI / 2]][k]; };   // med klokka rundt et kvartal
+function setLife(c) {
+  lifeCity = c; traffic.forEach(t => t.m.visible = !!c); folk.forEach(f => f.m.visible = !!c); if (!c) return;
+  const bs = c.blocks.slice().sort(() => Math.random() - 0.5), H = halls.find(h => h.x0 < c.cx && h.x1 > c.cx && Math.abs(h.z1 - c.z0) < 250);
+  traffic.forEach((t, i) => { t.b = bs[i % bs.length]; t.s = rr(0, 216); t.v = 0; t.max = rr(6, 10); const [x, z, a] = loopPt(t.b, 27, t.s); t.m.position.set(x, 0.1, z); t.m.rotation.y = a; });
+  folk.forEach((f, i) => { f.H = f.hall ? H : null; f.b = bs[i % bs.length]; f.s = rr(0, 170); f.dir = Math.random() < 0.5 ? 1 : -1; f.v = rr(1.6, 2.6); f.wait = rr(0, 3);
+    if (f.H) { f.zz = (f.H.z0 + f.H.z1) / 2 + rr(-2.5, 2.5) ; f.m.position.set(rr(f.H.x0 + 12, f.H.x1 - 12), 0.05, f.zz); f.tx = rr(f.H.x0 + 12, f.H.x1 - 12); } });
+}
+function lifeTick(dt, p) {
+  if ((lifeT -= dt) <= 0) { lifeT = 1; const n = nearCity(p), c = n.d < 800 ? n.c : null; if (c !== lifeCity) setLife(c); }
+  if (!lifeCity) return; const me = phase === "drive" ? myCar.position : player.position, onFoot = phase === "out" || phase === "drive";
+  traffic.forEach(t => {
+    const P = t.m.position, c = Math.cos(t.m.rotation.y), s = -Math.sin(t.m.rotation.y); let stop = false;
+    const ahead = (q, R) => { const dx = q.x - P.x, dz = q.z - P.z, f = dx * c + dz * s; return f > 0 && f < R && Math.abs(dx * -s + dz * c) < 2.4; };
+    if (onFoot && ahead(me, 11)) stop = true; traffic.forEach(o => { if (o !== t && Math.cos(o.m.rotation.y - t.m.rotation.y) > 0.5 && ahead(o.m.position, 9)) stop = true; });
+    if (stop && onFoot && t.v > 4) beep(420, 0.12, 0.04);
+    t.v += ((stop ? 0 : t.max) - t.v) * Math.min(1, dt * (stop ? 6 : 1.2)); t.s = (t.s + t.v * dt) % 216;
+    const [x, z] = loopPt(t.b, 27, t.s), [x2, z2] = loopPt(t.b, 27, (t.s + 4) % 216); P.x = x; P.z = z; t.m.rotation.y = Math.atan2(-(z2 - z), x2 - x);
+  });
+  folk.forEach(f => {
+    const P = f.m.position, d = Math.hypot(P.x - camW.x, P.z - camW.z); f.m.visible = d < 130; let go = true;
+    if (onFoot && phase === "out" && Math.hypot(me.x - P.x, me.z - P.z) < 2.6) { go = false; f.m.rotation.y = Math.atan2(me.x - P.x, me.z - P.z); if (!f.hi) { f.hi = 12; f.m.userData.wave = 1.6; sayTemp(pick(["Hei, kaptein! 👋", "Fin hatt! 🧢", "Så stort fly du har! ✈️", "God tur videre! 😊", "Er du piloten? Kult! 🤩"]), 2); } }
+    f.hi = Math.max(0, (f.hi || 0) - dt);
+    if (f.H) { if (f.wait > 0) { f.wait -= dt; go = false; } if (go) { const dx = f.tx - P.x; if (Math.abs(dx) < 0.2) { f.wait = rr(1, 5); f.tx = rr(f.H.x0 + 12, f.H.x1 - 12); } else { const a = P.x - (f.H.x0 + f.H.x1) / 2, want = Math.abs(Math.abs(a) - 8) < 2.2 ? f.zz + (f.zz > (f.H.z0 + f.H.z1) / 2 ? 2 : -2) : f.zz; P.x += Math.sign(dx) * f.v * dt; P.z += (want - P.z) * Math.min(1, dt * 3); f.m.rotation.y = Math.sign(dx) * Math.PI / 2; } } }
+    else { if (go) { f.s = (f.s + f.dir * f.v * dt + 168) % 168; const [x, z, a] = loopPt(f.b, 21, f.s); P.set(x, 0.05, z); f.m.rotation.y = a + (f.dir > 0 ? Math.PI / 2 : -Math.PI / 2); } }
+    if (f.m.visible) animWalk(f.m, go, dt);
+  });
+}
+// --- nærkart når du går eller kjører ---
+function drawLocalMap() {
+  const C = phase === "drive" ? myCar.position : player.position, W = mapC.width, S = W / 620, X = x => W / 2 + (x - C.x) * S, Y = z => W / 2 + (z - C.z) * S, R = (x0, x1, z0, z1, c) => { mg.fillStyle = c; mg.fillRect(X(x0), Y(z0), (x1 - x0) * S, (z1 - z0) * S); }, near = (x, z, r) => Math.hypot(x - C.x, z - C.z) < r + 450;
+  const inR = q => C.x > q.x0 && C.x < q.x1 && C.z > q.z0 && C.z < q.z1; mapC.style.display = "block"; mg.fillStyle = inR(SNOW) ? "#eef3fa" : inR(DESERT) ? "#e6c27c" : "#6abf4b"; mg.fillRect(0, 0, W, W);
+  const blob = (b, c) => { if (!near(b.x, b.z, Math.max(b.rx, b.rz))) return; mg.fillStyle = c; mg.beginPath(); for (let a = 0; a < 6.28; a += 0.1) { const q = blobR(b, a); mg.lineTo(X(b.x + Math.cos(a) * q * b.rx), Y(b.z + Math.sin(a) * q * b.rz)); } mg.fill(); };
+  blob(SEAB, "#2a86c8"); blob(ISLB, "#8ccb6a"); LAKES.forEach(b => blob(b, "#2a86c8"));
+  mg.strokeStyle = "#2a86c8"; mg.lineWidth = 38 * S; RIVERS.forEach(r => { mg.beginPath(); r.forEach(p => mg.lineTo(X(p.x), Y(p.z))); mg.stroke(); });
+  mountains.forEach(m => { if (near(m.x, m.z, m.r)) { mg.fillStyle = m.y ? "#8a7d68" : "#d9a64a"; mg.beginPath(); mg.arc(X(m.x), Y(m.z), m.r * S, 0, 7); mg.fill(); } });
+  RUNWAYS.forEach(r => R(r.x1, r.x2, r.z - r.w / 2, r.z + r.w / 2, "#33353c")); R(-190, 190, -85, -10, "#8b8e98"); R(-31, 31, -11, 11, "#2b3a8c"); R(-80, 80, 25, 35, "#55585f");
+  allRoads.forEach(r => { mg.save(); mg.translate(X(r.x), Y(r.z)); mg.rotate(-r.ry); mg.fillStyle = "#55585f"; mg.fillRect(-r.sx / 2 * S, -r.sz / 2 * S, r.sx * S, r.sz * S); mg.restore(); });
+  CITIES.forEach(c => { if (!near(c.cx, c.z0 + c.d / 2, 220)) return; R(c.cx - c.w / 2 - 7, c.cx + c.w / 2 + 7, c.z0 - 7, c.z0 + c.d + 7, "#55585f"); c.blocks.forEach(b => R(b.x - 23, b.x + 23, b.z - 23, b.z + 23, b.park ? "#58a844" : "#d8cfc0")); c.shops.forEach(s => { mg.fillStyle = "#ff4fa0"; mg.beginPath(); mg.arc(X(s.x), Y(s.z), 2.5, 0, 7); mg.fill(); }); });
+  halls.forEach(h => R(h.x0, h.x1, h.z0, h.z1, "#2b3a8c"));
+  const icon = (e, p) => { const x = Math.max(12, Math.min(W - 12, X(p.x))), y = Math.max(12, Math.min(W - 12, Y(p.z))); mg.fillStyle = "#fff"; mg.beginPath(); mg.arc(x, y, 11, 0, 7); mg.fill(); mg.fillText(e, x, y + 5); };
+  mg.font = "15px sans-serif"; mg.textAlign = "center"; mg.fillStyle = "#fff"; if (trip.landed) { mg.fillStyle = "#000"; icon("✈️", myPlane.position); } const nc = nearCity(C).c; icon("🏙️", { x: nc.cx, z: nc.z0 + nc.d / 2 }); if (phase === "out") icon("🚗", myCar.position);
+  mg.save(); mg.translate(W / 2, W / 2); mg.rotate(phase === "drive" ? -car.h : Math.PI / 2 - player.rotation.y); mg.fillStyle = "#ff2d55"; mg.strokeStyle = "#fff"; mg.lineWidth = 2.5; mg.beginPath(); mg.moveTo(12, 0); mg.lineTo(-8, -8); mg.lineTo(-4, 0); mg.lineTo(-8, 8); mg.closePath(); mg.fill(); mg.stroke(); mg.restore();
+}
+function outTick(dt) {
+  if (trip.item && (trip.itemT -= dt) <= 0) { player.remove(trip.item); trip.item = null; }
+  if (["walk", "walkToPlane", "boarding", "replay"].includes(phase)) { if (lifeCity) setLife(null); return; }
+  lifeTick(dt, phase === "drive" ? myCar.position : phase === "out" ? player.position : myPlane.position);
+  if ((phase === "out" || phase === "drive") && frameN % 6 === 0) { $("help").style.display = "none"; drawLocalMap(); }
+}
+$("exitBtn").onclick = exitPlane;
+
 // ---------- Kjør bil til flyene ----------
 const myCar = makeCar(0xd7263d, -16, 28, 0);
 const car = { v: 0, h: 0, near: null };
 function carBlocked(x, z) {
-  if (Math.abs(x) > 190 || z > 58 || z < -140) return true;
-  if (x > -31.8 && x < 31.8 && z > -11.8 && z < 11.8) return true;             // terminalen
-  if (x > 2.2 && x < 6.2 && z > -25 && z < -10) return true;                     // gangbroen
-  if (x > 42 && x < 48 && z > -18 && z < -12) return true;                       // tårnet
-  for (const k in FLEET) { const f = FLEET[k]; if (k === "rosa" || k === curKey) continue;      // flyene som står parkert
-    const dx = x - f.x, dz = z - f.z, c = Math.cos(f.ry), n = Math.sin(f.ry), lx = dx * c - dz * n, lz = dx * n + dz * c;
-    if (lx > -24 && lx < (f.nose || 19) + 1 && Math.abs(lz) < 3.4) return true; }
-  if (walls.includes(planeWall) && x > -30 && x < 18 && z > -29 && z < -23) return true;
-  return walls.some(([a, b, c, d]) => x > a - 1.3 && x < b + 1.3 && z > c - 1.3 && z < d + 1.3);
+  return outHit(x, z, 1.3) || lifeCity && traffic.some(t => Math.hypot(t.m.position.x - x, t.m.position.z - z) < 3.3 && Math.hypot(t.m.position.x - x, t.m.position.z - z) < Math.hypot(t.m.position.x - myCar.position.x, t.m.position.z - myCar.position.z));
 }
 function startDrive() {
   if (phase !== "walk") return;
   phase = "drive"; player.visible = false; act.style.display = "none"; noPax = true;
-  car.h = myCar.rotation.y; car.v = 0; car.near = null; dcam.yaw = car.h;
+  car.h = myCar.rotation.y; car.v = 0; car.near = null; trip.act = ""; dcam.yaw = car.h;
   $("help").textContent = "Kjør: ▲ gass · ▼ brems og rygg · ◀ ▶ sving";
   sayTemp("🚗 Brom brom! Kjør rundt terminalen til flyene bak. Du kan hoppe inn i alle sammen!", 6);
 }
 function driveStep(dt) {
   const up = keys["w"] || keys["arrowup"] || keys.pad_f, dn = keys["s"] || keys["arrowdown"] || keys.pad_b;
   const st = ((keys["a"] || keys["arrowleft"] || keys.pad_l) ? 1 : 0) - ((keys["d"] || keys["arrowright"] || keys.pad_r) ? 1 : 0);
-  if (up) car.v = Math.min(16, car.v + 9 * dt);
+  const top = onRoadG(myCar.position.x, myCar.position.z) && !inCity(myCar.position.x, myCar.position.z, 0) ? 34 : 17;
+  if (up) car.v = car.v > top ? Math.max(top, car.v - 12 * dt) : Math.min(top, car.v + 9 * dt);
   else if (dn) car.v = Math.max(-6, car.v - (car.v > 0 ? 18 : 6) * dt);
   else car.v -= Math.sign(car.v) * Math.min(Math.abs(car.v), 5 * dt);
-  car.h += st * dt * 1.7 * Math.max(-1, Math.min(1, car.v / 5));
+  car.h += st * dt * 1.7 * Math.max(-1, Math.min(1, car.v / 5)) / (1 + Math.max(0, Math.abs(car.v) - 14) * 0.05);
   const P = myCar.position, nx = P.x + Math.cos(car.h) * car.v * dt, nz = P.z - Math.sin(car.h) * car.v * dt;
-  if (carBlocked(nx, nz)) { if (Math.abs(car.v) > 4) beep(150, 0.08); car.v = -car.v * 0.25; } else { P.x = nx; P.z = nz; }
+  if (carBlocked(nx, nz) && !carBlocked(P.x, P.z)) { if (Math.abs(car.v) > 4) beep(150, 0.08); car.v = -car.v * 0.25; } else { P.x = nx; P.z = nz; }
   myCar.rotation.y = car.h; player.position.set(P.x, 0, P.z);
-  let n = null, best = 27;
-  for (const k in FLEET) { const f = FLEET[k], d = Math.hypot(P.x - f.x, P.z - f.z); if (P.z < -11 && d < best) { best = d; n = k; } }
-  if (n !== car.near) {
-    car.near = n;
-    if (n) showAct(`${FLEET[n].icon} Hopp inn: ${FLEET[n].name} (E)`, () => boardFromCar(n));
-    else act.style.display = "none";
-  }
-  if (!n) hint(P.z > -12 ? "🚗 Kjør rundt terminalen til flyene bak!" : "🚗 Kjør bort til et av flyene!");
-  else hint(`${FLEET[n].icon} ${FLEET[n].name}! ${FLEET[n].txt}`);
+  const n = boardable(P, trip.landed ? 24 : 27), nc = nearCity(P).c;
+  if (n) actPlane(n); else if (Math.abs(car.v) < 2.5) outAct("ut", "🚶 Gå ut av bilen (E)", leaveCar); else outAct("");
+  if (n && n !== "mitt") hint(`${FLEET[n].icon} ${FLEET[n].name}! ${FLEET[n].txt}`);
+  else if (inCity(P.x, P.z, 0)) hint(`🏙️ ${nc.name}! Stopp bilen og gå ut for å handle i butikkene.`);
+  else hint(trip.landed ? "🚗 Følg veien til byen 🏙️ på kartet, eller kjør tilbake til flyet ✈️." : "🚗 Kjør rundt terminalen til flyene bak, eller følg veien til byen!");
 }
 function boardFromCar(t) {
-  if (phase !== "drive" && phase !== "walk") return;
-  car.v = 0; player.visible = false; act.style.display = "none"; $("help").style.display = "none";
+  if (!["drive", "walk", "out"].includes(phase)) return;
+  mapC.style.display = "none"; trip.act = ""; car.v = 0; player.visible = false; act.style.display = "none"; $("help").style.display = "none";
   const f = FLEET[t]; setPlane(t); myPlane.position.set(f.x, 4, f.z); myPlane.rotation.set(0, f.ry, 0);
   phase = "boardPlane"; followTarget = myPlane;
 }
@@ -2577,7 +2816,8 @@ function loop() {
       if (player.position.z < -10.3) hint("Gå opp gangbroen til flydøra!");
       if (player.position.z < -22.2) enterPlane();
     }
-  } else animWalk(player, false, dt);
+  } else if (phase === "out") outStep(dt);
+  else animWalk(player, false, dt);
 
   // passasjerer og politi
   passengers.forEach(p => stepWalker(p, dt));
@@ -2585,7 +2825,7 @@ function loop() {
   stepWalker(mech, dt); repairTick(dt); tankerTick(dt);
   if (phase === "drive") driveStep(dt);
   startBtns.style.display = phase === "walk" ? "flex" : "none";
-  policeTick(dt);
+  policeTick(dt); outTick(dt);
   simTick(dt);
   if (phase === "boardPlane" && !passengers.some(p => p.state === "toPlane" && p.mesh.visible)) enterCockpit();
 
@@ -2635,6 +2875,7 @@ function loop() {
       camera.lookAt(controls.target);
     }
   }
+  if (inCabin) cabinWalk(dt);
   if (inCockpit) { applyLook(); const sk = shake + turbAmt * 0.3; if (sk > 0) { camera.rotation.x += (Math.random() - 0.5) * 0.02 * sk; camera.rotation.y += (Math.random() - 0.5) * 0.02 * sk; } }
   const focus = cockpit.visible ? myPlane.position : player.position;
   sun.target.position.set(focus.x, 0, focus.z); sun.position.copy(sun.target.position).add(SUN_OFF);
@@ -2652,7 +2893,7 @@ function loop() {
   renderer.render(scene, camera);
   if (rafOn) requestAnimationFrame(loop);
 }
-if (location.hash === "#debug") window.__fp = { RUNWAYS, mountains, cells, chase, set raf(v) { rafOn = v; }, loop,  renderer, scene, pressButton, btnMeshes, get inCockpit() { return inCockpit; }, myPlane, police, officers, policeCar, camera, player, wcam, controls, decide, startBoarding, get phase() { return phase; }, get current() { return current; }, passengers,
+if (location.hash === "#debug") window.__fp = { RUNWAYS, CITIES, trip, pil, keys, traffic, folk, exitPlane, backToPlane, enterCar, leaveCar, outHit, setLife, drawLocalMap, showLandedActs, get lifeCity() { return lifeCity; },  mountains, cells, chase, set raf(v) { rafOn = v; }, loop,  renderer, scene, pressButton, btnMeshes, get inCockpit() { return inCockpit; }, myPlane, police, officers, policeCar, camera, player, wcam, controls, decide, startBoarding, get phase() { return phase; }, get current() { return current; }, passengers,
   sim: { quickFly, backToStart, fl, enterPlane, enterCockpit, nextFlight, applyWeather, camToCabin, camToOutside, camToCockpit, startReplay, setTarget, startEmergency, cabinPax, atc, birds, rec, toggleGear,
     startDrive, boardFromCar, myCar, car, callTanker, startRepair, tank, rep, setPlane, FLEET, choosePlane, openPlanes, flyStep, carBlocked, myPlane, get step() { return step; }, get cur() { return cur; }, onStopped, setPhase: v => phase = v, setStep: v => step = v, get inCabin() { return inCabin; } } };
 scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
@@ -2735,7 +2976,7 @@ function choosePlane(k) {
     if (!hasFlown()) return boardFromCar(k);       // første gang: start på plassen med alle knappene
     setPlane(k); quickFly();
   } else if (canSwap()) {
-    stopRepair(); act.style.display = "none"; setPlane(k); if (planeType === "liner") buildCabin(); nextFlight();
+    stopRepair(); act.style.display = "none"; setPlane(k); if (hasCabin()) buildCabin(); nextFlight();
   }
   sayTemp(`${cur.icon} ${cur.name}! ${cur.txt}`, 4);
 }
