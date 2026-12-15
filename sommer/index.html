@@ -381,7 +381,7 @@
   <button id="miniBtn" class="pill" type="button" aria-label="Vis minikart">🗺️</button>
   <button id="music" class="pill" type="button" aria-label="Musikk av og på">♪</button>
 </div>
-<div id="count" class="pill">BESØKT 0 / 21</div>
+<div id="count" class="pill">BESØKT 0 / 22</div>
 <div id="near" class="hud">
   <div><div class="t1" id="nearPlace"></div><div class="t2" id="nearGame"></div></div>
   <button class="say" id="nearSay" type="button" aria-label="Les opp"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#08324d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="#08324d"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
@@ -439,6 +439,7 @@
 <script src="games/regn.js"></script>
 <script src="games/pinnsvin.js"></script>
 <script src="games/bil.js"></script>
+<script src="games/struts.js"></script>
 <script src="liv.js"></script>
 <script src="musikk.js"></script>
 <script src="stier.js"></script>
@@ -454,7 +455,12 @@
   const BOOTH = [1295, 880, 60, 60];
   D.kart1.stations.push({ n: 21, place: 'Billettluka', game: 'Selg billetter', say: 'selge billetter til de som skal inn i parken', lx: 1240, ly: 832, r: BOOTH });
   D.kart1.col.rects.push(BOOTH);
-  const NSTATIONS = 21;
+  // strutsegården på Setrene
+  const PEN = [1000, 690, 248, 150];
+  D.kart2.stations.push({ n: 22, place: 'Strutsegården', game: 'Mat strutsene', say: 'mate strutsene med maten de ønsker seg', lx: 1040, ly: 664, r: PEN });
+  D.kart2.col.rects.push(PEN);
+  const PEN_SVG = '<svg viewBox="0 0 250 160" width="250" height="160"><rect x="4" y="14" width="240" height="138" rx="10" fill="#cfae74" opacity=".8"/><rect x="4" y="10" width="240" height="6" fill="#a77a4a" stroke="#5a3a1c" stroke-width="1.2"/><rect x="4" y="24" width="240" height="6" fill="#a77a4a" stroke="#5a3a1c" stroke-width="1.2"/><rect x="0" y="2" width="9" height="36" fill="#8a5a2a" stroke="#4d2d18" stroke-width="1.5"/><rect x="48" y="2" width="9" height="36" fill="#8a5a2a" stroke="#4d2d18" stroke-width="1.5"/><rect x="96" y="2" width="9" height="36" fill="#8a5a2a" stroke="#4d2d18" stroke-width="1.5"/><rect x="144" y="2" width="9" height="36" fill="#8a5a2a" stroke="#4d2d18" stroke-width="1.5"/><rect x="192" y="2" width="9" height="36" fill="#8a5a2a" stroke="#4d2d18" stroke-width="1.5"/><rect x="240" y="2" width="9" height="36" fill="#8a5a2a" stroke="#4d2d18" stroke-width="1.5"/><rect x="4" y="128" width="240" height="6" fill="#a77a4a" stroke="#5a3a1c" stroke-width="1.2"/><rect x="4" y="142" width="240" height="6" fill="#a77a4a" stroke="#5a3a1c" stroke-width="1.2"/><rect x="0" y="120" width="9" height="36" fill="#8a5a2a" stroke="#4d2d18" stroke-width="1.5"/><rect x="48" y="120" width="9" height="36" fill="#8a5a2a" stroke="#4d2d18" stroke-width="1.5"/><rect x="96" y="120" width="9" height="36" fill="#8a5a2a" stroke="#4d2d18" stroke-width="1.5"/><rect x="144" y="120" width="9" height="36" fill="#8a5a2a" stroke="#4d2d18" stroke-width="1.5"/><rect x="192" y="120" width="9" height="36" fill="#8a5a2a" stroke="#4d2d18" stroke-width="1.5"/><rect x="240" y="120" width="9" height="36" fill="#8a5a2a" stroke="#4d2d18" stroke-width="1.5"/><rect x="1" y="14" width="6" height="118" fill="#a77a4a" stroke="#5a3a1c" stroke-width="1.2"/><rect x="241" y="14" width="6" height="118" fill="#a77a4a" stroke="#5a3a1c" stroke-width="1.2"/><g transform="translate(60 96) scale(0.85 0.85)" stroke-linecap="round"><ellipse cx="2" cy="2" rx="26" ry="6" fill="#000" opacity=".35"/><path d="M-5 -22 L-7 0 M7 -22 L9 0" stroke="#e0a58c" stroke-width="4"/><path d="M14 -36 Q26 -56 22 -72" stroke="#1b1b2f" stroke-width="9" fill="none"/><path d="M14 -36 Q26 -56 22 -72" stroke="#f0b7a0" stroke-width="5.5" fill="none"/><ellipse cx="-2" cy="-34" rx="25" ry="17" fill="#3f3a4a" stroke="#1b1b2f" stroke-width="2.5"/><ellipse cx="-24" cy="-40" rx="10" ry="7" fill="#fff" stroke="#1b1b2f" stroke-width="2"/><circle cx="23" cy="-76" r="8" fill="#f0b7a0" stroke="#1b1b2f" stroke-width="2.5"/><path d="M29 -78 L41 -74 L29 -71 Z" fill="#ff9a3a" stroke="#1b1b2f" stroke-width="1.5"/><circle cx="25" cy="-78" r="3" fill="#fff"/><circle cx="26" cy="-78" r="1.6" fill="#1b1b2f"/></g><g transform="translate(130 126) scale(-0.85 0.85)" stroke-linecap="round"><ellipse cx="2" cy="2" rx="26" ry="6" fill="#000" opacity=".35"/><path d="M-5 -22 L-7 0 M7 -22 L9 0" stroke="#e0a58c" stroke-width="4"/><path d="M14 -36 Q26 -56 22 -72" stroke="#1b1b2f" stroke-width="9" fill="none"/><path d="M14 -36 Q26 -56 22 -72" stroke="#f0b7a0" stroke-width="5.5" fill="none"/><ellipse cx="-2" cy="-34" rx="25" ry="17" fill="#3f3a4a" stroke="#1b1b2f" stroke-width="2.5"/><ellipse cx="-24" cy="-40" rx="10" ry="7" fill="#fff" stroke="#1b1b2f" stroke-width="2"/><circle cx="23" cy="-76" r="8" fill="#f0b7a0" stroke="#1b1b2f" stroke-width="2.5"/><path d="M29 -78 L41 -74 L29 -71 Z" fill="#ff9a3a" stroke="#1b1b2f" stroke-width="1.5"/><circle cx="25" cy="-78" r="3" fill="#fff"/><circle cx="26" cy="-78" r="1.6" fill="#1b1b2f"/></g><g transform="translate(196 92) scale(0.85 0.85)" stroke-linecap="round"><ellipse cx="2" cy="2" rx="26" ry="6" fill="#000" opacity=".35"/><path d="M-5 -22 L-7 0 M7 -22 L9 0" stroke="#e0a58c" stroke-width="4"/><path d="M14 -36 Q26 -56 22 -72" stroke="#1b1b2f" stroke-width="9" fill="none"/><path d="M14 -36 Q26 -56 22 -72" stroke="#f0b7a0" stroke-width="5.5" fill="none"/><ellipse cx="-2" cy="-34" rx="25" ry="17" fill="#3f3a4a" stroke="#1b1b2f" stroke-width="2.5"/><ellipse cx="-24" cy="-40" rx="10" ry="7" fill="#fff" stroke="#1b1b2f" stroke-width="2"/><circle cx="23" cy="-76" r="8" fill="#f0b7a0" stroke="#1b1b2f" stroke-width="2.5"/><path d="M29 -78 L41 -74 L29 -71 Z" fill="#ff9a3a" stroke="#1b1b2f" stroke-width="1.5"/><circle cx="25" cy="-78" r="3" fill="#fff"/><circle cx="26" cy="-78" r="1.6" fill="#1b1b2f"/></g></svg>';
+  const NSTATIONS = 22;
   const MINI = { kart5: 'NYBYGDA', kart6: 'LUDVIGS BYGD', kart1: 'BYEN', kart2: 'SETRENE', kart3: 'BYGDA SØR', kart4: 'BYGDA NORD' };
   const ORDER = ['kart5', 'kart6', 'kart1', 'kart2', 'kart3', 'kart4'];
   const W = 1600, H = 1100, R = 15, SPEED = 160;
@@ -486,7 +492,7 @@
   }
   const PLAYERS = ['L', 'K', 'Ø', 'M', 'V', 'G'];
   const SHIRT = { L: '#2f6fd6', K: '#e0453a', 'Ø': '#3e9a41', M: '#8e4fd6', V: '#ff8a1e', G: '#17a2a2' };
-  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 2: 'kiosk', 15: 'kiosk', 7: 'kiosk', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 13: 'regn', 9: 'pinnsvin', 5: 'bil', 20: 'sekk' };
+  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'kjerre', 2: 'kiosk', 15: 'kiosk', 7: 'kiosk', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 13: 'regn', 9: 'pinnsvin', 5: 'bil', 20: 'sekk', 22: 'struts' };
   const RENAME = { 2: 'Kiosk', 15: 'Kiosk', 7: 'Kiosk', 14: 'Eplejakten', 19: 'Hest og kjerre', 17: 'Ro og fisk' };
   const SAYNAME = { 2: 'handle i kiosken', 15: 'handle i kiosken', 7: 'handle i kiosken', 14: 'plukke epler og passe deg for biene', 19: 'kjøre hest og kjerre', 17: 'ro rundt og fiske' };
   for (const k in D) for (const st of D[k].stations) if (RENAME[st.n]) { st.game = RENAME[st.n]; st.say = SAYNAME[st.n]; }
@@ -694,6 +700,7 @@
     for (const s of m.stations) h += `<div class="st${visited.has(s.n) ? ' done' : ''}${GAMES[s.n] ? ' game' : ' soon'}" style="left:${s.lx}px;top:${s.ly}px"><b>${visited.has(s.n) ? '✓' : s.n}</b>${s.place.toUpperCase()}${GAMES[s.n] ? ' 🎮' : ''}${starStr(s.n) ? `<i>${starStr(s.n)}</i>` : ''}</div>`;
     if (S.map === BATH.map) h += `<div class="nm" style="left:${BATH.x - 50}px;top:${BATH.y - 50}px">🏊 BADEPLASS</div>`;
     if (UTEDO[S.map]) { const [ux, uy] = UTEDO[S.map]; h += `<div class="ud" style="left:${ux}px;top:${uy}px">${UD_SVG}</div><div class="nm" style="left:${ux - 6}px;top:${uy + 62}px">UTEDO</div>`; }
+    if (S.map === 'kart2') h += `<div style="position:absolute;left:${PEN[0]}px;top:${PEN[1] - 4}px">${PEN_SVG}</div>`;
     if (S.map === 'kart1') h += `<div class="ud" style="left:${BOOTH[0]}px;top:${BOOTH[1]}px;width:60px;height:60px"><svg viewBox="0 0 60 60" width="60" height="60"><rect x="5" y="7" width="58" height="56" rx="4" fill="#000" opacity=".2"/><rect x="0" y="0" width="60" height="36" fill="#6d5136" stroke="#3e2c1c" stroke-width="3"/><rect x="2" y="34" width="56" height="25" fill="#b5523b" stroke="#6b2f22" stroke-width="2.5"/><rect x="10" y="38" width="40" height="14" fill="#fff6d6" stroke="#6b2f22" stroke-width="2"/><text x="30" y="49" text-anchor="middle" font-size="11">🎟️</text></svg></div>`;
     $('labels').innerHTML = h;
     $('title').textContent = m.title.toUpperCase();
@@ -1063,7 +1070,7 @@
   $('nearSay').addEventListener('click', () => { if (nearSt) say(`${nearSt.place}. Her kan du ${nearSt.say}.`); });
 
   // --- toppliste: topp 10 per lek, skår er kronene man tjente i runden ---
-  const TOP_NAMES = { fiske: 'FISKE', ved: 'HOGG VED', labyrint: 'EPLEJAKTEN', kjerre: 'HEST OG KJERRE', billett: 'BILLETTLUKA', post: 'SORTER BREVENE', stol: 'LAG EN STOL', leker: 'FINN LEKENE', hytte: 'BYGG EN HYTTE', ender: 'MAT ENDENE', ro: 'RO OG FISK', honer: 'FANG HØNENE', pinnsvin: 'PINNSVINET OG EPLENE', bil: 'BILRACE, BESTE RUNDE' };
+  const TOP_NAMES = { struts: 'MAT STRUTSENE', fiske: 'FISKE', ved: 'HOGG VED', labyrint: 'EPLEJAKTEN', kjerre: 'HEST OG KJERRE', billett: 'BILLETTLUKA', post: 'SORTER BREVENE', stol: 'LAG EN STOL', leker: 'FINN LEKENE', hytte: 'BYGG EN HYTTE', ender: 'MAT ENDENE', ro: 'RO OG FISK', honer: 'FANG HØNENE', pinnsvin: 'PINNSVINET OG EPLENE', bil: 'BILRACE, BESTE RUNDE' };
   const TOP_UNIT = { pinnsvin: 'EPLER', bil: 'KM/T' };
   let TOP = store.get('mh-top', {}), topAt = 0;
   const MONTHS = ['jan', 'feb', 'mar', 'apr', 'mai', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'des'];
@@ -1527,7 +1534,7 @@
 
   window.MH = { S, get G() { return G; }, get others() { return others; }, buildLabels: () => { buildLabels(); place(); } };
   // --- stort kart ---
-  const ICON = { fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', kiosk: '🏪', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮', pinnsvin: '🦔', bil: '🏎️', sekk: '🇳🇴' };
+  const ICON = { fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', kiosk: '🏪', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮', pinnsvin: '🦔', bil: '🏎️', sekk: '🇳🇴', struts: '🥕' };
   function openBigMap() {
     const vw = innerWidth - 24, vh = innerHeight - 150, cw = Math.min(vw / 2 - 6, (vh / 3 - 6) * W / H), ch = cw * H / W;
     let h = '';

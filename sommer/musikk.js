@@ -134,6 +134,6 @@ window.MUSIC = (() => {
     if (Math.random() < 0.25) { h.knock(t + MG.rnd(0, 0.8), 1500, 0.025); }
     return beat * 2;
   };
-  S.kiosk = S.butikk; S.billett = S.butikk;
+  S.struts = S.honer; S.kiosk = S.butikk; S.billett = S.butikk;
   return S;
 })();
