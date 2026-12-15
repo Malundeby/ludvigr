@@ -157,7 +157,13 @@ const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.15, 3
 camera.position.set(0, 12, 40);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.48; controls.minDistance = 4; controls.maxDistance = 80; controls.enablePan = false;
-addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+// iPad melder av og til fra om snuing før de nye målene er klare. Derfor sjekkes størrelsen i hvert bilde, ikke bare ved «resize».
+let fitW = innerWidth, fitH = innerHeight;
+function fitScreen() {
+  if (innerWidth === fitW && innerHeight === fitH || !innerWidth || !innerHeight) return;
+  fitW = innerWidth; fitH = innerHeight; camera.aspect = fitW / fitH; camera.updateProjectionMatrix(); renderer.setSize(fitW, fitH);
+}
+addEventListener("resize", fitScreen);
 
 const hemi = new THREE.HemisphereLight(0xdff1ff, 0x6a7a4a, 0.9); scene.add(hemi);
 const SUN_OFF = new THREE.Vector3(40, 60, 30);
@@ -2785,6 +2791,7 @@ const clock = new THREE.Clock(); let rafOn = true;
 const fwd = new THREE.Vector3(), right = new THREE.Vector3();
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
+  fitScreen();
   if (sayHold > 0) sayHold -= dt;
   terminalTick.forEach(f => f(dt));
   // spiller
@@ -2829,6 +2836,8 @@ function loop() {
   simTick(dt);
   if (phase === "boardPlane" && !passengers.some(p => p.state === "toPlane" && p.mesh.visible)) enterCockpit();
 
+  // pilene skjules mens sjekklista trykkes, ellers dekker de knappene nederst til venstre
+  $("pad").style.display = cockpit.visible && inCockpit && !inCabin && step < CHECK.length ? "none" : "grid";
   // cockpitknapper
   if (cockpit.visible) {
     btnMeshes.forEach(m => m.material.color.set(m.userData.on ? 0x55ff77 : 0xb8b8b8));   // knappene lyser først når de er trykket på
