@@ -409,8 +409,12 @@
     g.restore();
   };
   D.cloud = (x, y, s) => {
-    const c = D.tex('cloud', 200, 90, cg => { cg.fillStyle = 'rgba(120,150,190,.25)'; for (const [a, b, r] of [[50, 58, 26], [90, 46, 34], [135, 56, 26], [110, 64, 22], [70, 66, 22]]) { cg.beginPath(); cg.arc(a + 3, b + 5, r, 0, 7); cg.fill(); } cg.fillStyle = '#fff'; for (const [a, b, r] of [[50, 58, 26], [90, 46, 34], [135, 56, 26], [110, 64, 22], [70, 66, 22]]) { cg.beginPath(); cg.arc(a, b, r, 0, 7); cg.fill(); } cg.fillStyle = 'rgba(200,220,240,.5)'; cg.fillRect(30, 70, 140, 14); });
-    D.img(c, x - 100 * s, y - 45 * s, 200 * s, 90 * s);
+    const c = D.tex('cloud', 200, 100, cg => {
+      const b = [[46, 62, 25], [86, 46, 35], [130, 54, 29], [158, 66, 20], [68, 68, 23], [110, 68, 24]];
+      cg.fillStyle = 'rgba(120,150,190,.35)'; cg.beginPath(); for (const [a, q, r] of b) { cg.moveTo(a + r, q + 6); cg.arc(a, q + 6, r, 0, 7); } cg.fill();
+      const gr = cg.createLinearGradient(0, 10, 0, 92); gr.addColorStop(0, '#fff'); gr.addColorStop(.6, '#fff'); gr.addColorStop(1, '#dfeaf8'); cg.fillStyle = gr; cg.beginPath(); for (const [a, q, r] of b) { cg.moveTo(a + r, q); cg.arc(a, q, r, 0, 7); } cg.fill();
+    });
+    D.img(c, x - 100 * s, y - 45 * s, 200 * s, 100 * s);
   };
   // fjell i lag med snø på toppen
   D.mountains = (y, h, cols, seed) => {
@@ -502,7 +506,7 @@
           case 'confetti': g.fillStyle = p.col; g.fillRect(-p.r, -p.r * .5, p.r * 2, p.r); break;
           case 'crumb': g.fillStyle = p.col; g.beginPath(); g.arc(0, 0, p.r * .8, 0, 7); g.fill(); break;
           case 'ring': g.rotate(-p.rot); g.strokeStyle = p.col; g.lineWidth = 6 * a; g.beginPath(); g.arc(0, 0, p.r * (.3 + k), 0, 7); g.stroke(); break;
-          case 'text': g.rotate(-p.rot); g.font = `900 ${p.r}px "Trebuchet MS", system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = '#121736'; g.strokeText(p.text, 0, 0); g.fillStyle = p.col; g.fillText(p.text, 0, 0); break;
+          case 'text': g.rotate(-p.rot); g.font = `900 ${p.r}px "Trebuchet MS", system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = '#121736'; g.strokeText(p.text, 0, 0); g.fillStyle = p.col; g.fillText(p.text, 0, 0); break;
         }
         g.restore();
       }

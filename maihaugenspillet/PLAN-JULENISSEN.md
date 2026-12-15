@@ -93,7 +93,7 @@ Etter at man har valgt bokstav, vises kalenderen før kartet hvis det er en ny l
 - Stiene må møtes på kantene mellom alle naboer. Oppdater minikartet, storkartet og veifinningen mellom kart.
 - Nye kart tegnes som SVG i samme stil som de andre, med ujevne former, stein, gress og trær. Bilder lages med verktoy/lag-kartbilder.sh.
 - Billettluka og Besøkssenteret blir i Byen. OL-museet med bilracet blir i Byen.
-- Kart som ikke er bygget ennå (Barnas gård, Julemarkedet og OL-parken), vises som snødekte ruter med et skilt «Åpner snart» til de er ferdige, men man kan gå inn på dem.
+- Alle ni kartene er åpne fra 15. desember.
 
 ### Nissens verksted
 
@@ -236,3 +236,14 @@ Mål: trinn 1 til 4 skal være ferdig og spillbart 1. desember kl. 07.00, og den
 11. **Justering** av rekorder og priser etter at Ludvig har spilt.
 
 Trinn 7, 8 og 9 må være ferdige før de gjemte delene der trengs. Med 24 deler og 7 kjøpte, 4 gjemte i eksisterende kart og 10 gull er det likevel nok deler til å holde følge med kalenderen uten de nye kartene.
+
+## Bygget 15. desember 2026: verkstedet, de tre siste kartene og avslutningen
+
+- **Sledeverkstedet** (games/verksted.js): deler man har funnet, ligger på en benk og dras til stedet som lyser på sleden. Så festes de med hammer, skrunøkkel, pensel, sløyfer, gaver eller stjernestøv. Delene på sleden er leker når man trykker på dem (hornet tuter, lykta slukker lyset, Nils setter seg i sleden). G.deler er deler man eier, G.plass er deler som sitter på. Telleren øverst til høyre viser 🔨 når det ligger deler på benken, og fører Nils til verkstedet.
+- **Prøveturen** (games/flytur.js): gratis, 5 kr for den første turen hver dag. Sleden flyr høyere for hver del. Gaver faller ned i pipene av seg selv når man flyr lavt.
+- **Avslutningen**: når alle 24 delene sitter på, kommer knappen FLY!. Etter turen feirer hele Maihaugen, og man får 100 kr og et diplom (G.ferdig). Diplomet kan ses igjen i verkstedet.
+- **Kartene** Barnas gård (Mat strutsene), Julemarkedet (Gavepakking) og OL-parken (Skihopp og skøytebane) er åpne. De tre siste gjemte delene kan finnes der, så sleden kan bli ferdig julaften.
+- **Dyr og fotspor på kartet** (liv.js, også i sommer): trykk på et dyr, så blir det en venn og følger etter. 3 kr første gang og 25 kr ekstra når alle er venner.
+- **Flyt** (begge spill): tegningen tilpasser oppløsningen hvis det går tregt, tidsstegene jevnes ut, kameraet glir mykt, kartet bak tegnes ikke mens et spill er åpent, og store bilder fra forrige spill ryddes bort.
+- **Lagring**: sommer bruker nå nøkkelen som-p- i nettleseren. Før delte de to spillene mh-p- og kunne skrive over hverandre.
+- Rekorder å justere etter at Ludvig har prøvd: hopp 112/98/80/60/40 meter, gavepakking 13/10/7/4/2, strutser 30/22/14/8/3.

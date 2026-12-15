@@ -1,4 +1,4 @@
-# Lager de nye kartene i 3 x 3: Nissens verksted (kart8) og de snødekte plassholderne
+# Lager de nye kartene i 3 x 3: Nissens verksted (kart8) og vinterkartene
 # Barnas gård (kart6), Julemarkedet (kart7) og OL-parken (kart9).
 # Samme stil som de andre kartene: ujevne flekker, gresstuster, stier, stein, trær og hus sett ovenfra.
 # Kjør fra mappen maihaugenspillet: python3 verktoy/lag-nye-kart.py
@@ -165,7 +165,7 @@ slede = [330, 170, 360, 220]
 k.house(330, 170, 360, 220, ('#5b5f68', '#43464d'), '#a8322a', door=None, chimney=True,
         extra='<rect x="140" y="146" width="80" height="72" rx="4" fill="#5a3418" stroke="#2a1a10" stroke-width="3"/><line x1="180" y1="146" x2="180" y2="218" stroke="#2a1a10" stroke-width="3"/>'
               '<path d="M140 146 L180 218 M220 146 L180 218" stroke="#8a5a2a" stroke-width="4"/>'
-              '<rect x="96" y="96" width="168" height="40" rx="8" fill="#f4efe2" stroke="#3e2c1c" stroke-width="3"/><text x="180" y="124" text-anchor="middle" font-family="Trebuchet MS, sans-serif" font-weight="900" font-size="22" fill="#a8322a">SLEDEVERKSTED</text>')
+              '<rect x="96" y="96" width="168" height="40" rx="8" fill="#f4efe2" stroke="#3e2c1c" stroke-width="3"/><text x="180" y="124" text-anchor="middle" font-family="Trebuchet MS, sans-serif" font-weight="900" font-size="17" fill="#a8322a">SLEDEVERKSTED</text>')
 # Energisenteret: hus med lyn på taket og en energimåler på veggen
 ener = [960, 170, 280, 200]
 k.house(960, 170, 280, 200, ('#2f5d8a', '#24486b'), '#f2d16b', door='#3e2c1c', chimney=False,
@@ -217,8 +217,6 @@ def placeholder(name, seed, paths, center, title, decor):
     k.plaza(center[0], center[1], 90)
     k.finish_paths()
     decor(k)
-    k.sign(center[0], center[1] - 230, title, 44)
-    k.sign(center[0] + 260, center[1] + 110, 'ÅPNER SNART', 40)
     return k
 
 
@@ -228,33 +226,133 @@ def boxes_for(paths_pts):
     return out
 
 
-# ---------- Barnas gård (kart6), plassholder ----------
+# ---------- pynt til vinterkartene ----------
+def lys(k, x0, y0, x1, y1, n=9, sag=26):
+    """lyslenke mellom to stolper"""
+    d = f'M{x0} {y0} Q{(x0 + x1) / 2:.0f} {(y0 + y1) / 2 + sag * 2:.0f} {x1} {y1}'
+    g = f'<path d="{d}" fill="none" stroke="#3a4a5c" stroke-width="2.5"/>'
+    for i in range(1, n):
+        t = i / n; mx, my = (x0 + x1) / 2, (y0 + y1) / 2 + sag * 2
+        x = (1 - t) ** 2 * x0 + 2 * t * (1 - t) * mx + t * t * x1; y = (1 - t) ** 2 * y0 + 2 * t * (1 - t) * my + t * t * y1
+        c = ['#ffcf2e', '#ff5a5a', '#7ee081', '#8fd3ff'][i % 4]
+        g += f'<circle cx="{x:.0f}" cy="{y + 4:.0f}" r="11" fill="{c}" opacity=".25"/><circle cx="{x:.0f}" cy="{y + 4:.0f}" r="5" fill="{c}" stroke="#fff" stroke-width="1.2"/>'
+    k.out.append(g)
+
+
+def snomann(k, x, y, s=1.0, hatt='#e0453a'):
+    k.out.append(f'<g transform="translate({x} {y}) scale({s})"><ellipse cx="4" cy="4" rx="30" ry="9" fill="#7f97b8" opacity=".35"/><circle cy="-18" r="24" fill="#fbfdff" stroke="#a9bcd8" stroke-width="2.5"/><circle cy="-50" r="17" fill="#fbfdff" stroke="#a9bcd8" stroke-width="2.5"/>'
+                 f'<circle cx="-6" cy="-54" r="2.4" fill="#1b1b2f"/><circle cx="6" cy="-54" r="2.4" fill="#1b1b2f"/><path d="M0 -49 L16 -45 L0 -44 Z" fill="#ff8a1e"/><path d="M-16 -38 Q0 -30 16 -38 L16 -32 Q0 -24 -16 -32 Z" fill="{hatt}"/><circle cy="-22" r="2.6" fill="#1b1b2f"/><circle cy="-12" r="2.6" fill="#1b1b2f"/>'
+                 f'<rect x="-17" y="-69" width="34" height="6" rx="3" fill="#1b1b2f"/><rect x="-11" y="-87" width="22" height="20" rx="3" fill="#1b1b2f"/><path d="M-22 -26 L-42 -42 M22 -26 L42 -42" stroke="#6b4a2a" stroke-width="3.5" stroke-linecap="round"/></g>')
+    k.rects.append([round(x - 18 * s), round(y - 26 * s), round(36 * s), round(26 * s)])
+
+
+def juletre(k, x, y, s=1.0):
+    g = f'<g transform="translate({x} {y}) scale({s})"><ellipse cx="10" cy="6" rx="74" ry="18" fill="#000" opacity=".18"/><rect x="-9" y="-14" width="18" height="22" fill="#6b4226"/>'
+    for i in range(5):
+        yy = -26 - i * 34; w = 78 - i * 14
+        g += f'<path d="M0 {yy - 52} L{-w} {yy} Q{-w / 2} {yy + 14} 0 {yy + 8} Q{w / 2} {yy + 14} {w} {yy} Z" fill="{"#2c6146" if i % 2 else "#24503a"}" stroke="#17382a" stroke-width="2"/><path d="M{-w} {yy} Q{-w / 2} {yy + 14} 0 {yy + 8} Q{w / 2} {yy + 14} {w} {yy} Q{w / 2} {yy + 3} 0 {yy - 2} Q{-w / 2} {yy + 3} {-w} {yy} Z" fill="#fff"/>'
+        for j in range(5 - i):
+            cx = (j - (4 - i) / 2) * 30; c = ['#ffcf2e', '#ff5a5a', '#8fd3ff', '#ff9ad0'][(i + j) % 4]
+            g += f'<circle cx="{cx:.0f}" cy="{yy - 12}" r="6" fill="{c}" stroke="#fff" stroke-width="1.2"/>'
+    g += '<polygon points="0,-244 7,-224 28,-224 11,-211 17,-190 0,-203 -17,-190 -11,-211 -28,-224 -7,-224" fill="#ffe36b" stroke="#a07c1c" stroke-width="2.5"/></g>'
+    k.out.append(g); k.rects.append([round(x - 34 * s), round(y - 34 * s), round(68 * s), round(40 * s)])
+
+
+def bod(k, x, y, w, h, farge, varer, skilt=None):
+    """markedsbod med stripet tak og varer på disken"""
+    g = f'<g transform="translate({x} {y})"><rect x="7" y="9" width="{w}" height="{h}" rx="5" fill="#000" opacity=".2"/><rect x="2" y="{h * .42:.0f}" width="{w - 4}" height="{h * .58:.0f}" fill="#8a5a30" stroke="#3e2c1c" stroke-width="3"/><rect x="10" y="{h * .46:.0f}" width="{w - 20}" height="{h * .24:.0f}" fill="#ffe7a8"/>'
+    for i, c in enumerate(varer):
+        cx = 24 + i * (w - 48) / max(1, len(varer) - 1)
+        g += f'<circle cx="{cx:.0f}" cy="{h * .6:.0f}" r="9" fill="{c}" stroke="#3e2c1c" stroke-width="2"/>'
+    g += f'<rect x="-4" y="{h * .68:.0f}" width="{w + 8}" height="{h * .12:.0f}" rx="3" fill="#c9965a" stroke="#3e2c1c" stroke-width="2.5"/>'
+    n = max(5, w // 24) | 1
+    for i in range(n):
+        x0 = -8 + i * (w + 16) / n; ww = (w + 16) / n; c = farge if i % 2 == 0 else '#fff'
+        g += f'<path d="M{x0:.1f} 0 H{x0 + ww:.1f} V{h * .4:.0f} a{ww / 2:.1f} {ww / 2:.1f} 0 0 1 {-ww:.1f} 0 Z" fill="{c}" stroke="#3e2c1c" stroke-width="1.6"/>'
+    g += f'<path d="M-12 2 Q{w * .2:.0f} -16 {w / 2:.0f} -9 Q{w * .8:.0f} -18 {w + 12} 2 Q{w + 10} 14 {w * .85:.0f} 11 Q{w * .6:.0f} 18 {w * .4:.0f} 10 Q{w * .2:.0f} 18 -4 11 Z" fill="#fff" stroke="#c9d6ea" stroke-width="2"/>'
+    if skilt: g += f'<rect x="{w * .12:.0f}" y="{h * .82:.0f}" width="{w * .76:.0f}" height="{h * .16:.0f}" rx="4" fill="#f4efe2" stroke="#3e2c1c" stroke-width="2"/><text x="{w / 2}" y="{h * .94:.0f}" text-anchor="middle" font-family="Trebuchet MS, sans-serif" font-weight="900" font-size="{h * .12:.0f}" fill="#a8322a">{skilt}</text>'
+    k.out.append(g + '</g>'); k.rects.append([x, y, w, h])
+
+
+def struts(k, x, y, s=1.0, snu=1):
+    k.out.append(f'<g transform="translate({x} {y}) scale({s * snu} {s})" stroke-linecap="round"><ellipse cx="2" cy="2" rx="26" ry="6" fill="#7f97b8" opacity=".35"/><path d="M-5 -22 L-7 0 M7 -22 L9 0" stroke="#e0a58c" stroke-width="4"/><path d="M14 -36 Q26 -56 22 -72" stroke="#1b1b2f" stroke-width="9" fill="none"/><path d="M14 -36 Q26 -56 22 -72" stroke="#f0b7a0" stroke-width="5.5" fill="none"/><ellipse cx="-2" cy="-34" rx="25" ry="17" fill="#3f3a4a" stroke="#1b1b2f" stroke-width="2.5"/><ellipse cx="-24" cy="-40" rx="10" ry="7" fill="#fff" stroke="#1b1b2f" stroke-width="2"/><circle cx="23" cy="-76" r="8" fill="#f0b7a0" stroke="#1b1b2f" stroke-width="2.5"/><path d="M29 -78 L41 -74 L29 -71 Z" fill="#ff9a3a" stroke="#1b1b2f" stroke-width="1.5"/><circle cx="25" cy="-78" r="3" fill="#fff"/><circle cx="26" cy="-78" r="1.6" fill="#1b1b2f"/></g>')
+
+
+def sau(k, x, y, s=1.0, snu=1):
+    k.out.append(f'<g transform="translate({x} {y}) scale({s * snu} {s})"><ellipse cx="2" cy="2" rx="26" ry="6" fill="#7f97b8" opacity=".35"/><path d="M-12 -12 V0 M-3 -12 V0 M7 -12 V0 M14 -12 V0" stroke="#3a2a22" stroke-width="4"/><g fill="#f7f3ea" stroke="#8d8674" stroke-width="2.5"><circle cx="-14" cy="-22" r="12"/><circle cx="0" cy="-28" r="13"/><circle cx="13" cy="-22" r="12"/><circle cx="0" cy="-16" r="12"/></g><ellipse cx="25" cy="-28" rx="9" ry="7.5" fill="#4a3a32" stroke="#1b1b2f" stroke-width="2"/><circle cx="27" cy="-30" r="1.8" fill="#fff"/></g>')
+
+
+def gjerde(k, x, y, w, h):
+    g = ''
+    for yy in (y, y + h):
+        for dy in (0, 14): g += f'<rect x="{x}" y="{yy - 24 + dy}" width="{w}" height="6" fill="#a77a4a" stroke="#5a3a1c" stroke-width="1.2"/>'
+        for xx in range(x, x + w + 1, 48): g += f'<rect x="{xx - 4}" y="{yy - 32}" width="9" height="36" fill="#8a5a2a" stroke="#4d2d18" stroke-width="1.5"/><ellipse cx="{xx}" cy="{yy - 33}" rx="7" ry="4" fill="#fff"/>'
+    for xx in (x, x + w): g += f'<rect x="{xx - 3}" y="{y - 20}" width="6" height="{h}" fill="#a77a4a" stroke="#5a3a1c" stroke-width="1.2"/>'
+    return g
+
+
+# ---------- Barnas gård (kart6): strutser, sauer, låve og traktor ----------
 def d6(k):
     k.house(240, 230, 220, 140, ('#8e2f20', '#6e2418'), '#b5523b', snowroof=True)
-    for x in range(1020, 1400, 50):
-        k.out.append(f'<rect x="{x}" y="760" width="8" height="40" fill="#8a5a2a"/>')
-    k.out.append('<rect x="1020" y="770" width="390" height="6" fill="#a77a4a"/><rect x="1020" y="786" width="390" height="6" fill="#a77a4a"/>')
-    k.rects.append([1016, 756, 400, 44])
-    scatter(k, 30, boxes_for([[(-30, 560), (800, 560), (1630, 560)], [(800, 560), (800, 1130)]]) + [[220, 210, 260, 180], [1000, 740, 430, 80], [600, 260, 400, 140], [620, 640, 360, 200]])
-k6 = placeholder('kart6', 6, ['M-30 560 C200 560 600 560 800 560', 'M800 560 C1000 560 1400 560 1630 560', 'M800 560 C800 760 800 950 800 1130'], (800, 560), 'BARNAS GÅRD', d6)
+    k.out.append('<path d="M310 322 h80 v46 h-80 Z" fill="#7a241c" stroke="#fff" stroke-width="5"/><path d="M310 322 L390 368 M390 322 L310 368" stroke="#fff" stroke-width="4"/>')
+    k.out.append('<path d="M1030 740 h380 v185 h-380 Z" fill="#f7faff"/>')
+    k.out.append(gjerde(k, 1030, 752, 380, 172))
+    for x, y, s, f in [(1100, 820, .95, 1), (1200, 870, 1.05, -1), (1290, 815, .9, 1), (1360, 880, 1.0, -1)]: struts(k, x, y, s, f)
+    k.out.append('<rect x="1150" y="896" width="120" height="30" rx="6" fill="#f4efe2" stroke="#3e2c1c" stroke-width="2.5"/><text x="1210" y="917" text-anchor="middle" font-family="Trebuchet MS, sans-serif" font-weight="900" font-size="17" fill="#a8322a">STRUTSER</text>')
+    k.rects.append([1026, 736, 388, 192])
+    k.house(210, 810, 150, 100, ('#6d5136', '#55402a'), '#8b6a3e', snowroof=True, chimney=False)
+    for x, y, f in [(430, 880, 1), (490, 830, -1), (400, 960, 1), (560, 910, 1)]: sau(k, x, y, 1, f)
+    # høyballer og traktor
+    for x, y in [(520, 330), (566, 336), (543, 304)]:
+        k.out.append(f'<ellipse cx="{x + 4}" cy="{y + 20}" rx="24" ry="7" fill="#000" opacity=".15"/><circle cx="{x}" cy="{y}" r="21" fill="#e3bf5c" stroke="#8a6a1c" stroke-width="2.5"/><circle cx="{x}" cy="{y}" r="13" fill="none" stroke="#b48e34" stroke-width="2"/><circle cx="{x}" cy="{y}" r="6" fill="none" stroke="#b48e34" stroke-width="2"/><path d="M{x - 19} {y - 9} Q{x} {y - 30} {x + 19} {y - 9} Q{x} {y - 15} {x - 19} {y - 9} Z" fill="#fff"/>')
+    k.rects.append([500, 296, 88, 60])
+    k.out.append('<g transform="translate(1180 330)"><ellipse cx="62" cy="76" rx="76" ry="10" fill="#000" opacity=".18"/><rect x="56" y="22" width="70" height="30" rx="6" fill="#d8322c" stroke="#1b1b2f" stroke-width="3"/><path d="M8 22 V-18 H54 V22 Z" fill="#bfe3f5" stroke="#1b1b2f" stroke-width="4"/><rect x="2" y="18" width="62" height="36" rx="5" fill="#d8322c" stroke="#1b1b2f" stroke-width="3"/><path d="M0 -20 Q30 -34 62 -20 L60 -12 H2 Z" fill="#fff" stroke="#a9bcd8" stroke-width="2"/><rect x="100" y="-4" width="7" height="27" fill="#4b4b49" stroke="#1b1b2f" stroke-width="2"/><circle cx="26" cy="50" r="27" fill="#2a2a35" stroke="#1b1b2f" stroke-width="3"/><circle cx="26" cy="50" r="12" fill="#ffcf2e" stroke="#1b1b2f" stroke-width="2.5"/><circle cx="108" cy="58" r="18" fill="#2a2a35" stroke="#1b1b2f" stroke-width="3"/><circle cx="108" cy="58" r="8" fill="#ffcf2e" stroke="#1b1b2f" stroke-width="2"/></g>')
+    k.rects.append([1184, 330, 124, 76])
+    snomann(k, 640, 440, 1.1, '#2f6fd6')
+    scatter(k, 24, boxes_for([[(-30, 560), (800, 560), (1630, 560)], [(800, 560), (800, 1130)]]) + [[200, 190, 420, 210], [1000, 640, 440, 310], [600, 260, 400, 220], [180, 780, 440, 200], [1160, 280, 170, 150]])
+k6 = placeholder('kart6', 6, ['M-30 560 C200 560 600 560 800 560', 'M800 560 C1000 560 1400 560 1630 560', 'M800 560 C800 760 800 950 800 1130', 'M960 560 C1010 600 1150 620 1200 700'], (800, 560), 'BARNAS GÅRD', d6)
 open('kart6.svg', 'w').write(k6.svg()); R6 = k6.rects
 
 
-# ---------- Julemarkedet (kart7), plassholder ----------
+# ---------- Julemarkedet (kart7): boder, juletre og lyslenker ----------
 def d7(k):
-    for i, x in enumerate(range(380, 1200, 170)):
-        k.house(x, 820, 120, 80, (['#e0453a', '#2f6b3a', '#e0453a', '#2f5d8a', '#e0453a'][i % 5], '#a8322a'), '#f4efe2', snowroof=True, chimney=False)
-    scatter(k, 26, boxes_for([[(-30, 560), (900, 560)], [(900, 560), (900, 1130)]]) + [[360, 800, 900, 120], [700, 260, 400, 140], [720, 640, 360, 200]])
-k7 = placeholder('kart7', 7, ['M-30 560 C200 560 600 560 900 560', 'M900 560 C900 760 900 950 900 1130'], (900, 560), 'JULEMARKEDET', d7)
+    bod(k, 440, 310, 210, 130, '#e0453a', ['#e0453a', '#2f6fd6', '#3e9a41', '#ffcf2e', '#8e4fd6'], 'GAVER')
+    bod(k, 1180, 320, 170, 112, '#2f6b3a', ['#a5602c', '#a5602c', '#c98d45', '#a5602c'])
+    bod(k, 390, 790, 160, 108, '#c98a3a', ['#a5602c', '#c98d45', '#a5602c', '#c98d45'])
+    bod(k, 610, 800, 160, 108, '#2f6fd6', ['#e0457b', '#fff', '#e0457b', '#fff'])
+    bod(k, 1060, 790, 160, 108, '#e0453a', ['#d8322c', '#d8322c', '#d8322c'])
+    bod(k, 1280, 700, 160, 108, '#2f6b3a', ['#ffcf2e', '#ff8a1e', '#ffcf2e'])
+    juletre(k, 1060, 430, 1.15)
+    for a in [(650, 312, 760, 330), (1120, 250, 1180, 322), (550, 792, 610, 800), (770, 802, 850, 760), (960, 760, 1060, 792), (1220, 792, 1280, 702), (390, 790, 300, 690)]: lys(k, *a, n=7, sag=14)
+    for x, y in [(760, 330), (850, 760), (960, 760), (300, 690)]:
+        k.out.append(f'<rect x="{x - 4}" y="{y - 4}" width="8" height="64" fill="#5a3a1c" stroke="#2a1a10" stroke-width="1.5"/><ellipse cx="{x}" cy="{y - 5}" rx="8" ry="5" fill="#fff"/>'); k.rects.append([x - 6, y + 44, 12, 16])
+    snomann(k, 720, 660, 1.15, '#3e9a41'); snomann(k, 1150, 650, .85, '#8e4fd6')
+    # bålpanne
+    k.out.append('<circle cx="560" cy="650" r="60" fill="#ffb34a" opacity=".2"/><ellipse cx="562" cy="668" rx="34" ry="9" fill="#000" opacity=".2"/><path d="M530 640 H590 L580 668 H540 Z" fill="#4b4b49" stroke="#1b1b2f" stroke-width="3"/><path d="M536 640 Q540 606 552 620 Q558 590 568 616 Q582 602 584 640 Z" fill="#ff7a1e"/><path d="M547 640 Q552 618 560 626 Q568 612 574 640 Z" fill="#ffe36b"/>'); k.rects.append([532, 636, 56, 34])
+    scatter(k, 18, boxes_for([[(-30, 560), (900, 560)], [(900, 560), (900, 1130)]]) + [[340, 200, 1120, 740], [280, 660, 60, 100]])
+k7 = placeholder('kart7', 7, ['M-30 560 C200 560 600 560 900 560', 'M900 560 C900 760 900 950 900 1130', 'M780 560 C700 540 600 520 545 470'], (900, 560), 'JULEMARKEDET', d7)
 open('kart7.svg', 'w').write(k7.svg()); R7 = k7.rects
 
 
-# ---------- OL-parken (kart9), plassholder ----------
+# ---------- OL-parken (kart9): hoppbakke, skøytebane og OL-ild ----------
 def d9(k):
-    # hoppbakken i bakgrunnen
-    k.out.append('<path d="M1180 60 L1320 60 L1290 470 L1210 470 Z" fill="#ffffff" stroke="#c9d6ea" stroke-width="4"/><path d="M1230 60 L1270 60 L1262 470 L1238 470 Z" fill="#dfe8f6"/>')
-    k.rects.append([1180, 60, 140, 400])
-    scatter(k, 26, boxes_for([[(-30, 550), (800, 560), (1630, 560)], [(800, -30), (800, 560)]]) + [[1160, 40, 180, 450], [600, 260, 400, 140], [620, 640, 360, 200]])
+    g = '<path d="M1186 70 L1326 70 L1300 478 L1216 478 Z" fill="#7f97b8" opacity=".3"/><path d="M1180 60 L1320 60 L1290 470 L1210 470 Z" fill="#ffffff" stroke="#a9bcd8" stroke-width="4"/>'
+    for i in range(6):
+        y = 250 + i * 36; g += f'<path d="M{1192 + i * 3} {y} H{1308 - i * 3}" stroke="{["#3e9a41", "#3e9a41", "#2f6fd6", "#2f6fd6", "#e0453a", "#e0453a"][i]}" stroke-width="4"/>'
+    g += '<path d="M1226 40 H1274 L1268 200 H1232 Z" fill="#c8302a" stroke="#1b1b2f" stroke-width="3"/><path d="M1234 44 H1266 L1262 196 H1238 Z" fill="#fff"/><path d="M1243 46 V196 M1257 46 V196" stroke="#c9d6ea" stroke-width="3"/><rect x="1206" y="14" width="88" height="40" rx="5" fill="#8a5a30" stroke="#1b1b2f" stroke-width="3"/><path d="M1200 18 Q1250 -8 1300 18 Z" fill="#fff" stroke="#a9bcd8" stroke-width="2.5"/><rect x="1226" y="25" width="16" height="14" fill="#ffe38a" stroke="#1b1b2f" stroke-width="2"/><rect x="1258" y="25" width="16" height="14" fill="#ffe38a" stroke="#1b1b2f" stroke-width="2"/>'
+    k.out.append(g); k.rects.append([1180, 10, 140, 450])
+    for i, x in enumerate([1140, 1360]):
+        for j, y in enumerate([150, 260, 370]):
+            c = ['#e0453a', '#2f6fd6', '#ffcf2e'][(i + j) % 3]; k.out.append(f'<rect x="{x - 2}" y="{y}" width="5" height="46" fill="#5a3a1c"/><path d="M{x + 3} {y} l30 9 l-30 11 Z" fill="{c}" stroke="#1b1b2f" stroke-width="2"/>')
+    # skøytebane med is, striper og publikum av snøballer
+    k.out.append('<ellipse cx="386" cy="796" rx="218" ry="112" fill="#fbfdff" stroke="#a9bcd8" stroke-width="4"/><ellipse cx="380" cy="790" rx="192" ry="92" fill="#bfe1f5" stroke="#8fc3e2" stroke-width="3"/><path d="M250 760 Q330 720 420 752 M300 830 Q400 860 500 800 M420 790 Q470 770 520 786" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9"/><ellipse cx="320" cy="756" rx="60" ry="14" fill="#fff" opacity=".35"/>')
+    # OL-ilden
+    k.out.append('<circle cx="300" cy="240" r="76" fill="#ffb34a" opacity=".2"/><ellipse cx="304" cy="338" rx="46" ry="11" fill="#000" opacity=".2"/><path d="M270 336 L282 262 H318 L330 336 Z" fill="#c9ced6" stroke="#1b1b2f" stroke-width="3"/><path d="M250 246 H350 L332 272 H268 Z" fill="#e0b03a" stroke="#1b1b2f" stroke-width="3"/><path d="M262 246 Q258 196 284 214 Q294 160 314 208 Q344 196 338 246 Z" fill="#ff6a1e"/><path d="M282 246 Q284 214 300 224 Q312 200 322 246 Z" fill="#ffe36b"/>'); k.rects.append([268, 270, 64, 68])
+    # seierspall
+    k.out.append('<g transform="translate(960 850)"><ellipse cx="66" cy="62" rx="84" ry="10" fill="#000" opacity=".18"/><rect x="0" y="24" width="44" height="36" fill="#c4ccd6" stroke="#1b1b2f" stroke-width="3"/><rect x="44" y="0" width="44" height="60" fill="#ffcf2e" stroke="#1b1b2f" stroke-width="3"/><rect x="88" y="34" width="44" height="26" fill="#d08a4a" stroke="#1b1b2f" stroke-width="3"/><g font-family="Trebuchet MS, sans-serif" font-weight="900" text-anchor="middle" fill="#1b1b2f"><text x="22" y="51" font-size="24">2</text><text x="66" y="42" font-size="30">1</text><text x="110" y="56" font-size="20">3</text></g></g>'); k.rects.append([960, 862, 132, 50])
+    snomann(k, 1130, 700, 1.2, '#2f6fd6'); snomann(k, 560, 400, .95, '#e0453a')
+    lys(k, 180, 700, 250, 690, 5, 8)
+    scatter(k, 24, boxes_for([[(-30, 550), (800, 560), (1630, 560)], [(800, -30), (800, 560)]]) + [[1110, 0, 300, 560], [600, 260, 400, 140], [150, 660, 470, 260], [210, 150, 180, 220], [930, 820, 190, 110], [1080, 600, 100, 120], [510, 310, 100, 110]])
 k9 = placeholder('kart9', 9, ['M-30 550 C200 552 600 558 800 560', 'M800 560 C1000 560 1400 560 1630 560', 'M800 -30 C800 120 800 360 800 560'], (800, 560), 'OL-PARKEN', d9)
 open('kart9.svg', 'w').write(k9.svg()); R9 = k9.rects
 

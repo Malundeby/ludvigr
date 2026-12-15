@@ -15,7 +15,7 @@ const envFind = re => { for (const k of Object.keys(process.env)) if (re.test(k)
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || envFind(/REST_API_URL$|REDIS_REST_URL$/);
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || envFind(/REST_API_TOKEN$|REDIS_REST_TOKEN$/);
 const START_CASH = 100;
-const TOP_GAMES = ['fiske', 'ved', 'labyrint', 'kjerre', 'billett', 'post', 'stol', 'leker', 'hytte', 'ender', 'ro', 'honer', 'pinnsvin', 'bil', 'sno', 'sledetur', 'pickup'];
+const TOP_GAMES = ['fiske', 'ved', 'labyrint', 'kjerre', 'billett', 'post', 'stol', 'leker', 'hytte', 'ender', 'ro', 'honer', 'pinnsvin', 'bil', 'sno', 'sledetur', 'pickup', 'hopp', 'pakk', 'struts'];
 // spill der lavest er best (tid i tideler av sekunder)
 const TOP_LOW = ['kjerre', 'bil'];
 // Sledeturen teller poeng fra 9. desember 2026 (før: gaver), så den har en ny liste

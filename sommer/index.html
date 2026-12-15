@@ -439,6 +439,7 @@
 <script src="games/regn.js"></script>
 <script src="games/pinnsvin.js"></script>
 <script src="games/bil.js"></script>
+<script src="liv.js"></script>
 <script src="musikk.js"></script>
 <script src="stier.js"></script>
 <script src="bygg.js"></script>
@@ -838,11 +839,13 @@
     finger.x = e.clientX; finger.y = e.clientY;
     if (!finger.hold && Math.hypot(finger.x - finger.sx, finger.y - finger.sy) > TAP_MOVE) finger.hold = true;
   });
+  let liv = null;
   const endFinger = e => {
     if (!finger || e.pointerId !== finger.id) return;
     const f = finger; finger = null;
     if (e.type !== 'pointerup' || f.hold || performance.now() - f.t >= HOLD_MS) return;
     if (paused() || gjLocked() || spectating()) return;
+    if (liv && liv.tap(e.clientX / scale + camX, e.clientY / scale + camY)) return;
     startRoute(S.map, e.clientX / scale + camX, e.clientY / scale + camY);
   };
   view.addEventListener('pointerup', endFinger);
@@ -1017,7 +1020,7 @@
     armL.setAttribute('cy', 34 + sw * 0.6); armR.setAttribute('cy', 34 - sw * 0.6);
     if (!pz) needs(dt, mag > 0);
     moveOthers(dt); netTick(); if (window.BY) BY.updateNpcs(dt); butterflies(dt); bathCheck(dt);
-    camDt = dt; place(); updateNear(false);
+    camDt = dt; place(); updateNear(false); if (liv) liv.frame(dt, scale, camX, camY);
     saveT += dt; if (saveT > 2 && G && !netFrame) { saveT = 0; store.set('som-p-' + P, snapshot()); if (mag > 0 || G.x !== Math.round(S.x)) { G.ts = Date.now(); dirty = true; } }
     netFrame = false;
     measure(t, pz);
@@ -1499,6 +1502,9 @@
     else if (kind === 'bad') { tone(300, 180, 0.35, 'sawtooth', 0.06); }
     else if (kind === 'win') { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0, 0.3, 'triangle', 0.14, i * 0.11)); }
     else if (kind === 'pop') tone(500, 900, 0.08, 'sine', 0.15);
+    else if (kind === 'mjau') { tone(520, 880, 0.16, 'triangle', 0.1); tone(880, 420, 0.34, 'triangle', 0.1, 0.15); }
+    else if (kind === 'pip') { tone(2200, 2900, 0.07, 'sine', 0.08); tone(2500, 3100, 0.07, 'sine', 0.08, 0.11); }
+    else if (kind === 'bae') [0, 0.07, 0.14, 0.21, 0.28].forEach((d, i) => tone(i % 2 ? 330 : 390, 0, 0.08, 'sawtooth', 0.05, d));
     else if (kind === 'tick') tone(1200, 0, 0.04, 'square', 0.04);
     else if (kind === 'splash') tone(900, 120, 0.3, 'sawtooth', 0.04);
     else if (kind === 'chop') tone(160, 60, 0.18, 'square', 0.12);
@@ -1614,6 +1620,9 @@
   $('who').addEventListener('pointerdown', e => e.stopPropagation());
   [S.x, S.y] = freeSpot(S.map, S.x, S.y);
   place();
+  // dyr og fotspor på kartet (liv.js)
+  liv = LIV.init({ view, S, W, H, season: 'sommer', blocked, free: freeSpot, toast, sfx, say, G: () => G, save: markDirty, lett: () => LETT,
+    earn: n => { G.coins += n; markDirty(); hud(); }, hidden: () => !started || !G || !!spectating() || (window.BY && BY.active()) });
   requestAnimationFrame(frame);
 })();
 </script>

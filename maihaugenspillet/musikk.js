@@ -159,6 +159,7 @@ window.MUSIC = (() => {
     seq(h, t, e, mel[i], { type: 'triangle', vol: 0.03, len: 0.14 });
     return e * 8;
   };
+  S.hopp = S.sledetur; S.pakk = S.butikk; S.struts = S.honer;
   S.kiosk = S.butikk; S.billett = S.butikk;
   return S;
 })();

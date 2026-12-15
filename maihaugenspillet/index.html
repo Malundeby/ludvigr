@@ -504,8 +504,12 @@
 <script src="games/vekt.js"></script>
 <script src="games/sno.js"></script>
 <script src="nyekart.js"></script>
+<script src="liv.js"></script>
 <script src="musikk.js"></script>
 <script src="jul.js"></script>
+<script src="games/hopp.js"></script>
+<script src="games/pakk.js"></script>
+<script src="games/struts.js"></script>
 <script src="games/verksted.js"></script>
 <script src="games/flytur.js"></script>
 <script src="stier.js"></script>
@@ -518,9 +522,15 @@
   const NK = window.NYE_KART || {};
   const newMap = (k, title, signs, extra) => Object.assign({ title, col: { rects: (NK[k] || []).slice(), polys: [], docks: [] }, stations: [], names: [], signs, areas: [] }, extra || {});
   D.kart5 = { title: 'Nybygda', col: { rects: Bygg.FOREST.kart5.slice(), polys: [], docks: [] }, stations: [], names: [], signs: [[700, 1050, '↓ Til Byen'], [1360, 500, 'Barnas gård →']], areas: [[560, 470, 'NYBYGDA']] };
-  D.kart6 = newMap('kart6', 'Barnas gård', [[40, 490, '← Nybygda'], [1330, 490, 'Julemarkedet →'], [830, 1040, '↓ Nissens verksted']], { soon: true });
-  D.kart7 = newMap('kart7', 'Julemarkedet', [[40, 490, '← Barnas gård'], [930, 1040, '↓ Setrene']], { soon: true });
-  D.kart9 = newMap('kart9', 'OL-parken', [[40, 480, '← Bygda sør'], [1350, 490, 'Bygda nord →'], [830, 30, '↑ Nissens verksted']], { soon: true });
+  D.kart6 = newMap('kart6', 'Barnas gård', [[40, 490, '← Nybygda'], [1330, 490, 'Julemarkedet →'], [830, 1040, '↓ Nissens verksted']], {
+    stations: [{ n: 'struts', icon: '🥕', place: 'Strutsegården', game: 'Mat strutsene', say: 'mate strutsene med maten de ønsker seg', lx: 1060, ly: 690, r: [1030, 735, 380, 190] }],
+    names: [[290, 378, 'Låven'], [300, 925, 'Sauehuset']] });
+  D.kart7 = newMap('kart7', 'Julemarkedet', [[40, 490, '← Barnas gård'], [930, 1040, '↓ Setrene']], {
+    stations: [{ n: 'pakk', icon: '🎁', place: 'Gaveboden', game: 'Gavepakking', say: 'pakke inn gaver til dyrene på julemarkedet', lx: 430, ly: 270, r: [440, 310, 210, 130] }],
+    names: [[455, 905, 'Pepperkaker'], [1130, 905, 'Varm saft']] });
+  D.kart9 = newMap('kart9', 'OL-parken', [[40, 480, '← Bygda sør'], [1350, 490, 'Bygda nord →'], [830, 30, '↑ Nissens verksted']], {
+    stations: [{ n: 'hopp', icon: '⛷️', place: 'Hoppbakken', game: 'Skihopp', say: 'hoppe på ski så langt du kan. Du får tre hopp', lx: 1060, ly: 430, r: [1180, 60, 140, 410] }],
+    names: [[300, 350, 'OL-flammen'], [380, 900, 'Skøytebanen']] });
   D.kart8 = newMap('kart8', 'Nissens verksted', [[30, 290, '← Byen'], [1390, 290, 'Setrene →'], [830, 30, '↑ Barnas gård'], [830, 1040, '↓ OL-parken']], {
     areas: [[60, 1010, 'NISSENS VERKSTED']],
     names: [[140, 750, 'Nissebua'], [1330, 765, 'Pakkeloftet'], [180, 980, 'Stabburet'], [1350, 980, 'Reinsdyrfjøset']],
@@ -574,7 +584,7 @@
   // kofta til Nils er alltid rød. Spillerne skilles på bokstaven over hodet.
   const KOFTE = '#b3242a';
   // Regnekampen er flyttet fra Skolestua til energisenteret. slede og energi er stedene i Nissens verksted.
-  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'sledetur', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 9: 'pinnsvin', 5: 'pickup', sno: 'sno', slede: 'slede', energi: 'energi' };
+  const GAMES = { 16: 'fiske', 8: 'ved', 14: 'labyrint', 19: 'sledetur', 21: 'billett', 1: 'post', 3: 'stol', 4: 'leker', 10: 'hytte', 12: 'ender', 17: 'ro', 18: 'honer', 9: 'pinnsvin', 5: 'pickup', sno: 'sno', hopp: 'hopp', pakk: 'pakk', struts: 'struts', slede: 'slede', energi: 'energi' };
   const SPECIAL = { slede: 1, energi: 1 };
   const RENAME = { 14: 'Eplejakten', 19: 'Sledeturen', 17: 'Ro og fisk', 5: 'Gaveløpet' };
   const SAYNAME = { 14: 'plukke epler og passe deg for biene', 19: 'kjøre slede ned fjellsida og samle gaver og godteri', 17: 'ro rundt og fiske', 5: 'kjøre gaver med pickupen Lynraketten ned til OL-bakken' };
@@ -979,11 +989,13 @@
     finger.x = e.clientX; finger.y = e.clientY;
     if (!finger.hold && Math.hypot(finger.x - finger.sx, finger.y - finger.sy) > TAP_MOVE) finger.hold = true;
   });
+  let liv = null;
   const endFinger = e => {
     if (!finger || e.pointerId !== finger.id) return;
     const f = finger; finger = null;
     if (e.type !== 'pointerup' || f.hold || performance.now() - f.t >= HOLD_MS) return;
     if (paused() || gjLocked() || spectating()) return;
+    if (liv && liv.tap(e.clientX / scale + camX, e.clientY / scale + camY)) return;
     startRoute(S.map, e.clientX / scale + camX, e.clientY / scale + camY);
   };
   view.addEventListener('pointerup', endFinger);
@@ -1084,13 +1096,25 @@
   const paused = () => $('card').style.display === 'flex' || $('enModal').style.display === 'flex' || $('setModal').style.display === 'flex' || started === false || MG.isOpen() || $('bigmap').style.display === 'flex' || (window.BY && BY.active());
   let last = performance.now(), saveT = 0;
   const footL = $('footL'), footR = $('footR'), armL = $('armL'), armR = $('armR');
+  // skøytebanen i OL-parken: Nils glir videre og snurrer når man slipper
+  const ICE = { map: 'kart9', x: 380, y: 790, rx: 180, ry: 82 }; let iceV = [0, 0], iceT = 0;
+  function skate(ix, iy, dt, pz) {
+    iceT = Math.max(0, iceT - dt);
+    const on = !pz && !auto && S.map === ICE.map && ((S.x - ICE.x) / ICE.rx) ** 2 + ((S.y - ICE.y) / ICE.ry) ** 2 < 1;
+    if (!on) { iceV = [ix, iy]; return [ix, iy]; }
+    if (!iceT) { sfx('whoosh'); toast('⛸️ DU GÅR PÅ SKØYTER!', 1800); } iceT = 12;
+    const k = Math.min(1, dt * (ix || iy ? 2.2 : .7)); iceV = [iceV[0] + (ix * 1.7 - iceV[0]) * k, iceV[1] + (iy * 1.7 - iceV[1]) * k];
+    if (!ix && !iy) { if (Math.hypot(...iceV) < .06) iceV = [0, 0]; else S.ang += dt * 9 * Math.min(1, Math.hypot(...iceV)); }
+    return iceV;
+  }
   let fdt = 1 / 60;
   function frame(t) {
     const raw = Math.min(0.05, Math.max(0, t - last) / 1000); last = t;
     const dt = fdt = Math.abs(raw - fdt) > .012 ? raw : fdt + (raw - fdt) * .25;
     // mens et minispill er åpent, trenger ikke kartet bak å tegnes
     if (MG.isOpen()) { gjTick(); netTick(); requestAnimationFrame(frame); return; }
-    const pz = paused(), [ix, iy] = pz || gjLocked() ? [0, 0] : input();
+    const pz = paused(); let [ix, iy] = pz || gjLocked() ? [0, 0] : input();
+    [ix, iy] = skate(ix, iy, dt, pz);
     gjTick();
     const mag = Math.hypot(ix, iy);
     if (mag > 0 && !switching) {
@@ -1128,7 +1152,7 @@
     armL.setAttribute('cy', 34 + sw * 0.6); armR.setAttribute('cy', 34 - sw * 0.6);
     if (!pz) needs(dt, mag > 0);
     moveOthers(dt); netTick(); if (window.BY) BY.updateNpcs(dt);
-    camDt = dt; place(); updateNear(false);
+    camDt = dt; place(); updateNear(false); if (liv) liv.frame(dt, scale, camX, camY);
     if (G && !pz) hideTick(dt);
     if (arriveOpen && !auto) { const k = arriveOpen; arriveOpen = null; if (nearSt && nearSt.n === k && !paused()) openCard(); }
     saveT += dt; if (saveT > 2 && G && !netFrame) { saveT = 0; store.set('mh-p-' + P, snapshot()); if (mag > 0 || G.x !== Math.round(S.x)) { G.ts = Date.now(); dirty = true; } }
@@ -1194,7 +1218,7 @@
   const TOP_NAMES = { fiske: 'FISKE', ved: 'HOGG VED', labyrint: 'EPLEJAKTEN', kjerre: 'HEST OG KJERRE', billett: 'BILLETTLUKA', post: 'SORTER BREVENE', stol: 'LAG EN STOL', leker: 'FINN LEKENE', hytte: 'BYGG EN HYTTE', ender: 'MAT ENDENE', ro: 'RO OG FISK', honer: 'FANG HØNENE', pinnsvin: 'PINNSVINET OG EPLENE' };
   TOP_NAMES.pickup = 'GAVELØPET';
   TOP_NAMES.sledetur = 'SLEDETUREN';
-  TOP_NAMES.sno = 'SNØBALLKRIGEN';
+  TOP_NAMES.sno = 'SNØBALLKRIGEN'; TOP_NAMES.hopp = 'SKIHOPP'; TOP_NAMES.pakk = 'GAVEPAKKING'; TOP_NAMES.struts = 'MAT STRUTSENE';
   // --- medaljer: hver spiller har en egen topp 5 per spill, fylt med datamaskinens rekorder fra start ---
   // Plass 1 gir gull, 2 sølv og 3 bronse. Rekordene er forslag og justeres etter at Ludvig har prøvd.
   // low: lavest er best (tid). tenth: tallet er tideler av sekunder.
@@ -1204,6 +1228,7 @@
     stol: { u: 'KR', r: [60, 40, 20, 12, 6] }, leker: { u: 'LEKER', r: [22, 15, 9, 5, 2] }, hytte: { u: 'KR', r: [40, 28, 16, 10, 5] },
     ender: { u: 'POENG', r: [12, 9, 6, 4, 2] }, ro: { u: 'KR', r: [50, 32, 16, 10, 5] }, honer: { u: 'KR', r: [30, 20, 12, 8, 4] },
     pinnsvin: { u: 'EPLER', r: [60, 40, 22, 12, 6] }, pickup: { u: 'POENG', r: [115, 95, 75, 55, 35] },
+    hopp: { u: 'M', r: [112, 98, 80, 60, 40] }, pakk: { u: 'GAVER', r: [13, 10, 7, 4, 2] }, struts: { u: 'POENG', r: [30, 22, 14, 8, 3] },
     sno: { u: 'BLINKER', r: [24, 18, 12, 7, 3] }, sledetur: { u: 'POENG', r: [40, 32, 24, 16, 8], v: 2 }
   };
   const BOTS = ['Rudolf Rødnese', 'Pepperkake-Per', 'Trollet Tobias', 'Snømannen Sven', 'Bestemor Rakett', 'Grøtnissen Gunnar', 'Isbjørnen Isak'];
@@ -1732,7 +1757,7 @@
   window.MH = { S, get G() { return G; }, get others() { return others; }, buildLabels: () => { buildLabels(); place(); }, get nearSt() { return nearSt; },
     routeTo: (k, x, y) => routeTo(k, x, y), startRoute: (k, x, y) => startRoute(k, x, y), get auto() { return auto; }, openCard: () => openCard(), openBigMap: () => openBigMap(), blocked: (k, x, y) => blocked(k, x, y), scoreGame: (g, v) => scoreGame(g, v), play: n => { for (const k in D) for (const st of D[k].stations) if (st.n === n) { G.energi = 100; startGame(st); return true; } } };
   // --- stort kart ---
-  const ICON = { slede: '🛷', energi: '⚡', fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', sledetur: '🦌', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮', pinnsvin: '🦔', pickup: '🛻', sno: '☃️' };
+  const ICON = { hopp: '⛷️', pakk: '🎁', struts: '🥕', slede: '🛷', energi: '⚡', fiske: '🎣', ved: '🪓', labyrint: '🍎', kjerre: '🐴', sledetur: '🦌', billett: '🎟️', post: '✉️', stol: '🛠️', leker: '🧸', hytte: '🏡', ender: '🦆', ro: '🚣', honer: '🐔', regn: '🧮', pinnsvin: '🦔', pickup: '🛻', sno: '☃️' };
   function openBigMap() {
     const vw = innerWidth - 24, vh = innerHeight - 150, cw = Math.min(vw / 3 - 6, (vh / 3 - 6) * W / H), ch = cw * H / W;
     let h = '';
@@ -1831,8 +1856,8 @@
   startTick(); setInterval(startTick, 500); JUL.sync().then(startTick);
 
   // --- historien: introduksjonen og julekalenderen ---
-  // Kart der de gjemte delene kan finnes (kartene som ikke er bygget ennå, kommer senere)
-  const READY_MAPS = ['kart1', 'kart2', 'kart3', 'kart4'];
+  // Kart der de gjemte delene kan finnes
+  const READY_MAPS = ['kart1', 'kart2', 'kart3', 'kart4', 'kart6', 'kart7', 'kart9'];
   function hostFor(extra) {
     return Object.assign({ shirt: KOFTE, say, sfx, bare: true, getCoins: () => G.coins, addCoins: n => { G.coins = Math.max(0, G.coins + n); markDirty(); hud(); },
       getMath: () => G.math, mathResult, apply: () => {}, noMath: true }, extra);
@@ -2109,6 +2134,9 @@
   $('who').addEventListener('pointerdown', e => e.stopPropagation());
   [S.x, S.y] = freeSpot(S.map, S.x, S.y);
   place();
+  // dyr og fotspor på kartet (liv.js)
+  liv = LIV.init({ view, S, W, H, season: 'vinter', blocked, free: freeSpot, toast, sfx, say, G: () => G, save: markDirty, lett: () => LETT,
+    earn: n => { G.coins += n; markDirty(); hud(); }, hidden: () => !started || !G || !!spectating() || (window.BY && BY.active()) });
   requestAnimationFrame(frame);
 })();
 </script>
