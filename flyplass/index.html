@@ -149,10 +149,10 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 document.body.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
-const HORIZON = 0xd6ecff;
+const HORIZON = 0xbfdcf5;
 scene.background = new THREE.Color(HORIZON);
-scene.fog = new THREE.Fog(HORIZON, 300, 1500);
-const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.15, 2500);
+scene.fog = new THREE.Fog(HORIZON, 450, 2700);
+const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.15, 3400);
 camera.position.set(0, 12, 40);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.48; controls.minDistance = 4; controls.maxDistance = 80; controls.enablePan = false;
@@ -170,13 +170,12 @@ scene.add(sun); scene.add(sun.target);
 const SUN_DIR = SUN_OFF.clone().normalize();
 const skyMat = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
-  uniforms: { top: { value: new THREE.Color(0x2f86e6) }, hor: { value: new THREE.Color(HORIZON) }, sunDir: { value: SUN_DIR }, sunCol: { value: new THREE.Color(0xffebbf) } },
+  uniforms: { top: { value: new THREE.Color(0x3a8ae6) }, hor: { value: new THREE.Color(HORIZON) }, sunDir: { value: SUN_DIR }, sunCol: { value: new THREE.Color(0xffebbf) } },
   vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: `uniform vec3 top, hor, sunDir, sunCol; varying vec3 vP;
-    void main(){ float h = clamp(vP.y, 0.0, 1.0); vec3 c = mix(hor, top, pow(h, 0.5));
-      float s = max(dot(normalize(vP), sunDir), 0.0); c += sunCol * (pow(s, 900.0) * 3.0 + pow(s, 10.0) * 0.18);
+    void main(){ float h = clamp(vP.y, 0.0, 1.0); vec3 c = mix(hor, top, pow(h, 0.62));
+      float s = max(dot(normalize(vP), sunDir), 0.0); c += sunCol * (pow(s, 1800.0) * 1.6 + pow(s, 10.0) * 0.12);
       gl_FragColor = vec4(c, 1.0);
-      #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
 const sky = new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16), skyMat);
@@ -212,20 +211,78 @@ function box(w, h, d, c, x, y, z, parent = scene) {
   m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m;
 }
 
+// ---------- Natur-shadere ----------
+// Én liten støytekstur gir variasjon i gress, åker, fjell, vann og asfalt uten store bildefiler.
+const NZ = 256, nzData = (function () {
+  const out = new Float32Array(NZ * NZ); let amp = 0.5;
+  for (let cells = 8; cells <= 128; cells *= 2) {
+    const g = new Float32Array(cells * cells).map(() => Math.random()), st = NZ / cells;
+    for (let y = 0; y < NZ; y++) for (let x = 0; x < NZ; x++) {
+      const gx = x / st, gy = y / st, x0 = gx | 0, y0 = gy | 0, x1 = (x0 + 1) % cells, y1 = (y0 + 1) % cells;
+      let fx = gx - x0, fy = gy - y0; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+      out[y * NZ + x] += amp * ((g[y0 * cells + x0] * (1 - fx) + g[y0 * cells + x1] * fx) * (1 - fy) + (g[y1 * cells + x0] * (1 - fx) + g[y1 * cells + x1] * fx) * fy);
+    }
+    amp *= 0.5;
+  }
+  let lo = 1, hi = 0; out.forEach(v => { lo = Math.min(lo, v); hi = Math.max(hi, v); });
+  return out.map(v => (v - lo) / (hi - lo));
+})();
+function nz(x, y) {                                // samme støy i JavaScript, gjentas for hver hele enhet
+  x = (x - Math.floor(x)) * NZ; y = (y - Math.floor(y)) * NZ; const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, X = (x0 + 1) % NZ, Y = (y0 + 1) % NZ, a = x0 % NZ, b = y0 % NZ;
+  return (nzData[b * NZ + a] * (1 - fx) + nzData[b * NZ + X] * fx) * (1 - fy) + (nzData[Y * NZ + a] * (1 - fx) + nzData[Y * NZ + X] * fx) * fy;
+}
+const nzTex = (function () {
+  const d = new Uint8Array(NZ * NZ * 4); nzData.forEach((v, i) => { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v * 255; d[i * 4 + 3] = 255; });
+  const t = new THREE.DataTexture(d, NZ, NZ); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+})();
+const NU = { nzT: { value: nzTex }, uTime: { value: 0 }, uNight: { value: 0 } };
+// vW = sted i verden, vL = meter fra midten av flata, vS = størrelsen på flata, vNw = retningen flata peker
+function worldMat(o, frag, normal = "") {
+  const m = stdMat(o);
+  m.onBeforeCompile = s => {
+    Object.assign(s.uniforms, NU);
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW; varying vec3 vNw; varying vec2 vL; varying vec2 vS;")
+      .replace("#include <project_vertex>", `#include <project_vertex>
+        vec4 wq = vec4(transformed, 1.0); vec3 wn = normal; vS = vec2(1.0);
+        #ifdef USE_INSTANCING
+          wq = instanceMatrix * wq; wn = mat3(instanceMatrix) * wn; vS = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[2].xyz));
+        #endif
+        vW = (modelMatrix * wq).xyz; vNw = mat3(modelMatrix) * wn; vL = position.xz * vS;`);
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
+        varying vec3 vW; varying vec3 vNw; varying vec2 vL; varying vec2 vS; uniform sampler2D nzT; uniform float uTime, uNight;
+        float nzf(vec2 p) { return texture2D(nzT, p).r; }`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        { vec3 col = diffuseColor.rgb; float dist = distance(vW, cameraPosition); ${frag} diffuseColor.rgb = col; }`)
+      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + normal);
+  };
+  m.customProgramCacheKey = () => frag + normal; return m;
+}
+// Alt som ligger flatt på bakken tegnes i fast rekkefølge, lag på lag, så ingenting flimrer når man flyr høyt.
+const LAY = { grass: 0, pad: 1, forest: 2, field: 3, sand: 4, water: 5, isle: 6, isleGrass: 7, road: 8, shoulder: 10, taxi: 11, runway: 12, rwEnd: 13 };
+const flatGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+function layer(m, l) {
+  m.renderOrder = -8 + l * 0.2; m.material.depthTest = false; m.material.depthWrite = false; m.castShadow = false; m.receiveShadow = true; m.userData.dyn = true;
+  if (!m.parent) scene.add(m); return m;
+}
+function flat(w, d, mat, x, z, l) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), mat); m.position.set(x, 0.05, z); return layer(m, l); }
+const GRASS_FRAG = `
+  float g1 = nzf(vW.xz / 1500.0), g2 = nzf(vW.xz / 310.0 + 0.37), g3 = nzf(vW.xz / 47.0);
+  col *= mix(vec3(0.55, 0.62, 0.50), vec3(0.98, 0.82, 0.70), smoothstep(0.25, 0.75, g1 * 0.6 + g2 * 0.4));
+  col = mix(col, vec3(0.42, 0.40, 0.17), smoothstep(0.62, 0.85, g2) * 0.4);
+  col *= 0.82 + 0.36 * g3;`;
+
 // ---------- Bakke, vei, rullebane ----------
-const grass = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000), texMat(TEX.grass, 3000, 3000, { roughness: 1 }));
-grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true; scene.add(grass);
+const HZ = -112;                                    // midten av hjemmerullebanen
+const grass = new THREE.Mesh(new THREE.PlaneGeometry(30000, 30000), worldMat({ map: (() => { const m = TEX.grass.clone(); m.repeat.set(3000, 3000); m.needsUpdate = true; return m; })(), roughness: 1 }, GRASS_FRAG));
+grass.rotation.x = -Math.PI / 2; layer(grass, LAY.grass);
 box(140, 0.1, 70, texMat(TEX.asphalt, 20, 10, { color: 0xc4c4cc }), 0, 0.05, -45);          // oppstillingsplass
 box(160, 0.1, 10, texMat(TEX.asphalt, 30, 2), 0, 0.06, 30);           // vei
 for (let x = -75; x < 80; x += 10) box(4, 0.02, 0.4, 0xffffff, x, 0.12, 30);
 box(80, 0.1, 14, texMat(TEX.pavers, 20, 3.5), 0, 0.06, 18);            // fortau / parkering
 for (let x = -37.5; x <= 37.5; x += 5) if (Math.abs(x) > 4) box(0.15, 0.02, 4.5, 0xffffff, x, 0.12, 19.5);   // parkeringslinjer
 box(160, 0.3, 0.4, 0xd0d0d6, 0, 0.15, 24.8); box(160, 0.3, 0.4, 0xd0d0d6, 0, 0.15, 11.2);   // fortauskanter
-box(400, 0.1, 30, texMat(TEX.asphalt, 60, 5, { color: 0x9a9aa2 }), 0, 0.07, -100);          // rullebane
 for (const sx of [-1, 1]) box(120, 0.1, 75, texMat(TEX.asphalt, 17, 10, { color: 0xc4c4cc }), sx * 130, 0.05, -47.5);   // plass til flere fly
 box(140, 0.1, 5, texMat(TEX.asphalt, 20, 1, { color: 0xc4c4cc }), 0, 0.05, -82.5);
-for (const z of [-114, -86]) box(400, 0.02, 0.5, 0xffffff, 0, 0.13, z);
-for (let x = -190; x < 200; x += 14) box(7, 0.02, 0.8, 0xffffff, x, 0.13, -100);
 box(10, 0.1, 30, texMat(TEX.asphalt, 2, 6), -60, 0.065, -80);         // taksebane
 box(0.3, 0.02, 30, 0xffd200, -60, 0.12, -80); box(0.3, 0.02, 40, 0xffd200, -6, 0.12, -45);
 // biler
@@ -380,7 +437,7 @@ function makePlane(color, tailColor) {
 }
 const myPlane = makePlane(0xe0457b, 0x2b3a8c);       // døra ved x = -6 + 10 = 4
 myPlane.position.set(-6, 4, -26);
-const plane3 = makePlane(0x5b8cff); plane3.position.set(-180, 4, -100);
+const plane3 = makePlane(0x5b8cff); plane3.position.set(-180, 4, HZ);
 const planeWall = [-30, 18, -29, -23]; walls.push(planeWall); // flyet
 let plane3speed = 0;
 
@@ -1075,7 +1132,7 @@ function enterCockpit() {
   walls.splice(walls.indexOf(planeWall), 1); plane3.visible = false; myPlane.rotation.order = "YZX";
   scene.fog.near = 700; scene.fog.far = 3500; camera.far = 4000; camera.updateProjectionMatrix();
   camToCockpit(); hud.style.display = "block"; fpad.style.display = "grid"; buildMapBg();
-  { const { x, z } = myPlane.position; taxiRoute = x < -70 ? [[x, z], [x, -100], [-140, -100]] : [[x, z], [x, -80], [-60, -80], [-60, -100], [-140, -100]]; }
+  { const { x, z } = myPlane.position; taxiRoute = x < -70 ? [[x, z], [x, HZ], [-200, HZ]] : [[x, z], [x, -80], [-60, -80], [-60, HZ], [-200, HZ]]; }
   if (planeType === "liner") buildCabin(); fogBase = { near: 700, far: 3500 }; const wa = rr(0, 6.28); wind.x = Math.cos(wa) * 2; wind.z = Math.sin(wa) * 2; applyWeather("sol"); fl.fuel = 20;
   document.getElementById("help").style.display = "none";
   say("Velkommen i cockpiten, kaptein! Trykk på " + CHECK[step][0] + ".");
@@ -1135,20 +1192,36 @@ function taxiStep(dt) {
 // Flyging
 const fl = { thr: 0, spd: 0, h: 0, p: 0, r: 0, air: false, landed: false, fuel: 20, gear: true, flaps: 0, engOut: 0, cracked: false, emergency: false, vs: 0, from: null };
 let wonMsg = false, landRw = null;
-// Rullebaner
+// Rullebaner. «of» betyr en ekstra bane ved siden av hovedbanen på samme flyplass.
 const LX = 4000, LZ = -1500;
 const RUNWAYS = [
-  { name: "HJEM", x1: -200, x2: 200, z: -100, w: 30 },
-  { name: "LONDON", x1: LX - 225, x2: LX + 225, z: LZ, w: 34, c: 0xc8102e, col: "#c8102e" },
-  { name: "PARIS", x1: 3000, x2: 3420, z: 1900, w: 32, c: 0x1f4fa8, col: "#1f4fa8" },
-  { name: "TROMSØ", x1: 0, x2: 400, z: -3300, w: 30, c: 0x2fa37a, col: "#2fa37a", snow: true },
-  { name: "ØYA", x1: -1050, x2: -830, z: 1700, w: 26, c: 0xff8c1a, col: "#ff8c1a", island: true },
+  { name: "HJEM", x1: -300, x2: 660, z: HZ, w: 46 },
+  { name: "LONDON", x1: LX - 450, x2: LX + 510, z: LZ, w: 48, c: 0xc8102e, col: "#c8102e" },
+  { name: "PARIS", x1: 2800, x2: 3760, z: 1900, w: 46, c: 0x1f4fa8, col: "#1f4fa8" },
+  { name: "TROMSØ", x1: 0, x2: 840, z: -3300, w: 44, c: 0x2fa37a, col: "#2fa37a", snow: true },
+  { name: "ØYA", x1: -1200, x2: -600, z: 1700, w: 38, c: 0xff8c1a, col: "#ff8c1a", island: true },
+  { name: "OSLO", x1: 1200, x2: 2160, z: -1750, w: 46, c: 0x7a4fd0, col: "#7a4fd0" },
+  { name: "KAIRO", x1: 3300, x2: 4260, z: -3550, w: 46, c: 0xd08a10, col: "#b87608", desert: true },
 ];
-const LONDON = RUNWAYS[1], HOME = RUNWAYS[0], PAR = RUNWAYS[2], TRO = RUNWAYS[3], ISL = RUNWAYS[4];
+const [HOME, LONDON, PAR, TRO, ISL, OSL, KAI] = RUNWAYS;
+for (const m of [HOME, LONDON, OSL, PAR]) RUNWAYS.push({ name: m.name, of: m, x1: m.x1, x2: m.x2, z: m.z - 125, w: 42 });
 fl.from = HOME;
-const SEA = { x0: ISL.x1 - 700, x1: ISL.x2 + 700, z0: ISL.z - 650, z1: ISL.z + 850 };
-const ISLAND = { x0: ISL.x1 - 100, x1: ISL.x2 + 100, z0: ISL.z - 80, z1: ISL.z + 180 };
-const SNOW = { x0: TRO.x1 - 700, x1: TRO.x2 + 900, z0: TRO.z - 600, z1: TRO.z + 600 };
+const SEA = { x0: ISL.x1 - 650, x1: ISL.x2 + 650, z0: ISL.z - 650, z1: ISL.z + 850 };
+const SNOW = { x0: TRO.x1 - 900, x1: TRO.x2 + 900, z0: TRO.z - 750, z1: TRO.z + 750 };
+const DESERT = { x0: KAI.x1 - 800, x1: KAI.x2 + 900, z0: KAI.z - 650, z1: KAI.z + 850 };
+// Myke former for hav, øy og innsjøer
+const blobR = (b, a) => 0.9 + 0.05 * Math.sin(2 * a + b.s) + 0.035 * Math.sin(3 * a + b.s * 2) + 0.015 * Math.sin(7 * a + b.s);
+const inBlob = (b, x, z, pad = 0) => { const dx = x - b.x, dz = z - b.z, a = Math.atan2(dz / b.rz, dx / b.rx); return Math.hypot(dx, dz) < blobR(b, a) * Math.hypot(Math.cos(a) * b.rx, Math.sin(a) * b.rz) + pad; };
+const SEAB = { x: (SEA.x0 + SEA.x1) / 2, z: (SEA.z0 + SEA.z1) / 2, rx: 950, rz: 750, s: 1 };
+const ISLB = { x: (ISL.x1 + ISL.x2) / 2, z: ISL.z + 25, rx: 440, rz: 150, s: 0 };
+const LAKES = [[1450, 520, 210, 160, 2], [4330, 520, 190, 290, 4], [-1000, -1400, 330, 220, 1], [2150, 1150, 230, 170, 5], [1650, -1180, 360, 120, 3], [1200, 2250, 260, 200, 2.6], [-1300, -2300, 220, 170, 0.6]].map(([x, z, rx, rz, s]) => ({ x, z, rx, rz, s }));
+const RIVERS = [
+  [[2720, -2600], [2700, -2000], [2660, -1300], [2330, -800], [1950, -300], [1740, 160], [1480, 520], [1050, 850], [620, 1180], [100, 1500]],
+  [[5200, -900], [4850, -350], [4450, 100], [4330, 520], [4480, 1100], [4720, 1700], [4600, 2400], [4750, 3400]],
+].map(p => new THREE.CatmullRomCurve3(p.map(([x, z]) => new THREE.Vector3(x, 0, z))).getSpacedPoints(90));
+const RIVER_W = i => Math.sin(i * 0.5) * 4;
+const nearRiver = (x, z, pad) => RIVERS.some(r => r.some(p => Math.hypot(p.x - x, p.z - z) < 27 + pad));
+const nearWater = (x, z, pad) => LAKES.some(b => inBlob(b, x, z, pad)) || nearRiver(x, z, pad);
 const edgeItems = [], cloudCenters = [];
 let guideTo = LONDON, guideOn = false;
 const guide = new THREE.Group();
@@ -1174,6 +1247,7 @@ function updateGuide() {
   const t = guideTarget(P), d = t.clone().sub(guide.position);
   guide.rotation.set(0, Math.atan2(-d.z, d.x), Math.atan2(d.y, Math.hypot(d.x, d.z)) * 0.5, "YZX");
 }
+const mainRw = r => r && (r.of || r);               // begge banene hører til samme flyplass
 const onRunway = (x, z) => RUNWAYS.find(r => x > r.x1 - 5 && x < r.x2 + 5 && Math.abs(z - r.z) < r.w / 2 + 6);
 const mountains = [];
 let flying = true;
@@ -1203,7 +1277,7 @@ function flyStep(dt) {
     if (fl.landed) {
       fl.spd = Math.max(0, fl.spd - (3 + fl.spd * 0.35) * (fl.gear ? 1 : 1.8) * dt);
       if (!fl.gear && fl.spd > 3) for (const v of ENG) puff(myPlane.localToWorld(v.clone()).setY(0.6), 0xffaa22, 0.5, 0.4, new THREE.Vector3(rr(-4, 4), rr(2, 5), rr(-4, 4)));
-      if (fl.spd > 6 && !onRunway(P.x, P.z)) return crash(onSea(P.x, P.z) ? "Plask! Flyet trillet ut i sjøen! 🌊" : "Flyet trillet av rullebanen og ut i gresset!");
+      if (fl.spd > 6 && !onRunway(P.x, P.z)) return crash(onSea(P.x, P.z) ? "Plask! Flyet trillet ut i vannet! 🌊" : "Flyet trillet av rullebanen og ut i gresset!");
       if (fl.spd < 0.5 && phase === "fly") onStopped();
     } else if (fl.spd > rotSpd) hint("Fart nok! Trykk ↑ for å ta av!");
     if (pitchIn > 0.3 && fl.spd > rotSpd) { fl.p += dt * 0.4; fl.air = true; fl.landed = false; }
@@ -1234,7 +1308,7 @@ function flyStep(dt) {
     if (fl.air) {               // touchdown
       fl.air = false;
       if (fl.p < -0.3) return crash("For bratt! Flyet krasjet i bakken. Kom inn slakere neste gang.");
-      if (!onRunway(P.x, P.z)) return crash(onSea(P.x, P.z) ? "Plask! Du landet i sjøen! 🌊 Sikt på rullebanen neste gang." : "Du landet utenfor rullebanen! Se på kartet og prøv igjen.");
+      if (!onRunway(P.x, P.z)) return crash(onSea(P.x, P.z) ? "Plask! Du landet i vannet! 🌊 Sikt på rullebanen neste gang." : "Du landet utenfor rullebanen! Se på kartet og prøv igjen.");
       landRw = onRunway(P.x, P.z); touchdown(vs);
     }
     if (fl.p < 0) fl.p = 0;
@@ -1242,7 +1316,7 @@ function flyStep(dt) {
   if (P.y > 1500) { P.y = 1500; fl.p = Math.min(fl.p, 0); }
   for (const m of mountains) {
     const d = Math.hypot(P.x - m.x, P.z - m.z);
-    if (d < m.r && P.y < m.h * (1 - d / m.r)) return crash(m.tower ? "Du krasjet i Eiffeltårnet! Fly høyere over byen." : "Du krasjet i et fjell! Fly høyere over fjellene.");
+    if (d < m.r && P.y < m.h * (1 - d / m.r)) return crash(m.msg || "Du krasjet i et fjell! Fly høyere over fjellene.");
   }
   myPlane.rotation.set(fl.r, fl.h, fl.p);
   const alt = Math.max(0, P.y - 4);
@@ -1267,26 +1341,29 @@ function flyStep(dt) {
   hud.innerHTML = `🎯 ${guideTo.name} <b>${(dist / 1000).toFixed(1)} km</b> <span style="display:inline-block;transform:rotate(${-Math.PI / 2 - rel}rad)">➜</span> &nbsp; 💨 ${windTxt()}`;
   if (alt > 30 && !wonMsg) { try { localStorage.setItem(flownKey, "1"); } catch (e) {} wonMsg = true; say(`🎉 Du flyr! Sett hjulene opp (L) og flaps til 0 (F). Fly til ${guideTo.name}, se kartet.`); }
   recordFrame(dt);
-  if (frameN % 4 === 0) drawMap(); updateGuide();
+  if (frameN % 4 === 0) { drawMap(); papiTick(P); } updateGuide();
 }
 
 // Kart
 const mapC = document.getElementById("map"), mg = mapC.getContext("2d"), mapBg = document.createElement("canvas");
-const MAP = { x0: -1600, x1: 5200, z0: -4200, z1: 2600 };
+const MAP = { x0: -1900, x1: 5200, z0: -4400, z1: 2700 };
 const toMap = (x, z) => [(x - MAP.x0) / (MAP.x1 - MAP.x0) * mapC.width, (z - MAP.z0) / (MAP.z1 - MAP.z0) * mapC.height];
 const mapItems = { fields: [], forests: [], villages: [], cities: [] };
 function buildMapBg() {
   mapBg.width = mapC.width; mapBg.height = mapC.height; const g = mapBg.getContext("2d");
   g.fillStyle = "#6abf4b"; g.fillRect(0, 0, mapBg.width, mapBg.height);
   const rect = (R, c) => { const [a, b] = toMap(R.x0, R.z0), [c2, d2] = toMap(R.x1, R.z1); g.fillStyle = c; g.fillRect(a, b, c2 - a, d2 - b); };
-  rect(SNOW, "#f2f6fb"); rect(SEA, "#2a86c8"); rect(ISLAND, "#e9d9a6");
+  rect(SNOW, "#f2f6fb"); rect(DESERT, "#e6c27c");
+  const blob = (b, c) => { g.fillStyle = c; g.beginPath(); for (let a = 0; a < 6.28; a += 0.15) { const R = blobR(b, a), [x, z] = toMap(b.x + Math.cos(a) * R * b.rx, b.z + Math.sin(a) * R * b.rz); g.lineTo(x, z); } g.fill(); };
   mapItems.fields.forEach(f => { const [x, z] = toMap(f.x - f.w / 2, f.z - f.d / 2), [x2, z2] = toMap(f.x + f.w / 2, f.z + f.d / 2); g.fillStyle = f.mc; g.fillRect(x, z, Math.max(1, x2 - x), Math.max(1, z2 - z)); });
+  g.strokeStyle = "#2a86c8"; g.lineWidth = 2.5; RIVERS.forEach(r => { g.beginPath(); r.forEach(p => g.lineTo(...toMap(p.x, p.z))); g.stroke(); });
+  blob(SEAB, "#2a86c8"); blob(ISLB, "#e9d9a6"); LAKES.forEach(b => blob(b, "#2a86c8"));
   mapItems.forests.forEach(f => { const [x, z] = toMap(f.x, f.z); g.fillStyle = "#2f7a3a"; g.beginPath(); g.arc(x, z, 4, 0, 7); g.fill(); });
   mapItems.cities.forEach(c => { const [x, z] = toMap(c.x, c.z); g.fillStyle = "#9aa4b4"; g.fillRect(x - 6, z - 6, 12, 12); });
   mapItems.villages.forEach(v => { const [x, z] = toMap(v.x, v.z); g.fillStyle = "#c0392b"; g.fillRect(x - 2, z - 2, 4, 4); });
   mountains.forEach(m => { const [x, z] = toMap(m.x, m.z); g.fillStyle = m.h > 200 ? "#ffffff" : "#7d6a4a"; g.strokeStyle = "#555"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, z - 6); g.lineTo(x + 6, z + 5); g.lineTo(x - 6, z + 5); g.closePath(); g.fill(); g.stroke(); });
   RUNWAYS.forEach(r => { const [x1, z1] = toMap(r.x1, r.z - r.w), [x2, z2] = toMap(r.x2, r.z + r.w);
-    g.fillStyle = "#222"; g.fillRect(x1, z1 - 1, Math.max(8, x2 - x1), 5); g.fillStyle = r === guideTo ? "#ffdd00" : "#fff"; g.strokeStyle = "#000"; g.lineWidth = 3; g.font = "bold 12px sans-serif"; g.textAlign = "center";
+    g.fillStyle = "#222"; g.fillRect(x1, (z1 + z2) / 2 - 1, Math.max(8, x2 - x1), 2.5); if (r.of) return; g.fillStyle = r === guideTo ? "#ffdd00" : "#fff"; g.strokeStyle = "#000"; g.lineWidth = 3; g.font = "bold 12px sans-serif"; g.textAlign = "center";
     g.strokeText("✈ " + r.name, (x1 + x2) / 2, z1 - 6); g.fillText("✈ " + r.name, (x1 + x2) / 2, z1 - 6); });
 }
 function drawMap() {
@@ -1311,58 +1388,177 @@ function drawMap() {
 // Verden å fly over
 function nearAirport(x, z, pad = 0) {
   const inR = (x0, x1, z0, z1) => x > x0 - pad && x < x1 + pad && z > z0 - pad && z < z1 + pad;
-  if (inR(-760, 320, -220, 80) || inR(260, 760, 100, 500)) return true;
+  if (inR(HOME.x1 - 520, HOME.x2 + 420, -400, 80) || inR(260, 760, 100, 500)) return true;
   if (RUNWAYS.slice(1).some(r => inR(r.x1 - 820, r.x2 + 420, r.z - 200, r.z + 340))) return true;
-  return inR(SEA.x0, SEA.x1, SEA.z0, SEA.z1) || inR(SNOW.x0, SNOW.x1, SNOW.z0, SNOW.z1);
+  return inR(SEA.x0, SEA.x1, SEA.z0, SEA.z1) || inR(SNOW.x0, SNOW.x1, SNOW.z0, SNOW.z1) || inR(DESERT.x0, DESERT.x1, DESERT.z0, DESERT.z1);
 }
-function addMountain(mx, mz, h, snowy) {
-  const mtn = new THREE.Mesh(new THREE.ConeGeometry(h * 0.9, h, 7), M(snowy ? 0x8a9488 : Math.random() < 0.5 ? 0x7d8a6a : 0x6b7a5a)); mtn.position.set(mx, h / 2, mz); scene.add(mtn);
-  if (h > 200 || snowy) { const sn = new THREE.Mesh(new THREE.ConeGeometry(h * (snowy ? 0.45 : 0.27), h * (snowy ? 0.5 : 0.3), 7), M(0xffffff)); sn.position.set(mx, h * (snowy ? 0.76 : 0.86), mz); scene.add(sn); }
-  mountains.push({ x: mx, z: mz, h, r: h * 0.9 });
+// --- fjell: ekte topper med rygger, skog nederst, stein og snø ---
+const MR = 1.2;                                     // fjellet er litt bredere enn kollisjonskjegla
+function mtnH(x, z, seed) {                         // høyde 0 til 1 for et punkt i enhetssirkelen
+  const t = Math.hypot(x, z); if (t >= 1) return 0;
+  const n = nz(x * 0.16 + seed, z * 0.16 + seed * 1.7), rid = 1 - Math.abs(2 * nz(x * 0.27 + seed * 2.3, z * 0.27 + seed) - 1);
+  return Math.pow(1 - t, 1.25) * (0.62 + Math.min(1, t * 5) * (rid * 0.75 - 0.3 + n * 0.45) + (1 - Math.min(1, t * 5)) * 0.4);
 }
-function runwayDetails(rw, y, pave = true) {
-  const cx = (rw.x1 + rw.x2) / 2, L = rw.x2 - rw.x1;
-  if (pave) {
-    box(L, 0.1, rw.w, texMat(TEX.asphalt, L / 8, rw.w / 8, { color: 0x9a9aa2 }), cx, y, rw.z);
-    for (let x = rw.x1 + 14; x < rw.x2 - 14; x += 18) box(8, 0.02, 0.8, 0xffffff, x, y + 0.06, rw.z);
-    for (const e of [rw.x1 + 6, rw.x2 - 6]) for (let k = -3; k <= 3; k++) if (k) box(5, 0.02, 1.6, 0xffffff, e, y + 0.06, rw.z + k * rw.w / 8);
-    for (const s of [-1, 1]) box(L, 0.02, 0.5, 0xffffff, cx, y + 0.06, rw.z + s * (rw.w / 2 - 1));
+const MTN = {};
+function mtnGeo(type, v) {
+  const key = type + v; if (MTN[key]) return MTN[key];
+  const A = 44, Rn = 18, pos = [], idx = [], col = [], seed = 0.13 + v * 0.271, c = new THREE.Color(), c2 = new THREE.Color();
+  for (let r = 0; r <= Rn; r++) for (let a = 0; a <= A; a++) { const t = Math.pow(r / Rn, 1.15), an = a / A * Math.PI * 2, x = Math.cos(an) * t, z = Math.sin(an) * t; pos.push(x, mtnH(x * 0.9999, z * 0.9999, seed), z); }
+  for (let r = 0; r < Rn; r++) for (let a = 0; a < A; a++) { const i = r * (A + 1) + a, j = i + A + 1; idx.push(i, i + 1, j, i + 1, j + 1, j); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const N3 = g.attributes.normal; for (let r = 0; r <= Rn; r++) { const i = r * (A + 1), j = i + A; const x = N3.getX(i) + N3.getX(j), y = N3.getY(i) + N3.getY(j), z = N3.getZ(i) + N3.getZ(j), l = Math.hypot(x, y, z) || 1; N3.setXYZ(i, x / l, y / l, z / l); N3.setXYZ(j, x / l, y / l, z / l); }
+  const snow = { low: 9, high: 0.56, arctic: 0.16 }[type];
+  for (let i = 0; i < pos.length / 3; i++) {
+    const y = pos[i * 3 + 1] + (nz(pos[i * 3] * 0.8, pos[i * 3 + 2] * 0.8) - 0.5) * 0.14, steep = 1 - N3.getY(i);
+    c.set(type === "arctic" ? 0x8c9a94 : 0x4f8a3a).lerp(c2.set(0x3a6a30), THREE.MathUtils.smoothstep(y, 0.03, 0.16));
+    c.lerp(c2.set(0x84796a), THREE.MathUtils.smoothstep(y + steep * 0.12, 0.26, 0.42)); c.lerp(c2.set(0x9a948c), THREE.MathUtils.smoothstep(y, 0.45, 0.7));
+    if (y > snow) c.lerp(c2.set(0xffffff), THREE.MathUtils.smoothstep(y - steep * 0.1, snow - 0.04, snow + 0.06));
+    if (type === "arctic") c.set(0xe9eff7).lerp(c2.set(0x77767a), THREE.MathUtils.smoothstep(steep + (nz(pos[i * 3] * 1.7, pos[i * 3 + 2] * 1.7) - 0.5) * 0.5, 0.42, 0.6) * Math.min(1, pos[i * 3 + 1] * 8));
+    col.push(c.r, c.g, c.b);
   }
-  for (let x = rw.x1; x <= rw.x2 + 0.1; x += 30) for (const s of [-1, 1])
-    edgeItems.push({ x, y: y + 0.6, z: rw.z + s * (rw.w / 2 + 1.5), sx: 1, sy: 1, sz: 1, color: x === rw.x1 ? 0x33ff66 : x > rw.x2 - 30 ? 0xff3333 : 0xffffcc });
-  for (let k = 1; k <= 12; k++) edgeItems.push({ x: rw.x1 - k * 25, y: y + 1.6, z: rw.z, sx: 1.8, sy: 1.8, sz: 1.8, color: 0xffee88 });
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); return MTN[key] = { g, seed };
+}
+const mtnMat = worldMat({ vertexColors: true, roughness: 0.95 }, `
+  float m1 = nzf(vW.xz / 130.0 + vW.y / 170.0), m2 = nzf(vec2(vW.x + vW.z, vW.y * 2.2) / 60.0), white = smoothstep(0.75, 0.95, min(col.r, col.b));
+  col *= mix(0.62 + 0.5 * m1 + 0.26 * m2, 0.9 + 0.12 * m1, white);`);
+function addMountain(mx, mz, h, snowy) {
+  const v = Math.floor(Math.random() * 4), G = mtnGeo(snowy ? "arctic" : h > 190 ? "high" : "low", v), R = h * 0.9 * MR, m = new THREE.Mesh(G.g, mtnMat), ry = Math.random() * 6.28;
+  m.position.set(mx, 0, mz); m.scale.set(R, h, R); m.rotation.y = ry; m.userData.dyn = true; m.updateMatrix(); m.matrixAutoUpdate = false; m.receiveShadow = false; scene.add(m);
+  const o = { x: mx, z: mz, h, r: h * 0.9, y: (x, z) => { const dx = (x - mx) / R, dz = (z - mz) / R, c = Math.cos(ry), s = Math.sin(ry); return mtnH(dx * c - dz * s, dx * s + dz * c, G.seed) * h; } };
+  mountains.push(o); return o;
+}
+// --- vann: hav, innsjøer og elver med bølger ---
+const waterMat = worldMat({ vertexColors: true, roughness: 0.16, metalness: 0.05, envMapIntensity: 1.25 }, `
+  float w1 = nzf(vW.xz / 210.0 + uTime * 0.004); col *= 0.82 + 0.4 * w1;`, `
+  { vec2 p = vW.xz; float e = 0.6, wd = 1.0 - smoothstep(250.0, 1500.0, distance(vW, cameraPosition)) * 0.75;
+    vec2 q1 = p / 38.0 + uTime * vec2(0.020, 0.013), q2 = p / 17.0 - uTime * vec2(0.017, 0.028);
+    vec2 d = vec2(nzf(q1 + vec2(e / 38.0, 0.0)) - nzf(q1 - vec2(e / 38.0, 0.0)), nzf(q1 + vec2(0.0, e / 38.0)) - nzf(q1 - vec2(0.0, e / 38.0))) * 1.3
+           + vec2(nzf(q2 + vec2(e / 17.0, 0.0)) - nzf(q2 - vec2(e / 17.0, 0.0)), nzf(q2 + vec2(0.0, e / 17.0)) - nzf(q2 - vec2(0.0, e / 17.0)));
+    normal = normalize(normal + (viewMatrix * vec4(-d.x, 0.0, -d.y, 0.0)).xyz * 1.5 * wd); }`);
+const sandMat = worldMat({ color: 0xdcc894, roughness: 1 }, "col *= 0.82 + 0.3 * nzf(vW.xz / 40.0);");
+function blobFan(b, grow, mat, l, cols) {           // myk form som vifte: midten og tre ringer
+  const A = 72, rings = [0, 0.6, 0.9, 1], pos = [], col = [], idx = [], c = new THREE.Color();
+  rings.forEach((t, r) => { for (let a = 0; a <= A; a++) { const an = a / A * Math.PI * 2, R = blobR(b, an) * t; pos.push(b.x + Math.cos(an) * R * b.rx + Math.cos(an) * grow * t, 0.05, b.z + Math.sin(an) * R * b.rz + Math.sin(an) * grow * t); if (cols) { c.set(cols[r]); col.push(c.r, c.g, c.b); } } });
+  for (let r = 0; r < rings.length - 1; r++) for (let a = 0; a < A; a++) { const i = r * (A + 1) + a, j = i + A + 1; idx.push(i, i + 1, j, i + 1, j + 1, j); }
+  return flatMesh(pos, idx, col, mat, l);
+}
+function flatMesh(pos, idx, col, mat, l) {
+  const g = new THREE.BufferGeometry(), n = new Float32Array(pos.length); for (let i = 1; i < n.length; i += 3) n[i] = 1;
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(n, 3)); if (col.length) g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx);
+  return layer(new THREE.Mesh(g, mat), l);
+}
+const WCOL = [0x14588c, 0x17689a, 0x2f93b4, 0x7cc8c4];
+function ribbon(pts, w, mat, l, cols) {
+  const pos = [], col = [], idx = [], c = new THREE.Color(), O = [-1, -0.7, 0.7, 1];
+  pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), W = w + RIVER_W(i);
+    O.forEach(o => { pos.push(p.x + dz / d * o * W, 0.05, p.z - dx / d * o * W); if (cols) { c.set(Math.abs(o) === 1 ? cols[1] : cols[0]); col.push(c.r, c.g, c.b); } });
+    if (i) for (let k = 0; k < 3; k++) { const q = i * 4 + k, r = q - 4; idx.push(r, q, r + 1, r + 1, q, q + 1); } });
+  return flatMesh(pos, idx, col, mat, l);
+}
+// --- rullebaner ---
+const RW_PX = 512;
+function asphaltBase(g, W, H, m) {                  // m = piksler per meter bortover
+  g.fillStyle = "#4b4c52"; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < W * H / 60; i++) { const v = 58 + Math.random() * 46 | 0; g.fillStyle = `rgb(${v},${v + 1},${v + 5})`; g.fillRect(Math.random() * W, Math.random() * H, 1.6, 1.6); }
+  for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? "20,20,24" : "150,150,155"},${Math.random() * 0.05})`; const h = 4 + Math.random() * 26; g.fillRect(0, Math.random() * H, W, h); }
+  g.fillStyle = "rgba(18,18,22,.45)"; for (let k = 1; k < 6; k++) g.fillRect(0, H * k / 6 - 1, W, 1.6);         // skjøter
+  for (let x = 0; x < W; x += 15 * m) g.fillRect(x, 0, 1.6, H);
+}
+function dashes(g, H, x0, len) { g.fillStyle = "#eef0ee"; g.fillRect(x0, H / 2 - H * 0.011, len, H * 0.022); }
+function edges(g, W, H) { g.fillStyle = "#eef0ee"; g.fillRect(0, H * 0.035, W, H * 0.022); g.fillRect(0, H * 0.943, W, H * 0.022); }
+function wear(g, W, H) { for (let i = 0; i < W * H / 420; i++) { g.fillStyle = "rgba(66,67,73,.75)"; g.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 3, 1.5); } }
+function skid(g, W, H, x0, x1, n) { for (let i = 0; i < n; i++) { const a = x0 + Math.random() * (x1 - x0) * 0.7, L = (x1 - x0) * (0.08 + Math.random() * 0.25), y = H / 2 + (Math.random() < 0.5 ? -1 : 1) * H * (0.07 + Math.random() * 0.07);
+  const gr = g.createLinearGradient(a, 0, a + L, 0); gr.addColorStop(0, "rgba(14,14,16,0)"); gr.addColorStop(0.2, "rgba(14,14,16,.4)"); gr.addColorStop(1, "rgba(14,14,16,0)"); g.fillStyle = gr; g.fillRect(a, y, L, 2 + Math.random() * 4); } }
+function cvTex(W, H, draw) { const cv = document.createElement("canvas"); cv.width = W; cv.height = H; draw(cv.getContext("2d"), W, H); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const wetMats = [], RW_FRAG = "col *= 0.8 + 0.36 * nzf(vW.xz / vec2(260.0, 70.0));";
+function rwMat(map) { const m = worldMat({ map, roughness: 0.9 }, RW_FRAG); m.userData.aniso = 16; wetMats.push(m); return m; }
+const rwMid = cvTex(1024, RW_PX, (g, W, H) => { asphaltBase(g, W, H, W / 60); edges(g, W, H); dashes(g, H, W * 0.25, W * 0.5); skid(g, W, H, 0, W, 10); wear(g, W, H); });
+rwMid.wrapS = THREE.RepeatWrapping;
+const END_L = 180, endMats = {};
+function rwEndMat(no) {                             // de siste 180 meterne: striper, tall, siktemerker og gummispor
+  return endMats[no] || (endMats[no] = rwMat(cvTex(2048, RW_PX, (g, W, H) => {
+    const m = W / END_L; asphaltBase(g, W, H, m); edges(g, W, H); g.fillStyle = "#f4f5f2";
+    g.fillRect(2 * m, H * 0.035, 2 * m, H * 0.93);
+    for (let k = 0; k < 12; k++) { const y = H * (0.085 + k * 0.0715) + (k > 5 ? H * 0.015 : 0); g.fillRect(7 * m, y, 24 * m, H * 0.036); }
+    g.save(); g.translate(46 * m, H / 2); g.rotate(Math.PI / 2); g.scale(1, 1.15); g.textAlign = "center"; g.textBaseline = "middle"; g.font = `bold ${H * 0.27}px Arial, sans-serif`;
+    const t = no.slice(0, 2), s = no.slice(2); if (s) { g.fillText(t, 0, -H * 0.15); g.fillText(s, 0, H * 0.13); } else g.fillText(t, 0, 0); g.restore();
+    for (let x = 70; x < 170; x += 60) dashes(g, H, x * m, 30 * m);
+    g.fillStyle = "#f4f5f2"; for (const s of [-1, 1]) {
+      for (let k = 0; k < 3; k++) g.fillRect(72 * m, H / 2 + s * H * (0.15 + k * 0.05) - H * 0.014, 20 * m, H * 0.028);
+      g.fillRect(108 * m, H / 2 + s * H * 0.21 - H * 0.055, 34 * m, H * 0.11);
+      for (let k = 0; k < 2; k++) g.fillRect(154 * m, H / 2 + s * H * (0.15 + k * 0.05) - H * 0.014, 20 * m, H * 0.028); }
+    skid(g, W, H, 60 * m, W, 130); wear(g, W, H);
+  })));
+}
+const shoulderMat = worldMat({ color: 0x77777c, roughness: 0.95 }, "col *= 0.7 + 0.5 * nzf(vW.xz / 30.0);");
+wetMats.push(shoulderMat);
+const taxiMat = worldMat({ color: 0x8b8b90, roughness: 0.95 }, `col *= 0.75 + 0.4 * nzf(vW.xz / 35.0);
+  float lng = vS.x > vS.y ? 0.0 : 1.0, ac = mix(vL.y, vL.x, lng); if (abs(ac) < 0.28) col = vec3(0.85, 0.6, 0.02);`);
+wetMats.push(taxiMat);
+const papi = [];
+function taxiway(x, z0, z1, w = 15) { const m = new THREE.InstancedMesh(flatGeo, taxiMat, 1); m.setMatrixAt(0, new THREE.Matrix4().compose(new THREE.Vector3(x, 0.05, (z0 + z1) / 2), new THREE.Quaternion(), new THREE.Vector3(w, 1, Math.abs(z1 - z0)))); layer(m, LAY.taxi); }
+function runwayDetails(rw) {
+  const cx = (rw.x1 + rw.x2) / 2, L = rw.x2 - rw.x1, y = 0.05, light = (x, z, s, color, h = 0.5) => edgeItems.push({ x, y: y + h, z, sx: s, sy: s, sz: s, color });
+  flat(L + 60, rw.w + 12, shoulderMat, cx, rw.z, LAY.shoulder);
+  const t = rwMid.clone(); t.repeat.set((L - 2 * END_L) / 60, 1); t.needsUpdate = true; flat(L - 2 * END_L, rw.w, rwMat(t), cx, rw.z, LAY.runway);
+  const twin = rw.of || RUNWAYS.some(r => r.of === rw), s1 = !twin ? "" : rw.of ? "L" : "R", s2 = !twin ? "" : rw.of ? "R" : "L";
+  flat(END_L, rw.w, rwEndMat("27" + s1), rw.x1 + END_L / 2, rw.z, LAY.rwEnd);
+  flat(END_L, rw.w, rwEndMat("09" + s2), rw.x2 - END_L / 2, rw.z, LAY.rwEnd).rotation.y = Math.PI;
+  for (let x = rw.x1; x <= rw.x2 + 0.1; x += 30) for (const s of [-1, 1]) light(x, rw.z + s * (rw.w / 2 + 1.5), 0.9, x > rw.x2 - 180 ? 0xffc04a : 0xfff6d8);
+  for (let x = rw.x1 + 60; x < rw.x2 - 40; x += 30) light(x, rw.z, 0.35, x > rw.x2 - 160 ? 0xff4433 : 0xffffff, 0.02);
+  for (let k = -7; k <= 7; k++) { light(rw.x1 - 2, rw.z + k * rw.w / 14, 0.8, 0x33ff66); light(rw.x2 + 2, rw.z + k * rw.w / 14, 0.8, 0xff3333); }
+  for (let k = 1; k <= 12; k++) for (let j = -1; j <= 1; j++) light(rw.x1 - k * 25, rw.z + j * 2.4, 1.2, 0xffee88, 1.4);
+  for (const j of [-4, -3, -2, 2, 3, 4]) light(rw.x1 - 150, rw.z + j * 3.2, 1.2, 0xffee88, 1.4);
+  for (let k = 0; k < 4; k++) papi.push({ rw, k, x: rw.x1 + 125, z: rw.z - rw.w / 2 - 9 - k * 4 });
+}
+let papiMesh = null; const papiC = new THREE.Color();
+function papiTick(P) {                              // hvite og røde lys: to av hver betyr at høyden er fin
+  papi.forEach((p, i) => { const a = Math.atan2(P.y - 4, Math.max(1, p.x - P.x)) * 57.3; papiMesh.setColorAt(i, papiC.set(p.x > P.x && a < [13, 10.5, 7.5, 5][p.k] ? 0xff2a1a : 0xffffff)); });
+  papiMesh.instanceColor.needsUpdate = true;
 }
 function eiffel(x, z) {
   const mat = stdMat({ color: 0x7a5c44, roughness: 0.8, side: THREE.DoubleSide });
   [[34, 12, 60, 30], [12, 5, 55, 87.5], [5, 0.6, 70, 150]].forEach(([rb, rt, h, yc]) => {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 4, 1, true), mat); m.position.set(x, yc, z); m.rotation.y = Math.PI / 4; m.castShadow = true; scene.add(m); });
   box(28, 2.5, 28, mat, x, 60, z); box(13, 2, 13, mat, x, 115, z);
-  mountains.push({ x, z, h: 185, r: 36, tower: true });
+  mountains.push({ x, z, h: 185, r: 36, msg: "Du krasjet i Eiffeltårnet! Fly høyere over byen." });
 }
+function pyramid(x, z, h) {
+  const m = new THREE.Mesh(new THREE.ConeGeometry(h * 1.08, h, 4, 1), worldMat({ color: 0xf2cf8c, roughness: 1, flatShading: true }, "col *= 0.7 + 0.3 * nzf(vW.xz / 25.0) + 0.22 * step(0.5, fract(vW.y / 5.0)) * (1.0 - smoothstep(300.0, 1200.0, dist));"));
+  m.position.set(x, h / 2, z); m.rotation.y = Math.PI / 4; m.userData.dyn = true; scene.add(m);
+  mountains.push({ x, z, h, r: h * 0.95, msg: "Du krasjet i en pyramide! Fly høyere over ørkenen." });
+}
+function palm(x, z) {
+  const t = box(0.7, 9, 0.7, 0x8a6a3a, x, 4.5, z); t.rotation.z = 0;
+  for (let k = 0; k < 6; k++) { const leaf = box(6, 0.2, 1.2, k % 2 ? 0x3fa34a : 0x2f8a3c, x, 9, z); leaf.rotation.y = k * 1.05; leaf.rotation.z = -0.3; leaf.geometry.translate(3, 0, 0); }
+}
+const padMat = worldMat({ color: 0x6fae4c, roughness: 1 }, GRASS_FRAG + " col *= 0.93 + 0.14 * step(0.5, fract(vW.z / 24.0));");
+const snowMat = worldMat({ color: 0xf1f6fc, roughness: 0.9 }, "float s1 = nzf(vW.xz / 420.0), s2 = nzf(vW.xz / 60.0); col *= mix(vec3(0.80, 0.87, 0.97), vec3(1.0), s1 * 0.6 + s2 * 0.5); if (nzf(vW.xz / 900.0 + 0.2) + s2 * 0.25 - smoothstep(0.80, 1.0, max(abs(vL.x) / (0.5 * vS.x), abs(vL.y) / (0.5 * vS.y))) < 0.05) discard;");
+const duneMat = worldMat({ color: 0xe6c27c, roughness: 1 }, "float u1 = nzf(vW.xz / 700.0), u2 = nzf(vW.xz / 90.0), u3 = sin(vW.x / 13.0 + u1 * 40.0 + vW.z / 31.0); col *= 0.74 + 0.3 * u1 + 0.18 * u2 + 0.05 * u3 * (1.0 - smoothstep(400.0, 1400.0, dist)); if (nzf(vW.xz / 900.0 + 0.6) + u2 * 0.25 - smoothstep(0.80, 1.0, max(abs(vL.x) / (0.5 * vS.x), abs(vL.y) / (0.5 * vS.y))) < 0.05) discard;");
+function zone(R, mat) { const m = new THREE.InstancedMesh(flatGeo, mat, 1); m.setMatrixAt(0, new THREE.Matrix4().makeScale(R.x1 - R.x0, 1, R.z1 - R.z0).setPosition((R.x0 + R.x1) / 2, 0.05, (R.z0 + R.z1) / 2)); layer(m, LAY.pad + 0.5); }
 function makeAirport(rw) {
-  const cx = (rw.x1 + rw.x2) / 2, L = rw.x2 - rw.x1; let y = 0.09;
+  if (rw.of) { runwayDetails(rw); for (const x of [rw.x1 + 60, (rw.x1 + rw.x2) / 2 + 60, rw.x2 - 30]) taxiway(x, rw.z + rw.w / 2, rw.of.z - rw.of.w / 2); return; }
+  const cx = (rw.x1 + rw.x2) / 2, L = rw.x2 - rw.x1, y = 0.05;
   if (rw.island) {
-    box(SEA.x1 - SEA.x0, 0.5, SEA.z1 - SEA.z0, stdMat({ color: 0x2a86c8, roughness: 0.12, metalness: 0.2, envMapIntensity: 1.3 }), (SEA.x0 + SEA.x1) / 2, 0.25, (SEA.z0 + SEA.z1) / 2);
-    const iw = ISLAND.x1 - ISLAND.x0, id = ISLAND.z1 - ISLAND.z0, icx = (ISLAND.x0 + ISLAND.x1) / 2, icz = (ISLAND.z0 + ISLAND.z1) / 2;
-    box(iw + 30, 0.6, id + 30, 0xe9d9a6, icx, 0.3, icz); box(iw, 0.66, id, texMat(TEX.grass, iw / 8, id / 8), icx, 0.33, icz);
-    y = 0.72;
-    for (let i = 0; i < 9; i++) { const px = ISLAND.x0 + 10 + Math.random() * (iw - 20), pz = pick([ISLAND.z0 + 12, ISLAND.z1 - 12]) + rr(-6, 6);
-      box(0.7, 9, 0.7, 0x8a6a3a, px, 4.5, pz); for (let k = 0; k < 5; k++) { const leaf = box(6, 0.2, 1.2, 0x3fa34a, px, 9, pz); leaf.rotation.y = k * 1.26; leaf.rotation.z = -0.3; leaf.geometry.translate(3, 0, 0); } }
-  } else {
-    box(L + 650, 0.1, 300, rw.snow ? 0xf4f8ff : 0x7c8c6a, cx, 0.05, rw.z + 40);
-  }
-  if (rw.snow) box(SNOW.x1 - SNOW.x0, 0.1, SNOW.z1 - SNOW.z0, 0xf2f6fb, (SNOW.x0 + SNOW.x1) / 2, 0.14, (SNOW.z0 + SNOW.z1) / 2);
-  runwayDetails(rw, y);
-  const big = !rw.island, tw = big ? 160 : 50, th = big ? 16 : 8, td = big ? 34 : 16, tz = rw.z + (big ? 80 : 58);
+    blobFan(SEAB, 26, sandMat, LAY.sand); blobFan(SEAB, 0, waterMat, LAY.water, [0x0f4f86, 0x135c94, 0x2488b2, 0x7cc8c4]);
+    blobFan(ISLB, 60, waterMat, LAY.water + 0.5, [0x7cd6cc, 0x7cd6cc, 0x6fd0c8, 0x3a9cbc]); blobFan(ISLB, 12, sandMat, LAY.isle); blobFan(ISLB, -12, padMat, LAY.isleGrass);
+    for (let i = 0; i < 26; i++) { const a = i / 26 * 6.28, R = blobR(ISLB, a) * 0.9, px = ISLB.x + Math.cos(a) * R * ISLB.rx, pz = ISLB.z + Math.sin(a) * R * ISLB.rz; if (Math.abs(pz - rw.z) > 40) palm(px, pz); }
+  } else if (rw.snow) zone(SNOW, snowMat); else if (rw.desert) zone(DESERT, duneMat); else flat(L + 400, 420, padMat, cx, rw.z - 10, LAY.pad);
+  runwayDetails(rw);
+  const big = !rw.island, tw = big ? 160 : 50, th = big ? 16 : 8, td = big ? 34 : 16, tz = rw.z + (big ? 96 : 58);
+  flat(big ? 340 : 80, tz - td / 2 - rw.z - rw.w / 2 - 6, shoulderMat, cx, (tz - td / 2 + rw.z + rw.w / 2 + 6) / 2, LAY.shoulder);
+  if (big) for (const s of [-1, 1]) taxiway(cx + s * 130, rw.z + rw.w / 2, rw.z + 64);
   box(tw, th, td, 0xd9dde6, cx, th / 2 + y, tz); box(tw + 2, 2, td + 2, rw.c, cx, th + 1 + y, tz);
   box(tw - 10, th * 0.45, 0.4, glass, cx, th * 0.45 + y, tz - td / 2 - 0.3);
   box(6, 40, 6, 0xd9dde6, cx + tw / 2 + 30, 20, tz - 10); box(10, 5, 10, glass, cx + tw / 2 + 30, 42, tz - 10); box(10.6, 0.8, 10.6, rw.c, cx + tw / 2 + 30, 44.9, tz - 10);
   const sw = big ? 70 : 30, sh = big ? 10 : 5;
   sign(rw.name + " ✈", cx, th + sh / 2 + 3 + y, tz - td / 2 - 0.6, sw, sh, rw.col, Math.PI);
   sign(rw.name + " ✈", cx, th + sh / 2 + 3 + y, tz + td / 2 + 0.6, sw, sh, rw.col);
-  if (big) [[-60, 0x5b8cff], [-10, 0x2fd3a6], [45, 0xffb238]].forEach(([dx, c]) => { const pl = makePlane(c); pl.position.set(cx + dx, 4, rw.z + 40); pl.rotation.y = Math.PI / 2; });
-  if (rw.snow) for (const [dx, dz, h] of [[-100, 380, 300], [180, -360, 330], [420, 390, 270], [650, -370, 310], [1100, 450, 320], [-350, -430, 260], [900, -420, 290]]) addMountain(rw.x1 + dx, rw.z + dz, h, true);
+  if (big) [[-60, 0x5b8cff], [-10, 0x2fd3a6], [45, 0xffb238]].forEach(([dx, c]) => { const pl = makePlane(c); pl.position.set(cx + dx, 4, rw.z + 54); pl.rotation.y = Math.PI / 2; });
+  if (rw.snow) for (const [dx, dz, h] of [[-100, 480, 300], [180, -420, 330], [420, 490, 270], [700, -430, 310], [1250, 500, 320], [-350, -490, 260], [1150, -450, 290], [800, 520, 240], [-500, 420, 280]]) addMountain(rw.x1 + dx, rw.z + dz, h, true);
   if (rw === PAR) eiffel(rw.x1 + 260, rw.z + 330);
+  if (rw.desert) { pyramid(cx - 260, rw.z + 400, 130); pyramid(cx - 30, rw.z + 470, 100); pyramid(cx + 160, rw.z + 400, 65);
+    for (let i = 0; i < 26; i++) palm(cx + rr(-420, 420), rw.z + rr(150, 250)); }
 }
 function instanced(geo, mat, items) {   // items: {x,y,z,sx,sy,sz,ry,color}
   const im = new THREE.InstancedMesh(geo, mat, items.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
@@ -1373,74 +1569,136 @@ function instanced(geo, mat, items) {   // items: {x,y,z,sx,sy,sz,ry,color}
   });
   im.receiveShadow = true; scene.add(im); return im;
 }
+// Trær og hus deles i ruter. Ruter bak deg eller langt borte tegnes ikke.
+const cells = []; let cellRange = 1900;
+function inCells(geo, mat, items, size = 700) {
+  const map = new Map(); items.forEach(it => { const k = Math.floor(it.x / size) + "," + Math.floor(it.z / size); if (!map.has(k)) map.set(k, []); map.get(k).push(it); });
+  map.forEach((list, k) => { const im = instanced(geo, mat, list), [a, b] = k.split(",").map(Number); im.receiveShadow = false; im.computeBoundingSphere(); cells.push({ im, x: (a + 0.5) * size, z: (b + 0.5) * size }); });
+}
+function cellTick(p) { cells.forEach(c => c.im.visible = Math.hypot(c.x - p.x, c.z - p.z) < cellRange); }
+function joinGeo(parts) {                           // [geometri, farge nederst, farge øverst]
+  const pos = [], nor = [], col = [], a = new THREE.Color(), b = new THREE.Color(), c = new THREE.Color();
+  parts.forEach(([g0, lo, hi]) => { const g = g0.index ? g0.toNonIndexed() : g0; g.computeBoundingBox(); const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y, p = g.attributes.position, n = g.attributes.normal; a.set(lo); b.set(hi);
+    for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); c.copy(a).lerp(b, (p.getY(i) - y0) / (y1 - y0 || 1)); col.push(c.r, c.g, c.b); } });
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3)); return g;
+}
+// --- skyer: myke dotter som alltid vender mot kameraet ---
+const cloudU = { tex: { value: null }, lit: { value: new THREE.Color(0xffffff) }, shade: { value: new THREE.Color(0xb9c9dc) }, hor: { value: new THREE.Color(HORIZON) }, far: { value: 2600 }, op: { value: 0.9 } };
+cloudU.tex.value = cvTex(128, 128, (g, s) => {
+  const im = g.createImageData(s, s); for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const d = Math.hypot(x - 63.5, y - 63.5) / 63.5, n = nz(x / 300 + 0.1, y / 300 + 0.4) * 0.6 + nz(x / 110, y / 110) * 0.4, a = THREE.MathUtils.smoothstep(1 - d + (n - 0.5) * 0.55, 0.12, 0.6) * Math.min(1, (1 - d) * 6);
+    im.data.set([255, 255, 255, Math.max(0, a) * 255], (y * s + x) * 4); } g.putImageData(im, 0, 0); });
+const cloudMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, uniforms: cloudU,
+  vertexShader: `varying vec2 vU; varying float vH, vD; uniform float far;
+    void main(){ vec4 c = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); vec3 s = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), 1.0); float an = c.x * 0.37 + c.z * 0.61;
+      vec3 up = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz); vec2 u2 = normalize(up.xy + vec2(0.0, 1e-4)); vec2 r2 = vec2(u2.y, -u2.x);
+      vec2 o = r2 * position.x * s.x + u2 * position.y * s.y; vec4 v = viewMatrix * c; vD = length(v.xyz); v.xy += o; vH = position.y;
+      mat2 R = mat2(cos(an), sin(an), -sin(an), cos(an)); vU = R * position.xy * 0.5 + 0.5; gl_Position = projectionMatrix * v; if (vD > far) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`,
+  fragmentShader: `varying vec2 vU; varying float vH, vD; uniform sampler2D tex; uniform vec3 lit, shade, hor; uniform float far, op;
+    void main(){ float a = texture2D(tex, vU).a * op * smoothstep(12.0, 90.0, vD) * (1.0 - smoothstep(far * 0.7, far, vD)); if (a < 0.01) discard;
+      vec3 c = mix(shade, lit, smoothstep(-0.75, 0.35, vH)); gl_FragColor = vec4(mix(c, hor, smoothstep(far * 0.15, far, vD) * 0.75), a);
+      #include <colorspace_fragment>
+    }` });
 const rr = (a, b) => a + Math.random() * (b - a);
 (function addWorld() {
-  const W0 = -1600, W1 = 5600, Z0 = -4400, Z1 = 2800, rndPt = () => [rr(W0, W1), rr(Z0, Z1)];
+  const W0 = -2000, W1 = 5600, Z0 = -4600, Z1 = 2900, rndPt = () => [rr(W0, W1), rr(Z0, Z1)], lerp = (a, b, t) => a + (b - a) * t;
   // skyer
   const clouds = [];
-  for (let i = 0; i < 160; i++) { const cx = rr(W0, W1), cz = rr(Z0, Z1), cy = rr(150, 420), n = 3 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < 130; i++) { const cx = rr(W0, W1), cz = rr(Z0, Z1), cy = rr(190, 430), n = 6 + Math.floor(Math.random() * 5);
     cloudCenters.push({ x: cx, y: cy, z: cz });
-    for (let j = 0; j < n; j++) { const r = rr(10, 22); clouds.push({ x: cx + j * 15 - n * 7, y: cy + rr(0, 6), z: cz + rr(0, 10), sx: r, sy: r, sz: r }); } }
-  instanced(new THREE.SphereGeometry(1, 8, 6), stdMat({ color: 0xffffff }), clouds);
-  // åkre og jorder
-  const fields = [], FCOL = [[0xe9d35a, "#e9d35a"], [0x9bd36a, "#9bd36a"], [0x8a6a3a, "#8a6a3a"], [0x5aa63c, "#5aa63c"], [0xc7e07a, "#c7e07a"]];
-  for (let i = 0; i < 700; i++) { const [x, z] = rndPt(); const w = rr(60, 220), d = rr(60, 220); if (nearAirport(x, z, 120)) continue;
-    const [c, mc] = pick(FCOL); fields.push({ x, y: 0.12, z, sx: w, sy: 0.2, sz: d, ry: 0, color: c }); mapItems.fields.push({ x, z, w, d, mc }); }
-  instanced(new THREE.BoxGeometry(1, 1, 1), stdMat({ color: 0xffffff }), fields);
+    for (let j = 0; j < n; j++) { const f = (j + 0.5) / n * 2 - 1, r = rr(20, 34) * (1.15 - Math.abs(f) * 0.5); clouds.push({ x: cx + f * 52, y: cy + r * 0.3 + rr(-4, 6), z: cz + rr(-18, 18), sx: r * 1.35, sy: r, sz: 1 }); } }
+  const cm = instanced(new THREE.PlaneGeometry(2, 2), cloudMat, clouds); cm.frustumCulled = false; cm.renderOrder = -1; cm.userData.dyn = true;
+  // elver og innsjøer
+  RIVERS.forEach((r, i) => { ribbon(r, i ? 26 : 24, sandMat, LAY.sand); ribbon(r, i ? 19 : 17, waterMat, LAY.water, [0x17689a, 0x5fb4bc]); });
+  LAKES.forEach(b => { blobFan(b, 9, sandMat, LAY.sand); blobFan(b, 0, waterMat, LAY.water + 0.2, WCOL); });
+  // fjell i kjeder
+  const roadZ = (x, z, r) => x > -500 && x < LX + 300 && Math.abs(z - 160) < r + 30;
+  const mtnOk = (x, z, h) => Math.hypot(x, z) > 800 && !nearAirport(x, z, h * 1.1 + 40) && !nearWater(x, z, h * 1.1 + 20) && !roadZ(x, z, h * 1.1);
+  for (let k = 0, tries = 0; k < 15 && tries < 600; tries++) {
+    let [x, z] = rndPt(), a = rr(0, 6.28), n = 0; const big = rr(170, 340);
+    for (let j = 0; j < 7; j++) { const h = big * rr(0.5, 1); if (mtnOk(x, z, h)) { addMountain(x, z, h); n++; } x += Math.cos(a) * h * 0.85; z += Math.sin(a) * h * 0.85; a += rr(-0.5, 0.5); }
+    if (n > 1) k++;
+  }
+  const onMtn = (x, z, pad) => mountains.some(m => Math.hypot(x - m.x, z - m.z) < m.r * MR + pad);
+  // flyplassene
+  RUNWAYS.forEach(r => r === HOME ? runwayDetails(r) : makeAirport(r));
+  flat(HOME.x2 - HOME.x1 + 400, 330, padMat, (HOME.x1 + HOME.x2) / 2, -245, LAY.pad);
   // veier
   const roads = [];
-  for (let i = 0; i < 30; i++) { const [x, z] = rndPt(); const len = rr(800, 3000); roads.push({ x, y: 0.3, z, sx: len, sy: 0.2, sz: 10, ry: rr(0, Math.PI), color: 0x55555c }); }
-  roads.push({ x: (LX - 200) / 2, y: 0.3, z: 160, sx: LX + 400, sy: 0.2, sz: 12, ry: 0, color: 0x55555c });
-  instanced(new THREE.BoxGeometry(1, 1, 1), stdMat({ color: 0xffffff }), roads.filter(r => !nearAirport(r.x, r.z)));
-  // fjell
-  for (let i = 0; i < 70; i++) {
-    const h = rr(90, 320); let mx, mz, tries = 0;
-    do { [mx, mz] = rndPt(); tries++; } while (tries < 50 && (Math.hypot(mx, mz) < 700 || nearAirport(mx, mz, h * 0.9 + 60) ));
-    if (tries >= 50) continue;
-    const mtn = new THREE.Mesh(new THREE.ConeGeometry(h * 0.9, h, 7), M(Math.random() < 0.5 ? 0x7d8a6a : 0x6b7a5a));
-    mtn.position.set(mx, h / 2, mz); scene.add(mtn); mountains.push({ x: mx, z: mz, h, r: h * 0.9 });
-    if (h > 200) { const snow = new THREE.Mesh(new THREE.ConeGeometry(h * 0.27, h * 0.3, 7), M(0xffffff)); snow.position.set(mx, h * 0.86, mz); scene.add(snow); }
-  }
+  for (let i = 0; i < 260 && roads.length < 22; i++) { const [x, z] = rndPt(), len = rr(500, 2200), ry = rr(0, Math.PI); let ok = true;
+    for (let t = -len / 2; t <= len / 2 && ok; t += 40) { const px = x + Math.cos(ry) * t, pz = z - Math.sin(ry) * t; if (nearAirport(px, pz, 12) || onMtn(px, pz, 5) || LAKES.some(b => inBlob(b, px, pz, 20))) ok = false; }
+    if (ok) roads.push({ x, y: 0.05, z, sx: len, sy: 1, sz: 10, ry, color: 0x6a6a70 }); }
+  roads.push({ x: (LX - 200) / 2, y: 0.05, z: 160, sx: LX + 400, sy: 1, sz: 12, ry: 0, color: 0x6a6a70 });
+  layer(instanced(flatGeo, worldMat({ color: 0xffffff, roughness: 0.95 }, `float q = 1.0 - smoothstep(250.0, 900.0, dist); col *= 0.8 + 0.3 * nzf(vW.xz / 30.0);
+    if (abs(vL.y) < 0.25 && fract(vL.x / 12.0) < 0.5) col = mix(col, vec3(0.85), q); if (abs(abs(vL.y) - vS.y * 0.44) < 0.16) col = mix(col, vec3(0.8), q);`), roads), LAY.road);
+  const onRoad = (x, z, pad) => roads.some(r => { const dx = x - r.x, dz = z - r.z, c = Math.cos(r.ry), s = Math.sin(r.ry); return Math.abs(dx * c - dz * s) < r.sx / 2 + pad && Math.abs(dx * s + dz * c) < r.sz / 2 + pad; });
+  const free = (x, z, p) => !nearAirport(x, z, p) && !nearWater(x, z, p) && !onMtn(x, z, p);
+  const firs = [], leafy = [];
+  const tree = (x, z, s, y = 0) => { const fir = nz(x / 1800, z / 1800) + rr(-0.15, 0.15) > 0.42 || y > 4; (fir ? firs : leafy).push({ x, y: y - 0.2, z, sx: s, sy: s * rr(0.85, 1.25), sz: s, ry: rr(0, 6), color: fir ? pick([0xffffff, 0xd8e8d0, 0xe8f0c8]) : pick([0xffffff, 0xf0ffc0, 0xd8f0c8, 0xffe9a8]) }); };
+  // åkre i lappeteppe med busker og trær i kantene
+  const fields = [], FCOL = [0xe3c653, 0x8fc45c, 0x8a673d, 0x569a3a, 0xbfd468, 0xd9b44a, 0x6fae48];
+  for (let i = 0; i < 420; i++) { const [cx, cz] = rndPt(), ry = rr(-0.5, 0.5), c = Math.cos(ry), s = Math.sin(ry), nx = 2 + Math.floor(Math.random() * 3), nz2 = 2 + Math.floor(Math.random() * 2), w = rr(80, 150), d = rr(70, 130);
+    if (fields.some(f => f.cl !== i && Math.hypot(f.x - cx, f.z - cz) < 300)) continue;
+    for (let a = 0; a < nx; a++) for (let b = 0; b < nz2; b++) { const lx = (a - (nx - 1) / 2) * w, lz = (b - (nz2 - 1) / 2) * d, x = cx + lx * c + lz * s, z = cz - lx * s + lz * c;
+      if (!free(x, z, Math.max(w, d) * 0.62) || onRoad(x, z, Math.max(w, d) * 0.6) || Math.random() < 0.08) continue;
+      const col = pick(FCOL); fields.push({ x, y: 0.05, z, sx: w - 5, sy: 1, sz: d - 5, ry, color: col, cl: i }); mapItems.fields.push({ x, z, w, d, mc: "#" + col.toString(16).padStart(6, "0") });
+      for (let k = 0; k < 5; k++) if (Math.random() < 0.6) { const e = rr(-d / 2, d / 2); tree(x + (w / 2) * c + e * s, z - (w / 2) * s + e * c, rr(0.5, 0.95)); } } }
+  layer(instanced(flatGeo, worldMat({ color: 0xffffff, roughness: 1 }, `float f1 = nzf(vW.xz / 120.0), q = 1.0 - smoothstep(150.0, 700.0, dist), q2 = 1.0 - smoothstep(700.0, 2200.0, dist);
+    col *= 0.78 + 0.42 * f1; col *= 1.0 - 0.22 * q * step(0.5, fract(vL.x / 2.4)); col *= 1.0 - 0.14 * q2 * step(0.88, fract(vL.x / 21.0));
+    vec2 ed = vS * 0.5 - abs(vL); float e = min(ed.x, ed.y) - nzf(vW.xz / 25.0) * 5.0; col = mix(vec3(0.10, 0.22, 0.06), col, smoothstep(0.0, 2.0, e));`), fields), LAY.field);
   // skoger
-  const trees = [];
-  for (let f = 0; f < 90; f++) { const [fx, fz] = rndPt(); if (nearAirport(fx, fz, 150)) continue; mapItems.forests.push({ x: fx, z: fz });
-    for (let k = 0; k < 55; k++) { const a = rr(0, 7), d = rr(0, 130), x = fx + Math.cos(a) * d, z = fz + Math.sin(a) * d, s = rr(0.8, 1.6);
-      trees.push({ x, y: 4.5 * s, z, sx: s, sy: s, sz: s, color: pick([0x2f7a3a, 0x276b31, 0x3d8b45]) }); } }
-  for (let i = 0; i < 300; i++) { const a = rr(0, 7), d = rr(160, 660), x = Math.cos(a) * d, z = Math.sin(a) * d; if (nearAirport(x, z, 10)) continue; trees.push({ x, y: 4.5, z, sx: 1, sy: 1, sz: 1, color: 0x2f7a3a }); }
-  instanced(new THREE.ConeGeometry(3, 9, 6), stdMat({ color: 0xffffff }), trees);
-  // landsbyer
-  const houses = [], roofs = [];
-  for (let v = 0; v < 45; v++) { const [vx, vz] = rndPt(); if (nearAirport(vx, vz, 100)) continue; mapItems.villages.push({ x: vx, z: vz });
-    for (let k = 0; k < 12; k++) { const x = vx + rr(-60, 60), z = vz + rr(-60, 60), ry = rr(0, 3);
-      houses.push({ x, y: 4, z, sx: 10, sy: 8, sz: 8, ry, color: pick([0xffffff, 0xf3e2b3, 0xd04030, 0xffd27a, 0x8fd3ff]) });
-      roofs.push({ x, y: 10.5, z, sx: 8, sy: 5, sz: 6.5, ry: ry + Math.PI / 4, color: pick([0x7a1f2b, 0x333333, 0x8a5a2b]) }); } }
-  instanced(new THREE.BoxGeometry(1, 1, 1), stdMat({ color: 0xffffff }), houses);
-  instanced(new THREE.ConeGeometry(1, 1, 4), stdMat({ color: 0xffffff }), roofs);
-  // byer: en ved hjem, en ved London
+  const floors = [], onField = (x, z) => fields.some(f => Math.hypot(f.x - x, f.z - z) < 62);
+  for (let f = 0; f < 900 && floors.length < 75; f++) { const [fx, fz] = rndPt(), R = rr(90, 190); if (nearAirport(fx, fz, R) || onMtn(fx, fz, -20) || LAKES.some(b => inBlob(b, fx, fz, R * 0.8)) || fields.some(q => Math.hypot(q.x - fx, q.z - fz) < R + 75)) continue;
+    mapItems.forests.push({ x: fx, z: fz }); floors.push({ x: fx, y: 0.05, z: fz, sx: R * 2.2, sy: 1, sz: R * 2.2, ry: 0, color: 0x2f5c2a });
+    for (let k = 0; k < R * 1.15; k++) { const a = rr(0, 6.28), d = Math.sqrt(Math.random()) * R, x = fx + Math.cos(a) * d, z = fz + Math.sin(a) * d; if (!nearWater(x, z, 8) && !onRoad(x, z, 5) && !onMtn(x, z, 0)) tree(x, z, rr(0.9, 1.9)); } }
+  layer(instanced(flatGeo, worldMat({ color: 0xffffff, roughness: 1 }, "if (length(vL) / (0.5 * vS.x) > 0.62 + 0.4 * nzf(vW.xz / 160.0)) discard; col *= 0.7 + 0.6 * nzf(vW.xz / 22.0);"), floors), LAY.forest);
+  // trær oppover fjellsidene, ved vannet og rundt hjemmeflyplassen
+  mountains.forEach(m => { if (!m.y || nearAirport(m.x, m.z, 0)) return; for (let k = 0; k < 26; k++) { const a = rr(0, 6.28), d = m.r * rr(0.62, 1.2), x = m.x + Math.cos(a) * d, z = m.z + Math.sin(a) * d, y = Math.max(...mountains.map(q => q.y && Math.hypot(q.x - x, q.z - z) < q.r * MR ? q.y(x, z) : 0)); if (y < m.h * 0.3 && y < 70) tree(x, z, rr(0.9, 1.7), y); } });
+  LAKES.forEach(b => { for (let k = 0; k < 55; k++) { const a = rr(0, 6.28), R = blobR(b, a), g = rr(16, 50), x = b.x + Math.cos(a) * (R * b.rx + g), z = b.z + Math.sin(a) * (R * b.rz + g); if (free(x, z, 10) && !onRoad(x, z, 6)) tree(x, z, rr(0.8, 1.5)); } });
+  for (let i = 0; i < 500; i++) { const a = rr(0, 7), d = rr(160, 1300), x = Math.cos(a) * d, z = Math.sin(a) * d; if (free(x, z, 8) && !onRoad(x, z, 6) && !onField(x, z)) tree(x, z, rr(0.8, 1.5)); }
+  const cone = (r, h, y) => new THREE.ConeGeometry(r, h, 7, 1, true).translate(0, y, 0), ico = (r, x, y, z) => { const g = new THREE.IcosahedronGeometry(r, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i), k = 0.86 + 0.3 * nz(X * 0.31 + Y * 0.17, Z * 0.31 - Y * 0.2); p.setXYZ(i, X * k, Y * k * 0.9, Z * k); } return g.translate(x, y, z); };
+  const treeMat = stdMat({ vertexColors: true, roughness: 1 });
+  inCells(joinGeo([[new THREE.CylinderGeometry(0.3, 0.45, 2, 5, 1, true).translate(0, 1, 0), 0x4a3320, 0x5a3f28], [cone(2.9, 4.6, 3.9), 0x1c4420, 0x2f6b34], [cone(2.2, 4, 6.2), 0x24542a, 0x3a7a3c], [cone(1.4, 3.4, 8.4), 0x2c6231, 0x55954e]]), treeMat, firs);
+  inCells(joinGeo([[new THREE.CylinderGeometry(0.3, 0.5, 3.4, 5, 1, true).translate(0, 1.7, 0), 0x4a3320, 0x6a4c30], [ico(2.9, 0, 5.2, 0), 0x2c5a22, 0x6fae45], [ico(1.9, 1.5, 6.9, 0.6), 0x3d7a2c, 0x86c254]]), treeMat, leafy);
+  // landsbyer med mønetak og kirke
+  const houses = [], roofs = [], vill = [];
+  const prism = (() => { const p = [[-.5, 0, .5], [.5, 0, .5], [.5, 1, 0], [-.5, 0, .5], [.5, 1, 0], [-.5, 1, 0], [.5, 0, -.5], [-.5, 0, -.5], [-.5, 1, 0], [.5, 0, -.5], [-.5, 1, 0], [.5, 1, 0], [.5, 0, .5], [.5, 0, -.5], [.5, 1, 0], [-.5, 0, -.5], [-.5, 0, .5], [-.5, 1, 0]]; const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p.flat(), 3)); g.computeVertexNormals(); return g; })();
+  for (let v = 0; v < 220 && vill.length < 34; v++) { const [vx, vz] = rndPt(); if (!free(vx, vz, 80) || fields.some(f => Math.hypot(f.x - vx, f.z - vz) < 130)) continue; vill.push(1); mapItems.villages.push({ x: vx, z: vz });
+    houses.push({ x: vx, y: 5, z: vz, sx: 20, sy: 10, sz: 9, ry: 0, color: 0xffffff }, { x: vx - 12, y: 9, z: vz, sx: 6, sy: 18, sz: 6, ry: 0, color: 0xffffff }); roofs.push({ x: vx, y: 10, z: vz, sx: 21, sy: 5, sz: 11, ry: 0, color: 0x5a2f2a }, { x: vx - 12, y: 18, z: vz, sx: 6.6, sy: 12, sz: 6.6, ry: 0, color: 0x3a4a50 });
+    for (let k = 0; k < 13; k++) { const a = k / 13 * 6.28 + rr(-0.15, 0.15), d = rr(28, 75), x = vx + Math.cos(a) * d, z = vz + Math.sin(a) * d, ry = rr(0, 3); if (onRoad(x, z, 9)) continue;
+      houses.push({ x, y: 3, z, sx: 12, sy: 6, sz: 8, ry, color: pick([0xffffff, 0xf3e2b3, 0xb8362a, 0xe9b04a, 0x9fc4d8]) });
+      roofs.push({ x, y: 6, z, sx: 13, sy: 4, sz: 9.6, ry, color: pick([0x7a2f2b, 0x3a3a40, 0x8a5a2b]) }); if (k % 2) tree(x + 12, z + 8, 0.8); } }
+  const winFrag = (w, h, m) => `if (abs(normalize(vNw).y) < 0.5) { vec2 p = vec2((vW.x + vW.z) / ${w}, vW.y / ${h}); vec2 f = fract(p); float q = 1.0 - smoothstep(500.0, 1500.0, dist); if (f.x > 0.3 && f.x < 0.72 && f.y > 0.3 && f.y < 0.75) { float on = step(0.55, fract(sin(dot(floor(p), vec2(12.98, 78.23))) * 437.5)); col = mix(col, mix(vec3(0.10, 0.17, 0.24), vec3(3.2, 2.2, 0.9) * on, uNight), q * ${m}); } }`;
+  inCells(new THREE.BoxGeometry(1, 1, 1), worldMat({ color: 0xffffff }, winFrag("4.2", "5.0", "0.9")), houses); inCells(prism, stdMat({ color: 0xffffff, side: THREE.DoubleSide }), roofs);
+  // byer
   const blocks = [];
-  [[500, 300, 18, 60], [LX + 200, LZ + 520, 26, 120], [PAR.x1 + 150, PAR.z + 560, 16, 70]].forEach(([cx, cz, n, maxH]) => { mapItems.cities.push({ x: cx, z: cz });
-    for (let i = 0; i < n * n * 0.5; i++) { const x = cx + rr(-n * 11, n * 11), z = cz + rr(-n * 9, n * 9), h = rr(10, maxH);
-      blocks.push({ x, y: h / 2, z, sx: 16, sy: h, sz: 16, color: pick([0xd9dde6, 0xb0b8c8, 0xf3e2b3, 0x8fa3b8, 0x6c7a89]) }); } });
-  instanced(new THREE.BoxGeometry(1, 1, 1), stdMat({ color: 0xffffff }), blocks);
-  // flyplassene
-  RUNWAYS.slice(1).forEach(makeAirport);
-  runwayDetails(HOME, 0.07, false);
-  instanced(new THREE.SphereGeometry(0.5, 6, 4), new THREE.MeshBasicMaterial({ color: 0xffffff }), edgeItems);
+  [[500, 300, 18, 60], [LX + 200, LZ + 520, 26, 120], [PAR.x1 + 150, PAR.z + 560, 16, 70], [OSL.x2 + 130, OSL.z + 560, 13, 75]].forEach(([cx, cz, n, maxH]) => { mapItems.cities.push({ x: cx, z: cz });
+    for (let i = 0; i < n * n * 0.5; i++) { const x = cx + rr(-n * 11, n * 11), z = cz + rr(-n * 9, n * 9), h = rr(10, maxH) * (1.15 - Math.hypot((x - cx) / (n * 11), (z - cz) / (n * 9)) * 0.55); if (nearWater(x, z, 14) || onRoad(x, z, 12)) continue;
+      blocks.push({ x, y: h / 2, z, sx: 16, sy: h, sz: 16, color: pick([0xd9dde6, 0xb0b8c8, 0xe9d7ae, 0x8fa3b8, 0xb5765a]) }); } });
+  inCells(new THREE.BoxGeometry(1, 1, 1), worldMat({ color: 0xffffff, roughness: 0.6 }, winFrag("4.0", "4.0", "0.85")), blocks);
+  // seilbåter
+  const hull = [], sails = [];
+  [SEAB, ...LAKES].forEach((b, i) => { for (let k = 0; k < (i ? 3 : 16); k++) { const a = rr(0, 6.28), d = i ? rr(0.1, 0.7) : rr(0.62, 0.88), x = b.x + Math.cos(a) * d * b.rx, z = b.z + Math.sin(a) * d * b.rz, ry = rr(0, 6); if (inBlob(ISLB, x, z, 60)) continue; hull.push({ x, y: 0.9, z, sx: 9, sy: 1.6, sz: 3, ry, color: pick([0xffffff, 0xc0392b, 0x2b5a9c]) }); sails.push({ x, y: 2, z, sx: 6, sy: 10, sz: 0.5, ry, color: pick([0xffffff, 0xffe08a, 0xff9a8a]) }); } });
+  inCells(new THREE.BoxGeometry(1, 1, 1), stdMat({ color: 0xffffff }), hull, 2000); inCells(prism, stdMat({ color: 0xffffff }), sails, 2000);
+  // rullebanelys
+  const lm = new THREE.MeshBasicMaterial({ color: 0xffffff }); inCells(new THREE.SphereGeometry(0.5, 6, 4), lm, edgeItems);
+  papiMesh = instanced(new THREE.SphereGeometry(1, 8, 6), lm, papi.map(p => ({ x: p.x, y: 1.3, z: p.z, sx: 1.2, sy: 1.2, sz: 1.2, color: 0xffffff }))); papiMesh.frustumCulled = false;
+  // usynlig bakke: skjuler det som stikker ned under gresset
+  const gd = new THREE.Mesh(grass.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 45, polygonOffsetUnits: 80 })); gd.rotation.x = -Math.PI / 2; gd.position.y = -0.06; gd.renderOrder = -2; gd.userData.dyn = true; scene.add(gd);
 })();
 
 // ---------- Flysimulator: lyd, tårn, varsler, instrumenter, vær, nødsituasjoner, kabin og reprise ----------
 const $ = id => document.getElementById(id);
 const clamp1 = v => Math.max(-1, Math.min(1, v));
 const instrC = $("instr"), ig = instrC.getContext("2d");
-let fuelFill = false, shake = 0, turbAmt = 0, inCabin = false, weather = "sol", fogBase = { near: 300, far: 1500 };
+let fuelFill = false, shake = 0, turbAmt = 0, inCabin = false, weather = "sol", fogBase = { near: 450, far: 2700 };
 const atc = { cleared: false, landClr: false, traffic: null, t: 0 };
 const wind = { x: 0, z: 0 };
-const TRIPS = ["LONDON", "PARIS", "TROMSØ", "ØYA", "HJEM"];
+const TRIPS = ["LONDON", "KAIRO", "TROMSØ", "OSLO", "PARIS", "ØYA", "HJEM"];
 let tripIdx = 0, landGrade = null;
 const ENG = [new THREE.Vector3(1, -2.4, -6.5), new THREE.Vector3(1, -2.4, 6.5)];
 const engineThrust = () => fl.fuel <= 0 ? 0 : Math.min(fl.thr, fl.engOut ? 0.5 : 1);
 const twrName = r => r.name === "HJEM" ? "Ludvig" : r.name[0] + r.name.slice(1).toLowerCase();
-function onSea(x, z) { return x > SEA.x0 && x < SEA.x1 && z > SEA.z0 && z < SEA.z1 && !(x > ISLAND.x0 && x < ISLAND.x1 && z > ISLAND.z0 && z < ISLAND.z1); }
+function onSea(x, z) { return inBlob(SEAB, x, z) && !inBlob(ISLB, x, z) || nearWater(x, z, -10); }
 
 // --- tale (norsk) og radio ---
 let voices = [];
@@ -1670,12 +1928,15 @@ const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffff
 stars.renderOrder = -9; stars.frustumCulled = false; stars.visible = false; sky.add(stars);
 function applyWeather(w) {
   weather = w; const night = w === "natt", wet = w === "regn", U = skyMat.uniforms;
-  U.top.value.set(night ? 0x0a1640 : wet ? 0x6b7581 : 0x2f86e6);
+  U.top.value.set(night ? 0x0a1640 : wet ? 0x6b7581 : 0x3a8ae6);
   U.hor.value.set(night ? 0x2a3d6e : wet ? 0xa9b2bc : HORIZON);
   U.sunCol.value.set(night ? 0xdfe6ff : wet ? 0x000000 : 0xffebbf);
   scene.fog.color.copy(U.hor.value); scene.background.copy(U.hor.value);
   renderer.toneMappingExposure = night ? 0.45 : wet ? 0.9 : 1.05;
   hemi.intensity = night ? 0.6 : wet ? 1.2 : 0.9; sun.intensity = night ? 0.5 : wet ? 0.5 : 2.6; sun.color.set(night ? 0x8899ff : 0xfff3df);
+  cloudU.lit.value.set(night ? 0x46568c : wet ? 0xb9c0c8 : 0xffffff); cloudU.shade.value.set(night ? 0x222c52 : wet ? 0x7d8792 : 0xb4c6dc); cloudU.hor.value.copy(U.hor.value); cloudU.far.value = fogBase.far * (wet ? 0.45 : 1);
+  NU.uNight.value = night ? 1 : 0;
+  wetMats.forEach(m => { m.roughness = wet ? 0.22 : 0.92; m.envMapIntensity = wet ? 0.9 : 0.6; });      // blank asfalt i regnvær
   stars.visible = night; rain.visible = wet;
   winMat.color.set(night ? 0x14203a : wet ? 0x9aa4ae : 0xbfe6ff);
   scene.fog.near = fogBase.near * (wet ? 0.25 : 1); scene.fog.far = fogBase.far * (wet ? 0.35 : 1);
@@ -1713,8 +1974,8 @@ function startTraffic() {
 }
 function trafficTick(dt) {
   const t = atc.traffic; if (!t) return; atc.t += dt; const k = atc.t;
-  if (k < 10) { const f = k / 10; t.position.set(900 - 700 * f, 4 + 70 * Math.pow(1 - f, 1.4), -100); t.rotation.z = 0.05; }
-  else if (k < 15) { const f = (k - 10) / 5; t.position.set(200 - 180 * (1 - (1 - f) * (1 - f)), 4, -100); t.rotation.z = 0; if (k - dt < 10) for (const z of [-2, 2]) puff(new THREE.Vector3(200, 0.8, -100 + z), 0xeeeeee, 2, 1.2); }
+  if (k < 10) { const f = k / 10; t.position.set(900 - 700 * f, 4 + 70 * Math.pow(1 - f, 1.4), HZ); t.rotation.z = 0.05; }
+  else if (k < 15) { const f = (k - 10) / 5; t.position.set(200 - 180 * (1 - (1 - f) * (1 - f)), 4, HZ); t.rotation.z = 0; if (k - dt < 10) for (const z of [-2, 2]) puff(new THREE.Vector3(200, 0.8, HZ + z), 0xeeeeee, 2, 1.2); }
   else if (k < 20) { const f = Math.min(1, (k - 15) / 1.5); t.rotation.y = Math.PI + f * Math.PI / 2; if (f >= 1) t.position.z += 9 * dt; }
   else {
     t.visible = false; atc.traffic = null; atc.cleared = true;
@@ -1929,7 +2190,7 @@ function onStopped() {
   phase = "landed"; setWarning(null);
   const P = myPlane.position, rw = onRunway(P.x, P.z);
   let t = landGrade ? landGrade.replace(/ \(.*\)/, "") + " " : "";
-  if (rw && rw === guideTo) { t += `🎉 Du kom fram til ${rw.name}! +30`; score.pts += 30; tripIdx = (TRIPS.indexOf(rw.name) + 1) % TRIPS.length; }
+  if (rw && mainRw(rw) === guideTo) { t += `🎉 Du kom fram til ${rw.name}! +30`; score.pts += 30; tripIdx = (TRIPS.indexOf(rw.name) + 1) % TRIPS.length; }
   else if (rw) t += `Du landet på ${rw.name}, men målet er ${guideTo.name}.`;
   if (rw) { fl.from = rw; radio(`Velkommen til ${twrName(rw)}, LR 14. Fin tur!`); }
   if (fl.emergency) { t += " 🦸 Trygg nødlanding! +50"; score.pts += 50; fl.emergency = false; }
@@ -1956,6 +2217,7 @@ function nextFlight() {
 // --- alt som skjer hver frame ---
 const camW = new THREE.Vector3();
 function simTick(dt) {
+  NU.uTime.value += dt; if (frameN % 15 === 0) cellTick(camW);
   trafficTick(dt); puffTick(dt); cabinTick(dt); emgTick(dt); audioTick();
   camera.getWorldPosition(camW); sky.position.copy(camW); rainTick(dt, camW);
   if (fuelFill) { fl.fuel = Math.min(100, fl.fuel + dt * 25); if (fl.fuel >= 100) { fuelFill = false; say(`⛽ Tanken er full! Trykk på ${CHECK[step][0]}.`); } }
@@ -2214,7 +2476,7 @@ function stopTanker() { tank.state = null; tanker.visible = false; hose.visible 
 const myCar = makeCar(0xd7263d, -16, 28, 0);
 const car = { v: 0, h: 0, near: null };
 function carBlocked(x, z) {
-  if (Math.abs(x) > 190 || z > 58 || z < -135) return true;
+  if (Math.abs(x) > 190 || z > 58 || z < -140) return true;
   if (x > -31.8 && x < 31.8 && z > -11.8 && z < 11.8) return true;             // terminalen
   if (x > 2.2 && x < 6.2 && z > -25 && z < -10) return true;                     // gangbroen
   if (x > 42 && x < 48 && z > -18 && z < -12) return true;                       // tårnet
@@ -2276,10 +2538,11 @@ function adaptQuality() {
   if (perfT < 1500) return;
   const avg = perfT / perfN; perfT = 0; perfN = 0;
   if (avg > 21 && pixelRatio > 0.75) { pixelRatio = Math.max(0.75, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); perfCalm = 0; }
+  else if (avg > 24 && cellRange > 900) cellRange -= 350;          // fortsatt tregt: vis færre trær langt borte
   else if (avg < 15 && pixelRatio < PR_MAX && ++perfCalm >= 4) { pixelRatio = Math.min(PR_MAX, pixelRatio + 0.25); renderer.setPixelRatio(pixelRatio); perfCalm = 0; }
 }
 // ---------- Løkke ----------
-const clock = new THREE.Clock();
+const clock = new THREE.Clock(); let rafOn = true;
 const fwd = new THREE.Vector3(), right = new THREE.Vector3();
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -2339,7 +2602,7 @@ function loop() {
   if (plane3.visible && !atc.traffic && !cockpit.visible) {
     plane3speed += dt * 6; plane3.position.x += Math.min(plane3speed, 70) * dt;
     if (plane3speed > 8) { plane3.position.y += Math.max(0, Math.min(plane3speed, 70) - 45) * dt * 0.6; plane3.rotation.z = plane3.position.y > 5 ? 0.15 : 0; }
-    if (plane3.position.x > 300) { plane3.position.set(-180, 4, -100); plane3.rotation.z = 0; plane3speed = -4; }
+    if (plane3.position.x > 760) { plane3.position.set(-180, 4, HZ); plane3.rotation.z = 0; plane3speed = -4; }
   }
 
   // kamera følger
@@ -2387,13 +2650,13 @@ function loop() {
   if (frameN % 8 === 0) { const lim = cockpit.visible && !inCabin ? 110 : 160;
     people.forEach(o => { if (!o.visible) return; o.getWorldPosition(pt); o.userData.body.visible = pt.distanceTo(camW) < lim; }); }
   renderer.render(scene, camera);
-  requestAnimationFrame(loop);
+  if (rafOn) requestAnimationFrame(loop);
 }
-if (location.hash === "#debug") window.__fp = { renderer, scene, pressButton, btnMeshes, get inCockpit() { return inCockpit; }, myPlane, police, officers, policeCar, camera, player, wcam, controls, decide, startBoarding, get phase() { return phase; }, get current() { return current; }, passengers,
+if (location.hash === "#debug") window.__fp = { RUNWAYS, mountains, cells, chase, set raf(v) { rafOn = v; }, loop,  renderer, scene, pressButton, btnMeshes, get inCockpit() { return inCockpit; }, myPlane, police, officers, policeCar, camera, player, wcam, controls, decide, startBoarding, get phase() { return phase; }, get current() { return current; }, passengers,
   sim: { quickFly, backToStart, fl, enterPlane, enterCockpit, nextFlight, applyWeather, camToCabin, camToOutside, camToCockpit, startReplay, setTarget, startEmergency, cabinPax, atc, birds, rec, toggleGear,
     startDrive, boardFromCar, myCar, car, callTanker, startRepair, tank, rep, setPlane, FLEET, choosePlane, openPlanes, flyStep, carBlocked, myPlane, get step() { return step; }, get cur() { return cur; }, onStopped, setPhase: v => phase = v, setStep: v => step = v, get inCabin() { return inCabin; } } };
 scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
-  ms.forEach(m => { if (m.map && m.map.isCanvasTexture) { m.map.colorSpace = THREE.SRGBColorSpace; m.map.anisotropy = 4; m.map.needsUpdate = true; }
+  ms.forEach(m => { if (m.map && m.map.isCanvasTexture) { m.map.colorSpace = THREE.SRGBColorSpace; m.map.anisotropy = m.userData.aniso || 4; m.map.needsUpdate = true; }
     if (m.isMeshBasicMaterial) m.toneMapped = false; }); });
 // Bakkelag får litt dybdeforskyvning, så de ikke flimrer oppå hverandre på avstand
 scene.children.forEach(o => {
