@@ -92,7 +92,7 @@
     s = s || 1; const P = d => new Path2D(d);
     g.save(); g.translate(x - 130 * s, y - 360 * s); g.scale(s, s); g.lineJoin = 'round'; g.lineCap = 'round';
     const fs = (d, fill, lw) => { const p = P(d); g.fillStyle = fill; g.fill(p); if (lw !== 0) { g.lineWidth = lw || 4; g.strokeStyle = K; g.stroke(p); } };
-    g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(130, 360, 92, 12, 0, 0, 7); g.fill();
+    if (!o.noShadow) { g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath(); g.ellipse(130, 360, 92, 12, 0, 0, 7); g.fill(); }
     // støvler
     fs('M76 322h46v22a10 10 0 0 1-10 10H62c-8 0-10-8-4-14z', '#2a1a10'); fs('M184 322h-46v22a10 10 0 0 0 10 10h50c8 0 10-8 4-14z', '#2a1a10');
     // kåpe med pels
@@ -139,7 +139,7 @@
     const ok = id => o.all || own(id);
     s = s || 1; const P = d => new Path2D(d), t = o.t || 0;
     g.save(); g.translate(x, y); g.scale(s, s); g.lineJoin = 'round'; g.lineCap = 'round';
-    const ghost = d => { g.save(); g.setLineDash([10, 9]); g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke(P(d)); g.fillStyle = 'rgba(255,255,255,.06)'; g.fill(P(d)); g.restore(); };
+    const ghost = d => { if (o.only) return; g.save(); g.setLineDash([10, 9]); g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke(P(d)); g.fillStyle = 'rgba(255,255,255,.06)'; g.fill(P(d)); g.restore(); };
     const fill = (d, f, lw) => { const p = P(d); g.fillStyle = f; g.fill(p); if (lw !== 0) { g.lineWidth = lw || 5; g.strokeStyle = K; g.stroke(p); } return p; };
     const lin = (x0, y0, x1, y1, stops) => { const gr = g.createLinearGradient(x0, y0, x1, y1); stops.forEach((c, i) => gr.addColorStop(i / (stops.length - 1), c)); return gr; };
     const red = ok('rod'), gold = ok('gull');
@@ -173,7 +173,7 @@
     if (ok('rygg')) { fill(RYGG, bodyFill); if (gold) { g.strokeStyle = trim; g.lineWidth = 5; g.stroke(P('M-188 -46c-12-60-6-112 30-126')); } g.fillStyle = 'rgba(255,255,255,.18)'; g.fill(P('M-190 -60c-10-50-4-100 20-116 4 4-14 40-12 116z')); }
     else ghost(RYGG);
     // puta på setet (med knapper)
-    if (ok('puta')) { fill('M-178 -44c-4-26 6-36 30-36h120c26 0 34 12 30 36z', lin(0, -80, 0, -44, ['#7fa2ee', '#4a6cc4']), 4); g.fillStyle = 'rgba(0,0,0,.25)'; for (const bx of [-140, -90, -40]) { g.beginPath(); g.arc(bx, -60, 3.5, 0, 7); g.fill(); } }
+    if (ok('pute')) { fill('M-178 -44c-4-26 6-36 30-36h120c26 0 34 12 30 36z', lin(0, -80, 0, -44, ['#7fa2ee', '#4a6cc4']), 4); g.fillStyle = 'rgba(0,0,0,.25)'; for (const bx of [-140, -90, -40]) { g.beginPath(); g.arc(bx, -60, 3.5, 0, 7); g.fill(); } }
     // kartet rullet på setet
     if (ok('kart')) { g.save(); g.translate(40, -60); g.rotate(-.25); fill('M-26 -9h52v18h-52z', '#f3e2b4', 3); g.strokeStyle = '#c4a46a'; g.lineWidth = 2; g.beginPath(); g.moveTo(-14, -9); g.lineTo(-14, 9); g.moveTo(6, -9); g.lineTo(6, 9); g.stroke(); D_circ(g, -26, 0, 9, '#e8d39e', K); D_circ(g, -26, 0, 3, '#c4a46a', null); g.restore(); }
     // selve sledekassa (setet)
@@ -553,80 +553,7 @@
     }
   };
 
-  // ---------- sledeverkstedet: sleden, julenissen, kjøp av deler og hint ----------
-  // opts: { G, limit(), buy() → { ok, text }, hint() → { ok, text }, next: id på neste del som kan kjøpes, price, hintPrice(), go(navn) }
-  MG.games.slede = {
-    title: 'Sledeverkstedet', pauseOnDialog: false, noAutoFx: true,
-    init(api) {
-      this.t = 0; this.o = api.opts; this.msg = this.o.welcome(); this.shown = 0; this.bump = 0;
-      const el = document.createElement('div'); el.style.cssText = 'position:absolute;left:0;top:0;right:0;bottom:0;pointer-events:none';
-      const col = document.createElement('div'); col.className = 'sledeBtns'; el.appendChild(col);
-      const mk = (html, fn, cls) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (cls || ''); b.innerHTML = html; b.onclick = e => { e.stopPropagation(); fn(); }; col.appendChild(b); return b; };
-      this.bBuy = mk('', () => this.buy());
-      this.bHint = mk('', () => this.hint(), 'alt');
-      mk('📅 KALENDER', () => this.go('kalender'), 'alt');
-      mk('🎬 SE INTROEN', () => this.go('intro'), 'alt');
-      mk('⚙️ NYTT SPILL', () => this.go('innst'), 'alt');
-      const say = document.createElement('button'); say.type = 'button'; say.className = 'sayb'; say.innerHTML = MG.SAY_SVG; say.style.cssText = 'position:absolute;left:16px;bottom:16px;pointer-events:auto';
-      say.onclick = e => { e.stopPropagation(); api.say(this.msg); }; el.appendChild(say);
-      api.layer(el); this.refresh();
-      api.sfx('bells');
-    },
-    refresh() {
-      const o = this.o, nx = o.nextBuy();
-      this.bBuy.innerHTML = nx ? `🛒 KJØP ${nx.name.toUpperCase()} · ${nx.price} KR` : '🛒 ALT ER KJØPT';
-      this.bBuy.disabled = !nx; this.bBuy.style.opacity = nx ? 1 : .5;
-      const hp = o.hintPrice(); this.bHint.innerHTML = hp ? `💡 HINT · ${hp} KR` : '💡 HINT · GRATIS';
-    },
-    say(text, snd) { this.msg = text; this.shown = 0; if (snd) this.api.sfx(snd); },
-    buy() { const r = this.o.buy(); this.say(r.text, r.ok ? 'fanfare' : 'bad'); if (r.ok) { this.bump = 1; this.api.fx.burst(470, 420, { kind: 'star', n: 24, speed: 360 }); this.api.fx.burst(470, 420, { kind: 'confetti', n: 24, speed: 320 }); } this.refresh(); },
-    hint() { const r = this.o.hint(); this.say(r.text, r.ok ? 'pop' : 'bad'); this.refresh(); },
-    go(name) { if (this.done) return; this.done = true; this.api.clearPanel(); this.api.close({ next: name }); },
-    tiles() { return PARTS.map((p, i) => ({ p, x: 64 + (i % 12) * 66, y: 652 + Math.floor(i / 12) * 66 })); },
-    down(x, y) {
-      for (const tl of this.tiles()) if (Math.abs(x - tl.x) < 31 && Math.abs(y - tl.y) < 31) {
-        const p = tl.p, G = this.o.G, own = (G.deler || []).includes(p.id), wait = (G.venter || []).includes(p.id);
-        const how = p.kind === 'buy' ? `Den kan du kjøpe her for ${p.price} kroner.` : p.kind === 'gold' ? `Den får du for topp 5 i ${GAME_NAME[p.game]}, eller hvis du spiller det 3 ganger.` : `Den er gjemt ${p.where}.`;
-        this.say(own ? `${p.name[0].toUpperCase() + p.name.slice(1)}. Den har du allerede!` : wait ? `${p.name[0].toUpperCase() + p.name.slice(1)}. Den venter hos meg til neste luke åpnes.` : `${p.name[0].toUpperCase() + p.name.slice(1)}. ${how}`, 'tick');
-        return;
-      }
-    },
-    update(dt) { this.t += dt; this.shown += dt * 40; this.bump = Math.max(0, this.bump - dt * 1.5); },
-    draw(g) {
-      const D = this.api.D, t = this.t, G = this.o.G, own = id => (G.deler || []).includes(id);
-      D.img(D.tex('verksted', 1200, 800, (c, W, H, R) => {
-        const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#6b3f22'); gr.addColorStop(1, '#4a2a14'); c.fillStyle = gr; c.fillRect(0, 0, W, H);
-        for (let y = 0; y < 560; y += 46) { c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(0, y, W, 3); }
-        for (let x = 0; x < W; x += 140) { c.fillStyle = 'rgba(0,0,0,.1)'; c.fillRect(x, 0, 4, 560); }
-        c.fillStyle = '#3a2010'; c.fillRect(0, 560, W, 240);
-        for (let x = 0; x < W; x += 90) { c.fillStyle = 'rgba(255,255,255,.04)'; c.fillRect(x, 560, 2, 240); }
-        const lg = c.createRadialGradient(470, 200, 20, 470, 300, 520); lg.addColorStop(0, 'rgba(255,220,140,.35)'); lg.addColorStop(1, 'rgba(255,220,140,0)'); c.fillStyle = lg; c.fillRect(0, 0, W, H);
-        // verktøy på veggen
-        c.strokeStyle = '#2a1a10'; c.lineWidth = 6; c.beginPath(); c.moveTo(60, 120); c.lineTo(60, 220); c.moveTo(110, 120); c.lineTo(110, 200); c.stroke();
-        c.fillStyle = '#9aa3ad'; c.fillRect(46, 110, 28, 16); c.fillRect(100, 110, 20, 30);
-      }), 0, 0, 1200, 800);
-      // lampe
-      const n = (G.deler || []).length, s = 1 + this.bump * .06;
-      D.label(`🛷 DELER ${n}/24`, 220, 46, 34, '#121736', '#ffcf2e');
-      if ((G.venter || []).length) D.label(`🎁 ${G.venter.length} ${G.venter.length === 1 ? 'DEL VENTER' : 'DELER VENTER'} TIL NESTE LUKE`, 260, 96, 20, '#e0457b', '#fff');
-      D.shadow(430, 500, 250, 22, .35);
-      g.save(); g.translate(430, 440); g.scale(s, s); sled(g, 0, 0, .95, own, { t }); g.restore();
-      julenisse(g, 1010, 600, .52, { mood: 'glad', t, wave: this.bump > 0 });
-      // snakkeboble
-      bubble(g, D, this.msg.toUpperCase(), Math.floor(this.shown), 520, 24, 360, 22, null);
-      // delene nederst
-      D.rr(24, 612, 790, 146, 20, 'rgba(0,0,0,.3)');
-      for (const tl of this.tiles()) {
-        const got = own(tl.p.id), wait = (G.venter || []).includes(tl.p.id);
-        D.rr(tl.x - 29, tl.y - 29, 58, 58, 12, got ? '#fff6d6' : 'rgba(255,255,255,.18)', got ? '#ffcf2e' : 'rgba(255,255,255,.3)', 3);
-        g.globalAlpha = got ? 1 : wait ? .8 : .3; MG.emo(g, tl.p.em, tl.x, tl.y, 34); g.globalAlpha = 1;
-        if (wait) MG.emo(g, '🎁', tl.x + 18, tl.y - 18, 20);
-        if (!got && !wait) D.text(tl.p.kind === 'buy' ? '🛒' : tl.p.kind === 'gold' ? '🏆' : '🔍', tl.x + 18, tl.y + 18, 14);
-      }
-      D.text('TRYKK PÅ EN DEL FOR Å HØRE HVOR DEN ER', 420, 784, 18, 'rgba(255,255,255,.7)');
-      D.vignette(.25);
-    }
-  };
+  // Sledeverkstedet (MG.games.slede) ligger i games/verksted.js, prøveturen og avslutningen i games/flytur.js.
 
   // ---------- startskjermen: natt over Maihaugen med sleden ----------
   function startScene(cv) {
@@ -653,5 +580,5 @@
   }
 
   window.JUL = { YEAR, START, END, at, lukeTime, lukeKl, now, trusted, sync, gotServer, lukes, day, canStart, isTest: () => test, isSynced: () => synced,
-    PARTS, PART, GAME_PART, GAME_NAME, BUY_ORDER, has, hintFor, draw: { julenisse, sled, reindeer, team, star }, startScene };
+    ui: { makeSnow, snowStep, snowDraw, nightSky, village, wrap, textBox, bubble, overlay, LETT, circ: D_circ }, PARTS, PART, GAME_PART, GAME_NAME, BUY_ORDER, has, hintFor, draw: { julenisse, sled, reindeer, team, star }, startScene };
 })();

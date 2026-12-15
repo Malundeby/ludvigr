@@ -501,10 +501,12 @@
   let G = null;
   function fresh() { return { v: 1, map: 'kart1', x: 1335, y: 990, coins: 20, stars: {}, visited: [], mat: 80, drikke: 80, blaere: 10, math: 1, mathRun: 0, data: {}, ts: 0 }; }
   let dirty = false, online = null, others = {};
-  function markDirty() { dirty = true; if (G) { G.ts = Date.now(); store.set('mh-p-' + P, snapshot()); } }
+  function markDirty() { dirty = true; if (G) { G.ts = Date.now(); store.set('som-p-' + P, snapshot()); } }
   function snapshot() { const sp = spectating(); G.map = sp ? sp.map : S.map; G.x = Math.round(sp ? sp.x : S.x); G.y = Math.round(sp ? sp.y : S.y); G.visited = [...visited]; return G; }
   async function loadPlayer(p) {
-    let local = store.get('mh-p-' + p, null), remote = null;
+    let local = store.get('som-p-' + p, null), remote = null;
+    // den gamle nøkkelen ble delt med julespillet. Bare lagringer fra sommer (v 1) kan brukes.
+    if (!local) { const old = store.get('mh-p-' + p, null); if (old && old.v === 1) local = old; }
     // gammel lagring fra før spillervalg tilhører L
     if (!local && p === 'L' && store.get('mh-visited', null)) {
       local = fresh(); local.visited = store.get('mh-visited', []); const pos = store.get('mh-pos', null); if (pos) Object.assign(local, pos);
@@ -515,6 +517,8 @@
     } catch (e) { online = false; }
     let st = remote && (!local || (remote.ts || 0) >= (local.ts || 0)) ? remote : local;
     G = Object.assign(fresh(), st || {});
+    // en lagring som julespillet har skrevet over: behold pengene, men begynn i Byen igjen
+    if (G.v !== 1) G = Object.assign(fresh(), { coins: G.coins || 20, ts: G.ts || 0 });
     // Fremgang fra spill uten nett er nyere enn serverens: send den opp
     if (online && st === local && local && (!remote || (local.ts || 0) > (remote.ts || 0))) dirty = true;
     visited = new Set(G.visited || []);
@@ -798,7 +802,7 @@
   }
   function flush() {
     if (!P || !G) return;
-    store.set('mh-p-' + P, snapshot());
+    store.set('som-p-' + P, snapshot());
     if (online) try { navigator.sendBeacon('/api/sommer', new Blob([JSON.stringify({ p: P, state: snapshot() })], { type: 'application/json' })); } catch (e) {}
   }
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
@@ -909,6 +913,7 @@
   }
 
   // --- kamera og tegning ---
+  let camS = null, camDt = 0; // myk kamerabevegelse
   let scale = 1, camX = 0, camY = 0, lastDot = null, dotL = -1, dotT = -1;
   let lastWorld = '';
   // badeplass ved Breisjøen: gå bort til stranda, så tar gutten et bad
@@ -949,6 +954,8 @@
       cx = W <= sw ? (W - sw) / 2 : Math.max(0, Math.min(W - sw, tx - sw / 2));
       cy = H <= sh ? (H - sh) / 2 : Math.max(0, Math.min(H - sh, ty - sh / 2));
     }
+    if (!bc && camS && camS.m === S.map && Math.hypot(camS.x - cx, camS.y - cy) < 500) { const q = 1 - Math.exp(-camDt * 7); cx = camS.x + (cx - camS.x) * q; cy = camS.y + (cy - camS.y) * q; }
+    camS = { x: cx, y: cy, m: S.map }; camDt = 0;
     camX = cx; camY = cy;
     const dpr = window.devicePixelRatio || 1, tx = Math.round(-cx * scale * dpr) / dpr, ty = Math.round(-cy * scale * dpr) / dpr;
     const wt = `translate(${tx}px,${ty}px) scale(${scale})`;
@@ -965,8 +972,12 @@
   const paused = () => $('card').style.display === 'flex' || started === false || MG.isOpen() || $('bigmap').style.display === 'flex' || (window.BY && BY.active());
   let last = performance.now(), saveT = 0;
   const footL = $('footL'), footR = $('footR'), armL = $('armL'), armR = $('armR');
+  let fdt = 1 / 60;
   function frame(t) {
-    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    const raw = Math.min(0.05, Math.max(0, t - last) / 1000); last = t;
+    const dt = fdt = Math.abs(raw - fdt) > .012 ? raw : fdt + (raw - fdt) * .25;
+    // mens et minispill er åpent, trenger ikke kartet bak å tegnes
+    if (MG.isOpen()) { gjTick(); netTick(); requestAnimationFrame(frame); return; }
     const pz = paused(), [ix, iy] = pz || gjLocked() ? [0, 0] : input();
     gjTick();
     const mag = Math.hypot(ix, iy);
@@ -1006,8 +1017,8 @@
     armL.setAttribute('cy', 34 + sw * 0.6); armR.setAttribute('cy', 34 - sw * 0.6);
     if (!pz) needs(dt, mag > 0);
     moveOthers(dt); netTick(); if (window.BY) BY.updateNpcs(dt); butterflies(dt); bathCheck(dt);
-    place(); updateNear(false);
-    saveT += dt; if (saveT > 2 && G && !netFrame) { saveT = 0; store.set('mh-p-' + P, snapshot()); if (mag > 0 || G.x !== Math.round(S.x)) { G.ts = Date.now(); dirty = true; } }
+    camDt = dt; place(); updateNear(false);
+    saveT += dt; if (saveT > 2 && G && !netFrame) { saveT = 0; store.set('som-p-' + P, snapshot()); if (mag > 0 || G.x !== Math.round(S.x)) { G.ts = Date.now(); dirty = true; } }
     netFrame = false;
     measure(t, pz);
     requestAnimationFrame(frame);
@@ -1584,7 +1595,7 @@
   let started = false;
   // V først, med krone
   $('players').innerHTML = ['V', ...PLAYERS.filter(p => p !== 'V')].map(p => `<button type="button" data-p="${p}" style="background:${SHIRT[p]}">${p === 'V' ? '<span class="crown">👑</span>' : ''}${p}<small id="pc-${p}"></small></button>`).join('');
-  for (const p of PLAYERS) { const l = store.get('mh-p-' + p, null); if (l) $('pc-' + p).textContent = `${l.coins} KR`; }
+  for (const p of PLAYERS) { const l = store.get('som-p-' + p, null); if (l) $('pc-' + p).textContent = `${l.coins} KR`; }
   document.querySelectorAll('#players button').forEach(b => b.addEventListener('click', async () => {
     const p = b.dataset.p; startAudioOnce();
     $('startMsg').textContent = 'HENTER...';

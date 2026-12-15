@@ -169,6 +169,9 @@
   body.building #play, body.building #near, body.building #urgent, body.building #count, body.building #meters { display: none !important; }
   #count.bump { animation: cBump 1.4s ease-out; }
   @keyframes cBump { 0% { transform: scale(1); } 15% { transform: scale(1.5); background: #ffcf2e; color: #121736; } 30% { transform: scale(1.2); } 45% { transform: scale(1.4); background: #ffcf2e; color: #121736; } 100% { transform: scale(1); } }
+  #count { cursor: pointer; }
+  #count.ny { background: #ffcf2e; color: #121736; }
+  #count.ny .tm { color: inherit; }
   #count .pk { display: inline-block; animation: pulse 1.2s infinite; }
   #count .tm { font-variant-numeric: tabular-nums; color: #ffcf2e; }
   #count { position: fixed; transform-origin: 100% 50%; right: max(14px, env(safe-area-inset-right)); top: 196px; padding: 6px 16px; font-size: 18px; z-index: 5; }
@@ -503,6 +506,8 @@
 <script src="nyekart.js"></script>
 <script src="musikk.js"></script>
 <script src="jul.js"></script>
+<script src="games/verksted.js"></script>
+<script src="games/flytur.js"></script>
 <script src="stier.js"></script>
 <script src="bygg.js"></script>
 <script>
@@ -584,7 +589,7 @@
   // Ny lagring for Julenissen på Maihaugen. Lagringer med eldre versjon blir automatisk til nye (ny start 1. desember).
   const SAVE_V = 2;
   function fresh() { return { v: SAVE_V, map: 'kart8', x: 800, y: 760, coins: 20, stars: {}, visited: [], energi: 100, math: 1, mathRun: 0, data: {}, ts: 0,
-    deler: [], venter: [], medal: {}, top5: {}, tried: {}, luker: [], lockDay: 0, introSeen: false, hint: { d: 0, n: 0 }, funnet: [] }; }
+    deler: [], plass: [], venter: [], medal: {}, top5: {}, tried: {}, luker: [], lockDay: 0, introSeen: false, hint: { d: 0, n: 0 }, funnet: [] }; }
   let dirty = false, online = null, others = {};
   function markDirty() { dirty = true; if (G) { G.ts = Date.now(); store.set('mh-p-' + P, snapshot()); } }
   function snapshot() { const sp = spectating(); G.map = sp ? sp.map : S.map; G.x = Math.round(sp ? sp.x : S.x); G.y = Math.round(sp ? sp.y : S.y); G.visited = [...visited]; return G; }
@@ -789,7 +794,9 @@
   const NPARTS = 24;
   function countHud() {
     const left = G && typeof gateLeft === 'function' ? gateLeft() : 0, lock = left > 0 && G.deler.length >= partLimit() && partLimit() < lukesNow();
-    $('count').innerHTML = `🛷 DELER ${G && G.deler ? G.deler.length : 0}/${NPARTS}${G && G.venter && G.venter.length ? ' <span class="pk">🎁</span>' : ''}${lock ? ` <span class="tm">⏳ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span>` : ''}`;
+    const nye = G && G.deler ? G.deler.filter(id => !(G.plass || []).includes(id)).length : 0;
+    $('count').classList.toggle('ny', nye > 0);
+    $('count').innerHTML = `🛷 DELER ${G && G.deler ? G.deler.length : 0}/${NPARTS}${nye ? ` <span class="pk">🔨${nye}</span>` : ''}${G && G.venter && G.venter.length ? ' <span class="pk">🎁</span>' : ''}${lock ? ` <span class="tm">⏳ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</span>` : ''}`;
   }
   // --- lommebok og målere ---
   function hud() {
@@ -862,6 +869,14 @@
     if (nearSt && nearSt.n === 'energi') return openEnergi();
     startRoute('kart8', 1100, 410); if (auto) arriveOpen = 'energi';
   }
+  function goSlede() {
+    if (!started || MG.isOpen()) return;
+    if (GJ) { toast('🙈 DU ER MIDT I GJEMSEL'); return; }
+    closeCard(); closeBigMap();
+    if (nearSt && nearSt.n === 'slede') return openSlede();
+    startRoute('kart8', 510, 415); if (auto) { arriveOpen = 'slede'; toast('🛷 TIL SLEDEVERKSTEDET!', 1600); }
+  }
+  $('count').addEventListener('click', goSlede); $('count').addEventListener('pointerdown', e => e.stopPropagation());
   $('enBtn').addEventListener('click', goEnergy);
   $('urgent').addEventListener('click', goEnergy);
   let hudT = 0;
@@ -1035,6 +1050,7 @@
   }
 
   // --- kamera og tegning ---
+  let camS = null, camDt = 0; // myk kamerabevegelse
   let scale = 1, camX = 0, camY = 0, lastDot = null, dotL = -1, dotT = -1;
   let lastWorld = '';
   function place() {
@@ -1049,6 +1065,8 @@
       cx = W <= sw ? (W - sw) / 2 : Math.max(0, Math.min(W - sw, tx - sw / 2));
       cy = H <= sh ? (H - sh) / 2 : Math.max(0, Math.min(H - sh, ty - sh / 2));
     }
+    if (!bc && camS && camS.m === S.map && Math.hypot(camS.x - cx, camS.y - cy) < 500) { const q = 1 - Math.exp(-camDt * 7); cx = camS.x + (cx - camS.x) * q; cy = camS.y + (cy - camS.y) * q; }
+    camS = { x: cx, y: cy, m: S.map }; camDt = 0;
     camX = cx; camY = cy;
     const dpr = window.devicePixelRatio || 1, tx = Math.round(-cx * scale * dpr) / dpr, ty = Math.round(-cy * scale * dpr) / dpr;
     const wt = `translate(${tx}px,${ty}px) scale(${scale})`;
@@ -1066,8 +1084,12 @@
   const paused = () => $('card').style.display === 'flex' || $('enModal').style.display === 'flex' || $('setModal').style.display === 'flex' || started === false || MG.isOpen() || $('bigmap').style.display === 'flex' || (window.BY && BY.active());
   let last = performance.now(), saveT = 0;
   const footL = $('footL'), footR = $('footR'), armL = $('armL'), armR = $('armR');
+  let fdt = 1 / 60;
   function frame(t) {
-    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    const raw = Math.min(0.05, Math.max(0, t - last) / 1000); last = t;
+    const dt = fdt = Math.abs(raw - fdt) > .012 ? raw : fdt + (raw - fdt) * .25;
+    // mens et minispill er åpent, trenger ikke kartet bak å tegnes
+    if (MG.isOpen()) { gjTick(); netTick(); requestAnimationFrame(frame); return; }
     const pz = paused(), [ix, iy] = pz || gjLocked() ? [0, 0] : input();
     gjTick();
     const mag = Math.hypot(ix, iy);
@@ -1106,7 +1128,7 @@
     armL.setAttribute('cy', 34 + sw * 0.6); armR.setAttribute('cy', 34 - sw * 0.6);
     if (!pz) needs(dt, mag > 0);
     moveOthers(dt); netTick(); if (window.BY) BY.updateNpcs(dt);
-    place(); updateNear(false);
+    camDt = dt; place(); updateNear(false);
     if (G && !pz) hideTick(dt);
     if (arriveOpen && !auto) { const k = arriveOpen; arriveOpen = null; if (nearSt && nearSt.n === k && !paused()) openCard(); }
     saveT += dt; if (saveT > 2 && G && !netFrame) { saveT = 0; store.set('mh-p-' + P, snapshot()); if (mag > 0 || G.x !== Math.round(S.x)) { G.ts = Date.now(); dirty = true; } }
@@ -1664,6 +1686,18 @@
     else if (kind === 'tick') tone(1200, 0, 0.04, 'square', 0.04);
     else if (kind === 'splash') tone(900, 120, 0.3, 'sawtooth', 0.04);
     else if (kind === 'chop') tone(160, 60, 0.18, 'square', 0.12);
+    else if (kind === 'hammer') { tone(1400, 700, 0.07, 'triangle', 0.16); tone(210, 90, 0.12, 'square', 0.08); }
+    else if (kind === 'boing') { tone(180, 520, 0.14, 'sine', 0.2); tone(520, 240, 0.22, 'sine', 0.14, 0.13); }
+    else if (kind === 'puff') { tone(240, 120, 0.12, 'sine', 0.16); }
+    else if (kind === 'ding') { const s = [784, 880, 988, 1175, 1319, 1568][Math.max(0, Math.min(5, arguments[1] || 0))]; tone(s, 0, 0.22, 'triangle', 0.1); tone(s * 2, 0, 0.12, 'sine', 0.04); }
+    else if (kind === 'glitter') [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, 0, 0.2, 'sine', 0.05, i * 0.05));
+    else if (kind === 'skru') { tone(900, 700, 0.04, 'square', 0.04); tone(700, 900, 0.04, 'square', 0.04, 0.06); }
+    else if (kind === 'hoho') [0, 0.26, 0.52].forEach(d => { tone(196, 130, 0.2, 'sawtooth', 0.07, d); tone(392, 260, 0.2, 'sine', 0.1, d); });
+    else if (kind === 'mjau') { tone(520, 880, 0.16, 'triangle', 0.1); tone(880, 420, 0.34, 'triangle', 0.1, 0.15); }
+    else if (kind === 'pip') { tone(2200, 2900, 0.07, 'sine', 0.08); tone(2500, 3100, 0.07, 'sine', 0.08, 0.11); }
+    else if (kind === 'motor') for (let i = 0; i < 9; i++) tone(70 + i * 6, 55 + i * 6, 0.1, 'sawtooth', 0.08, i * 0.09);
+    else if (kind === 'hikk') { tone(300, 720, 0.08, 'sine', 0.18); tone(110, 60, 0.2, 'sawtooth', 0.09, 0.1); }
+    else if (kind === 'bae') [0, 0.07, 0.14, 0.21, 0.28].forEach((d, i) => tone(i % 2 ? 330 : 390, 0, 0.08, 'sawtooth', 0.05, d));
     else if (kind === 'bells' || kind === 'happy' || kind === 'fanfare' || kind === 'drama' || kind === 'crash' || kind === 'whoosh') julSfx(kind, t, tone);
     else if (kind === 'schmukk') {
       // «sch» (sus), «mu» (dempet brumming) og en kort «kk» til slutt, som når et eple dumper ned i trillebåra
@@ -1848,7 +1882,7 @@
     let got = 0;
     const names = [];
     while (G.venter.length && G.deler.length < partLimit()) { const id = G.venter.shift(); G.deler.push(id); names.push(JUL.PART[id].name); got++; }
-    if (got) { markDirty(); partHud(true); toast(`🎁 JULENISSEN SATTE PÅ<br>${names.join(' OG ').toUpperCase()}!`, 3500); say(`Julenissen satte på ${names.join(' og ')}!`); }
+    if (got) { markDirty(); partHud(true); toast(`🎁 DU FIKK ${names.join(' OG ').toUpperCase()}!<br>SETT PÅ I SLEDEVERKSTEDET!`, 4000); say(`Du fikk ${names.join(' og ')}! Sett på i sledeverkstedet!`); }
     return got;
   }
   async function runCalendar(mode) {
@@ -1998,7 +2032,7 @@
     if (G.deler.length >= lim) return { ok: false, text: lim === 0 ? 'Vi kan ikke begynne før den første luka er åpnet. Kom tilbake kl. 18!' : `Du har like mange deler som åpne luker. Kom tilbake når neste luke åpnes kl. ${JUL.lukeKl(Math.min(24, JUL.lukes(JUL.now()) + 1))}!` };
     if (G.coins < p.price) return { ok: false, text: `${cap(p.name)} koster ${p.price} kroner. Du har ${G.coins}. Spill for å tjene mer!` };
     G.coins -= p.price; hud(); gotPart(p.id);
-    return { ok: true, text: `Takk! Nå har sleden ${p.name}!` };
+    return { ok: true, text: `Vær så god! Her er ${p.name}. Sett på delen selv!` };
   }
   function sledeWelcome() {
     const n = G.deler.length, w = G.venter.length;
@@ -2006,16 +2040,34 @@
     if (waitsForPlay()) return `Hei! Dagens del kan du finne når du har spilt ${minLeft()} minutter til.`;
     if (!n) return 'Hei, Nissen Nils! Her står sleden min. Delene du finner, setter vi på her.';
     if (n >= 24) return 'Sleden er hel! Tusen takk, Nissen Nils!';
-    return `Hei! Nå har sleden ${n} av 24 deler. Trykk på en del for å høre hvor den er.`;
+    return `Hei! Nå har sleden ${n} av 24 deler. Trykk på delene og lek med sleden, eller ta en prøvetur!`;
   }
   async function openSlede() {
     closeCard(); setSong('jul');
-    const res = await MG.open('slede', hostFor({ title: 'Sledeverkstedet', bare: false, opts: { G, welcome: sledeWelcome, nextBuy: () => JUL.BUY_ORDER.find(q => !JUL.has(G, q.id)), buy: buyPart, hint: buyHint, hintPrice } }));
+    const res = await MG.open('slede', hostFor({ title: 'Sledeverkstedet', bare: false, opts: { G, welcome: sledeWelcome, placed: () => { markDirty(); countHud(); }, nextBuy: () => JUL.BUY_ORDER.find(q => !JUL.has(G, q.id)), buy: buyPart, hint: buyHint, hintPrice } }));
     setSong('park'); markDirty(); buildLabels(); place(); netTick(true);
     if (res && res.next === 'kalender') { await runCalendar('view'); return openSlede(); }
     if (res && res.next === 'intro') { await runIntro(); return openSlede(); }
+    if (res && res.next === 'flytur') { await runFly(false); return openSlede(); }
+    if (res && res.next === 'finale') { await runFly(true); return openSlede(); }
+    if (res && res.next === 'diplom') { await runDiplom(); return openSlede(); }
     if (res && res.next === 'innst') openSettings();
   }
+  // prøveturen (gratis, 5 kr for den første turen hver dag) og den store flyturen når alle 24 delene sitter på
+  async function runFly(finale) {
+    let again = true;
+    while (again) {
+      setSong('sledetur');
+      const res = await MG.open('flytur', hostFor({ title: finale ? 'Julenissens store flytur' : 'Prøvetur med sleden', bare: finale, opts: { G, plass: G.plass.slice(), finale, p: P, day: JUL.day(JUL.trusted()) } }));
+      again = !!(res && res.again); markDirty(); hud();
+      if (res && res.finale) {
+        if (!G.ferdig) { G.ferdig = Date.now(); G.coins += 100; markDirty(); hud(); netTick(true); }
+        await runDiplom();
+      }
+    }
+    setSong('park');
+  }
+  async function runDiplom() { setSong('jul'); await MG.open('diplom', hostFor({ title: 'Diplom', opts: { p: P, col: SHIRT[P] } })); }
   // telleren spretter og blinker når man får en ny del
   function partHud(bump) {
     countHud();

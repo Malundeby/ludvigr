@@ -17,6 +17,16 @@
   .mkr { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: #f0b81c; border: 2px solid #a07c1c; color: #6b4e00; font-size: 14px; font-weight: 900; align-items: center; justify-content: center; }
   #mg .stage { flex: 1; position: relative; overflow: hidden; }
   #mg canvas { position: absolute; touch-action: none; }
+  body.mgOpen #view { visibility: hidden; }
+  #mg.mgIn { animation: mgIn .28s ease-out; }
+  @keyframes mgIn { from { opacity: 0; transform: scale(1.06); } }
+  #mg .dlg { animation: dlgIn .32s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes dlgIn { from { opacity: 0; transform: scale(.8) translateY(30px); } }
+  #mg .dlg.shake { animation: mgshake .35s; }
+  body.lett #mg.mgIn, body.lett #mg .dlg { animation: none; }
+  #mg .rain { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none; z-index: 4; }
+  #mg .rain i { position: absolute; top: -40px; font-style: normal; animation: rainF linear forwards; }
+  @keyframes rainF { to { transform: translate(var(--dx), 112vh) rotate(var(--r)); } }
   #mg .ui { position: absolute; top:0;right:0;bottom:0;left:0; pointer-events: none; display: flex; align-items: center; justify-content: center; }
   #mg .dlg { pointer-events: auto; background: #fff; border-radius: 28px; padding: 22px 30px; max-width: 640px; width: calc(100% - 30px); text-align: center;
              box-shadow: 0 10px 0 #e0457b, 0 20px 50px rgba(0,0,0,.4); display: flex; flex-direction: column; align-items: center; gap: 12px; color: #121736; }
@@ -100,8 +110,15 @@
 
   let host = null, game = null, running = false, resolveFn = null, last = 0, sc = 1, ox = 0, oy = 0, dlgOpen = false;
 
+  // Flyt: går det tregt, tegnes bildet med litt færre piksler (1, 0.8, 0.65). Det ser nesten likt ut, men går mye fortere.
+  const QUAL = [1, 0.8, 0.65]; let qi = 0, slowT = 0, avgT = 16;
+  function pace(ms) {
+    avgT += (Math.min(100, ms) - avgT) * .05;
+    slowT = avgT > 23 ? slowT + ms : 0;
+    if (slowT > 1500 && qi < QUAL.length - 1 && !document.body.classList.contains('lett')) { qi++; slowT = 0; avgT = 16; fit(); }
+  }
   function fit() {
-    const w = stage.clientWidth, h = stage.clientHeight, dpr = document.body.classList.contains('lett') ? 1 : Math.min(2, devicePixelRatio || 1);
+    const w = stage.clientWidth, h = stage.clientHeight, dpr = document.body.classList.contains('lett') ? 1 : Math.min(2, devicePixelRatio || 1) * QUAL[qi];
     sc = Math.min(w / LW, h / LH); ox = (w - LW * sc) / 2; oy = (h - LH * sc) / 2;
     cv.style.left = ox + 'px'; cv.style.top = oy + 'px'; cv.style.width = LW * sc + 'px'; cv.style.height = LH * sc + 'px';
     cv.width = Math.round(LW * sc * dpr); cv.height = Math.round(LH * sc * dpr);
@@ -127,9 +144,13 @@
     setTimeout(() => { if (performance.now() - backArm >= 2400) b.textContent = '← TILBAKE'; }, 2600);
   });
 
+  let sdt = 1 / 60;
   function loop(t) {
     if (!running) return;
-    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    const raw = Math.max(0, t - last); last = t; pace(raw);
+    // små ujevnheter i tida mellom bildene jevnes ut, så bevegelsene ikke napper
+    const want = Math.min(0.05, raw / 1000); sdt = Math.abs(want - sdt) > .012 ? want : sdt + (want - sdt) * .25;
+    const dt = sdt;
     requestAnimationFrame(loop);
     try {
       MG.t += dt;
@@ -141,7 +162,7 @@
   }
   function close(res) {
     if (game) game.dead = true; if (pendingAsk) { const p = pendingAsk; pendingAsk = null; p(null); }
-    running = false; root.style.display = 'none'; ui.innerHTML = ''; dlgOpen = false;
+    running = false; root.style.display = 'none'; document.body.classList.remove('mgOpen'); ui.innerHTML = ''; dlgOpen = false;
     const r = resolveFn; resolveFn = null; game = null; if (r) r(res);
   }
   function refreshCoins() { $('mgCoins').textContent = host.getCoins(); }
@@ -221,6 +242,15 @@
     });
   }
   function starsHtml(n) { let s = ''; for (let i = 0; i < 3; i++) s += i < n ? '★' : '<span class="off">★</span>'; return `<div class="stars">${s}</div>`; }
+  function rain(n) {
+    const box = document.createElement('div'); box.className = 'rain'; const N = LETTM() ? 12 : 16 + n * 12;
+    const cols = ['#e0457b', '#ffcf2e', '#3fa9f5', '#7ee081', '#b58cff']; let h = '';
+    for (let i = 0; i < N; i++) {
+      const st = `left:${Math.random() * 100}%;animation-duration:${2.2 + Math.random() * 2}s;animation-delay:${Math.random() * 1.2}s;--dx:${Math.round(Math.random() * 120 - 60)}px;--r:${Math.round(Math.random() * 1400 - 700)}deg;`;
+      h += i % 6 === 0 ? `<i style="${st}font-size:30px">⭐</i>` : `<i style="${st}width:12px;height:18px;border-radius:3px;background:${cols[i % 5]}"></i>`;
+    }
+    box.innerHTML = h; stage.appendChild(box); setTimeout(() => box.remove(), 6000);
+  }
   async function finish(r) {
     const stars = r.stars || 0, coins = r.coins || 0;
     host.sfx(stars > 0 ? 'win' : 'bad');
@@ -244,6 +274,7 @@
       } catch (e) {}
       if (!running) return;
     }
+    if (stars > 0 && !MG.test) rain(stars);
     await dialog(`<h3>${stars > 0 ? 'BRA JOBBA!' : 'GODT FORSØK!'}</h3>${starsHtml(stars)}<p>${txt}</p>` +
       (coins ? `<div class="money" style="font-size:30px"><span class="mkr">M</span>+${coins} KR</div>` : '') + (r.park ? `<div class="money" style="font-size:30px;background:#8fd3ff">🏛️ +${r.park} KR TIL PARKKASSA</div>` : '') + topHtml,
       [['SPILL IGJEN 🔁', 2], ['FERDIG', 1]], { sayText: (r.sayText || txt.replace(/<[^>]+>/g, ' ')) + topSay }).then(v => {
@@ -292,12 +323,17 @@
   // --- grafikk: teksturer, vann, himmel, skygger og partikler (brukes av alle spillene) ---
   // Statiske flater tegnes én gang til et eget bilde og gjenbrukes, så det går raskt også på eldre iPad.
   const LETTM = () => document.body.classList.contains('lett');
-  const texCache = {};
+  const texCache = {}; let texOwner = null;
+  function freeTex(name) {
+    if (texOwner === name) return; texOwner = name;
+    for (const k in texCache) { const c = texCache[k]; if (c.width * c.height > 250000) { c.width = c.height = 0; delete texCache[k]; } }
+  }
   function seeded(seed) { let x = seed * 9301 + 49297; return () => { x = (x * 9301 + 49297) % 233280; return x / 233280; }; }
   D.tex = (key, w, h, paint) => {
     let c = texCache[key];
     if (!c) {
-      const k = LETTM() ? 1 : 2; c = document.createElement('canvas'); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k);
+      // store bakgrunner trenger ikke flere piksler enn skjermen viser
+      const k = LETTM() ? 1 : w * h > 400000 ? Math.max(1, Math.min(2, cv.width / LW || 2)) : 2; c = document.createElement('canvas'); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k);
       const cg = c.getContext('2d'); cg.scale(k, k); paint(cg, w, h, seeded(key.length * 131 + w + h * 7)); texCache[key] = c;
     }
     return c;
@@ -515,9 +551,10 @@
   }
   // --- åpne et spill ---
   MG.open = function (name, h) {
+    freeTex(name);
     host = h; game = Object.create(MG.games[name]);
     $('mgTitle').textContent = (h.title || game.title || '').toUpperCase();
-    root.style.display = 'flex'; ui.innerHTML = ''; dlgOpen = false; fit(); refreshCoins();
+    root.style.display = 'flex'; document.body.classList.add('mgOpen'); root.classList.remove('mgIn'); void root.offsetWidth; root.classList.add('mgIn'); ui.innerHTML = ''; dlgOpen = false; fit(); refreshCoins();
     const api = {
       g, LW, LH, D, dialog, ask, firstTry: () => lastFirst, finish, coinsHtml, cheer, cancelDialog,
       panel: el => { dlgOpen = true; ui.innerHTML = ''; ui.appendChild(el); }, clearPanel: () => { ui.innerHTML = ''; dlgOpen = false; }, say: h.say, sfx: (k, ...rest) => { autoFx(k); return h.sfx(k, ...rest); }, refreshCoins,
