@@ -243,7 +243,13 @@ Trinn 7, 8 og 9 må være ferdige før de gjemte delene der trengs. Med 24 deler
 - **Prøveturen** (games/flytur.js): gratis, 5 kr for den første turen hver dag. Sleden flyr høyere for hver del. Gaver faller ned i pipene av seg selv når man flyr lavt.
 - **Avslutningen**: når alle 24 delene sitter på, kommer knappen FLY!. Etter turen feirer hele Maihaugen, og man får 100 kr og et diplom (G.ferdig). Diplomet kan ses igjen i verkstedet.
 - **Kartene** Barnas gård (Mat strutsene), Julemarkedet (Gavepakking) og OL-parken (Skihopp og skøytebane) er åpne. De tre siste gjemte delene kan finnes der, så sleden kan bli ferdig julaften.
-- **Dyr og fotspor på kartet** (liv.js, også i sommer): trykk på et dyr, så blir det en venn og følger etter. 3 kr første gang og 25 kr ekstra når alle er venner.
-- **Flyt** (begge spill): tegningen tilpasser oppløsningen hvis det går tregt, tidsstegene jevnes ut, kameraet glir mykt, kartet bak tegnes ikke mens et spill er åpent, og store bilder fra forrige spill ryddes bort.
+- **Dyr og fotspor på kartet** (liv.js, også i sommer, som små elementer i #world, aldri et lerret over hele skjermen): trykk på et dyr, så blir det en venn og følger etter. 3 kr første gang og 25 kr ekstra når alle er venner.
+- **Flyt** (begge spill): tegningen tilpasser oppløsningen hvis det går tregt, tidsstegene i minispillene jevnes ut, kartet bak tegnes ikke mens et spill er åpent, og store bilder fra forrige spill ryddes bort.
 - **Lagring**: sommer bruker nå nøkkelen som-p- i nettleseren. Før delte de to spillene mh-p- og kunne skrive over hverandre.
 - Rekorder å justere etter at Ludvig har prøvd: hopp 112/98/80/60/40 meter, gavepakking 13/10/7/4/2, strutser 30/22/14/8/3.
+
+## Rettet 16. desember 2026: hakking når man går (begge spill)
+
+- Årsak: dyr og fotspor lå på et lerret over hele skjermen som ble tegnet på nytt for hvert bilde (innført 15. desember). På en bremset testmaskin halverte det antall bilder i sekundet.
+- Nå er de små elementer i #world. Snøen på kartet er to flislagte bilder som glir med CSS. Termometeret og føttene skriver bare når noe er forandret.
+- Kameraet er tilbake slik det var, låst til figuren. Regel: aldri et lerret over hele skjermen på kartet, og ikke skriv tekst eller mål i hvert bilde.

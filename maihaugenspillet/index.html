@@ -80,8 +80,11 @@
   #boyTag { position: absolute; left: 0; top: 0; display: none; font-weight: 900; font-size: 18px; color: #fff; padding: 0 8px; border-radius: 8px; border: 2px solid #fff; z-index: 3; pointer-events: none; will-change: transform; }
 
   .hud { position: fixed; z-index: 5; }
-  #snow { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
-  body.lett #snow { display: none; }
+  #snow { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: hidden; }
+  #snow i { position: absolute; left: 0; right: 0; bottom: 0; will-change: transform; }
+  @keyframes sno420 { to { transform: translateY(420px); } }
+  @keyframes sno560 { to { transform: translateY(560px); } }
+  body.lett #snow, body.mgOpen #snow { display: none; }
   .pill { background: rgba(18,23,54,.88); color: #fff; border-radius: 999px; font-weight: bold; }
   #home { left: max(14px, env(safe-area-inset-left)); top: 14px; padding: 12px 22px; font-size: 22px; text-decoration: none; }
   #title { left: 50%; top: 12px; transform: translateX(-50%); background: #121736; color: #ffcf2e; font-weight: 900; font-size: 30px;
@@ -414,7 +417,7 @@
   </div>
 </div>
 
-<canvas id="snow"></canvas>
+<div id="snow"></div>
 <a id="home" class="hud pill" href="/">← Hjem</a>
 <button id="stat" class="hud" type="button" aria-label="Vis status"><span class="sc"><span class="mkr">M</span><span id="sCoins">0</span></span><span class="sm en"><i>⚡</i><div><span id="sEn"></span></div><b id="sEnN">100</b></span></button>
 <button id="enBtn" class="hud" type="button" aria-label="Energi">⚡ ENERGI</button>
@@ -568,6 +571,8 @@
   const QS = location.search;
   if (/[?&]lett=0/.test(QS)) store.set('mh-lett', 0);
   const oldIOS = (() => { const m = /(iPad|iPhone|iPod).* OS (\d+)_/.exec(navigator.userAgent); return !!m && +m[2] <= 12; })();
+  // lett modus kan ha slått seg på av hakkingen 15. desember: nullstill én gang, så slår den seg på igjen bare hvis det trengs
+  if (store.get('mh-lett-v', 0) !== 2) { store.set('mh-lett', 0); store.set('mh-lett-v', 2); }
   let LETT = /[?&]lett(?!=0)/.test(QS) || oldIOS || store.get('mh-lett', 0) === 1;
   // Last alle kartbildene på forhånd så byttet går fort
   const pre = {};
@@ -1062,7 +1067,6 @@
   }
 
   // --- kamera og tegning ---
-  let camS = null, camDt = 0; // myk kamerabevegelse
   let scale = 1, camX = 0, camY = 0, lastDot = null, dotL = -1, dotT = -1;
   let lastWorld = '';
   function place() {
@@ -1077,8 +1081,6 @@
       cx = W <= sw ? (W - sw) / 2 : Math.max(0, Math.min(W - sw, tx - sw / 2));
       cy = H <= sh ? (H - sh) / 2 : Math.max(0, Math.min(H - sh, ty - sh / 2));
     }
-    if (!bc && camS && camS.m === S.map && Math.hypot(camS.x - cx, camS.y - cy) < 500) { const q = 1 - Math.exp(-camDt * 7); cx = camS.x + (cx - camS.x) * q; cy = camS.y + (cy - camS.y) * q; }
-    camS = { x: cx, y: cy, m: S.map }; camDt = 0;
     camX = cx; camY = cy;
     const dpr = window.devicePixelRatio || 1, tx = Math.round(-cx * scale * dpr) / dpr, ty = Math.round(-cy * scale * dpr) / dpr;
     const wt = `translate(${tx}px,${ty}px) scale(${scale})`;
@@ -1107,10 +1109,9 @@
     if (!ix && !iy) { if (Math.hypot(...iceV) < .06) iceV = [0, 0]; else S.ang += dt * 9 * Math.min(1, Math.hypot(...iceV)); }
     return iceV;
   }
-  let fdt = 1 / 60;
+  let lastSw = 0;
   function frame(t) {
-    const raw = Math.min(0.05, Math.max(0, t - last) / 1000); last = t;
-    const dt = fdt = Math.abs(raw - fdt) > .012 ? raw : fdt + (raw - fdt) * .25;
+    const dt = Math.min(0.05, Math.max(0, t - last) / 1000); last = t;
     // mens et minispill er åpent, trenger ikke kartet bak å tegnes
     if (MG.isOpen()) { gjTick(); netTick(); requestAnimationFrame(frame); return; }
     const pz = paused(); let [ix, iy] = pz || gjLocked() ? [0, 0] : input();
@@ -1148,36 +1149,27 @@
       S.phase *= 0.8;
     }
     const sw = Math.sin(S.phase) * 7 * Math.min(1, mag * 2 + 0.001);
-    footL.setAttribute('cy', 32 - sw); footR.setAttribute('cy', 32 + sw);
-    armL.setAttribute('cy', 34 + sw * 0.6); armR.setAttribute('cy', 34 - sw * 0.6);
+    // flytt føtter og armer med transform, og bare når de har flyttet seg: cy ville regnet ut siden på nytt for hvert bilde
+    const sr = Math.round(sw * 2) / 2;
+    if (sr !== lastSw) { lastSw = sr; footL.style.transform = `translateY(${-sr}px)`; footR.style.transform = `translateY(${sr}px)`; armL.style.transform = `translateY(${sr * 0.6}px)`; armR.style.transform = `translateY(${-sr * 0.6}px)`; }
     if (!pz) needs(dt, mag > 0);
     moveOthers(dt); netTick(); if (window.BY) BY.updateNpcs(dt);
-    camDt = dt; place(); updateNear(false); if (liv) liv.frame(dt, scale, camX, camY);
+    if (liv) liv.frame(dt); place(); updateNear(false);
     if (G && !pz) hideTick(dt);
     if (arriveOpen && !auto) { const k = arriveOpen; arriveOpen = null; if (nearSt && nearSt.n === k && !paused()) openCard(); }
     saveT += dt; if (saveT > 2 && G && !netFrame) { saveT = 0; store.set('mh-p-' + P, snapshot()); if (mag > 0 || G.x !== Math.round(S.x)) { G.ts = Date.now(); dirty = true; } }
     netFrame = false;
-    measure(t, pz); snowFrame(dt, t);
+    measure(t, pz);
     requestAnimationFrame(frame);
   }
-  // --- snø som faller sakte over kartet (ikke i lett modus) ---
-  const snowCv = $('snow'), snowG = snowCv.getContext('2d'), flakes = [];
-  for (let i = 0; i < 70; i++) flakes.push({ x: Math.random(), y: Math.random(), r: 1.2 + Math.random() * 2.8, v: 0.025 + Math.random() * 0.04, p: Math.random() * 6 });
-  let snowOn = false;
-  function snowFrame(dt, t) {
-    const show = !LETT && started && !MG.isOpen();
-    if (!show) { if (snowOn) { snowG.clearRect(0, 0, snowCv.width, snowCv.height); snowOn = false; } return; }
-    snowOn = true;
-    const w = innerWidth, h = innerHeight;
-    if (snowCv.width !== w || snowCv.height !== h) { snowCv.width = w; snowCv.height = h; }
-    snowG.clearRect(0, 0, w, h); snowG.fillStyle = 'rgba(255,255,255,.85)'; snowG.beginPath();
-    for (const f of flakes) {
-      f.y += f.v * dt; f.x += Math.sin(t / 1000 + f.p) * 0.01 * dt;
-      if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); } if (f.x > 1.02) f.x = -0.02; if (f.x < -0.02) f.x = 1.02;
-      const x = f.x * w, y = f.y * h; snowG.moveTo(x + f.r, y); snowG.arc(x, y, f.r, 0, 7);
+  // --- snø som faller sakte over kartet (ikke i lett modus): to flislagte bilder som glir nedover med CSS, så det koster nesten ingenting ---
+  (() => {
+    for (const [n, size, r0, r1, sec] of [[16, 420, 1.2, 2.2, 22], [11, 560, 2.2, 3.8, 17]]) {
+      const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); g.fillStyle = 'rgba(255,255,255,.85)';
+      for (let i = 0; i < n; i++) { const r = r0 + Math.random() * (r1 - r0); g.beginPath(); g.arc(5 + Math.random() * (size - 10), 5 + Math.random() * (size - 10), r, 0, 7); g.fill(); }
+      const d = document.createElement('i'); d.style.cssText = `top:-${size}px;background-image:url(${c.toDataURL()});background-size:${size}px;animation:sno${size} ${sec}s linear infinite`; $('snow').appendChild(d);
     }
-    snowG.fill();
-  }
+  })();
   // --- bilder per sekund: teller med ?fps, og lett modus slår seg på av seg selv hvis det går tregt ---
   const fpsEl = /[?&]fps/.test(QS) ? document.body.appendChild(Object.assign(document.createElement('div'), { id: 'fps' })) : null;
   let mT = 0, mN = 0, mPrev = 0, slow = 0, fT = 0, fN = 0;
@@ -1984,20 +1976,21 @@
   }
   var TEMPS = [[110, '🔥', 'KOKVARMT!', '#e0453a'], [220, '♨️', 'VARMT', '#ff8a1e'], [380, '🙂', 'LUNKENT', '#e8b21c'], [600, '🧊', 'KALDT', '#3b8ec2'], [1e9, '🥶', 'ISKALDT', '#2f5d8a']];
   var nearHide = null, tempLvl = -1, tempSayT = 0, hideMap = '';
+  let tempKey = null;
   function hideTick(dt) {
     const parts = hiddenHere(), el = $('temp');
     tempSayT -= dt;
     if (!parts.length || spectating() || GJ) {
-      el.style.display = 'none'; tempLvl = -1;
+      if (tempKey !== '') { tempKey = ''; el.style.display = 'none'; } tempLvl = -1;
       if (nearHide) { nearHide = null; updateNear(true); }
       return;
     }
     // termometeret: avstand til det ekte gjemmestedet
     const d = Math.min(...parts.map(p => { const r = spotsFor(p)[0]; return Math.hypot(S.x - r.x, S.y - r.y); }));
     const lvl = TEMPS.findIndex(t => d < t[0]), T = TEMPS[lvl];
-    el.style.display = 'flex'; el.style.background = T[3];
-    el.querySelector('i').textContent = T[1]; $('tempT').textContent = T[2];
-    $('tempB').style.width = Math.max(6, Math.min(100, 100 - d / 8)) + '%';
+    // skriv bare når noe er forandret, ellers må nettleseren regne ut siden på nytt for hvert bilde
+    const bw = Math.round(Math.max(6, Math.min(100, 100 - d / 8)) / 4) * 4, key = lvl + '/' + bw;
+    if (key !== tempKey) { tempKey = key; el.style.display = 'flex'; el.style.background = T[3]; el.querySelector('i').textContent = T[1]; $('tempT').textContent = T[2]; $('tempB').style.width = bw + '%'; }
     if (hideMap !== S.map) { hideMap = S.map; tempLvl = lvl; }
     if (lvl !== tempLvl) {
       if (tempLvl >= 0 && tempSayT <= 0) { say(lvl < tempLvl ? (lvl === 0 ? 'Kokvarmt! Den er her et sted!' : 'Varmere!') : 'Kaldere!'); tempSayT = 2.2; sfx(lvl < tempLvl ? 'pop' : 'tick'); }
@@ -2135,7 +2128,7 @@
   [S.x, S.y] = freeSpot(S.map, S.x, S.y);
   place();
   // dyr og fotspor på kartet (liv.js)
-  liv = LIV.init({ view, S, W, H, season: 'vinter', blocked, free: freeSpot, toast, sfx, say, G: () => G, save: markDirty, lett: () => LETT,
+  liv = LIV.init({ world, before: boy, S, W, H, season: 'vinter', blocked, free: freeSpot, toast, sfx, say, G: () => G, save: markDirty, lett: () => LETT,
     earn: n => { G.coins += n; markDirty(); hud(); }, hidden: () => !started || !G || !!spectating() || (window.BY && BY.active()) });
   requestAnimationFrame(frame);
 })();
