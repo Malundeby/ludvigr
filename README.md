@@ -4,4 +4,4 @@ Når du legger til nye filer: kjør `python3 verktoy/lag-filliste.py`, så blir 
 
 3 på rad: skriptet i `trepaarad/index.html` bygges fra `verktoy/trepaarad-kilde.js` med `sh verktoy/bygg-trepaarad.sh`, så det virker på eldre iPader. Endre i kildefila, ikke i index.html.
 
-Bondegårdsspillet (`bondegard/`): spillreglene ligger i `index.html`, 3D-tegningen i `grafikk.js`. iOS 12 og eldre starter i lett modus, og spillet senker kvaliteten selv hvis det går tregt. `?lett` slår på lett modus, `?fps` viser bilder per sekund, `#flat` gir den flate tegningen uten 3D.
+Bondegårdsspillet (`bondegard/`): spillreglene ligger i `index.html`, 3D-tegningen i `grafikk.js`, og Vask traktoren, Klipp sauen og Mal gjerdet i `smaaspill.js`. iOS 12 og eldre starter i lett modus, og spillet senker kvaliteten selv hvis det går tregt. `?lett` slår på lett modus, `?fps` viser bilder per sekund, `#flat` gir den flate tegningen uten 3D.
