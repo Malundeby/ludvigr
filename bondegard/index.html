@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Bondegårdsspillet</title>
+<meta name="claude:search" content="Et bondegårdsspill på norsk for barn. Man går rundt som bonde, høster åkeren, selger til kunder og biler, og kjøper arbeidere, traktor, høner og porter til nye åkre. Har også et gulrotspill der man kutter store gulrøtter med kniv. Fargerik gård sett ovenfra.">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #79b84a; color: #33240f; font-family: "Trebuchet MS", system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+  canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  button { font: inherit; font-weight: bold; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible { outline: 4px solid #1c6fd1; outline-offset: 2px; }
+  .knapp { font-size: 17px; min-height: 46px; padding: 8px 15px; border-radius: 14px; background: #ffcf2e; box-shadow: 0 4px 0 #c99500; white-space: nowrap; }
+  .knapp:active { transform: translateY(3px); box-shadow: 0 1px 0 #c99500; }
+  .knapp.hv { background: #fffaf0; box-shadow: 0 4px 0 #c9b99a; }
+  .knapp.ro { background: #d8392b; color: #fff; box-shadow: 0 4px 0 #93200f; }
+  .knapp.gr { background: #2f8f3e; color: #fff; box-shadow: 0 4px 0 #1c6228; }
+  .knapp[disabled] { background: #d9d0bd; box-shadow: 0 4px 0 #b5aa92; color: #6b604b; }
+  .stor { font-size: 28px; padding: 16px 44px; }
+  #hud { position: fixed; z-index: 5; top: 0; left: 0; right: 0; padding: 10px; padding-top: max(10px, env(safe-area-inset-top)); display: flex; flex-wrap: wrap; align-items: flex-start; pointer-events: none; }
+  #hud > * { pointer-events: auto; margin: 0 8px 8px 0; }
+  #hud .luft { flex: 1; margin: 0; }
+  .merke { display: flex; align-items: center; background: #fffaf0; border-radius: 14px; min-height: 46px; padding: 4px 14px; font-weight: bold; font-size: 22px; box-shadow: 0 3px 0 #c9b99a; white-space: nowrap; }
+  .mynt { width: 26px; height: 26px; border-radius: 50%; background: #ffcf2e; border: 4px solid #e0a100; margin-right: 8px; flex: none; }
+  #niva { font-size: 16px; flex-direction: column; align-items: stretch; justify-content: center; }
+  .maler { height: 8px; width: 78px; background: #e2d7bf; border-radius: 4px; overflow: hidden; margin-top: 3px; }
+  .maler i { display: block; height: 100%; background: #2f8f3e; width: 0; }
+  #klage { font-size: 15px; flex-direction: column; align-items: stretch; justify-content: center; display: none; }
+  #klage .maler { width: 100%; } #klage .maler i { background: #d8392b; }
+  #bunn { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; padding: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+  #bunn button { pointer-events: auto; }
+  #tips { white-space: normal; max-width: 560px; font-size: 18px; line-height: 1.25; background: #33240fea; color: #fff; box-shadow: none; padding: 10px 18px; }
+  #kjor { margin-bottom: 10px; display: none; }
+  .side { position: fixed; z-index: 20; top: 0; left: 0; right: 0; bottom: 0; display: none; align-items: center; justify-content: center; padding: 14px; background: #33240f99; }
+  .side.pa { display: flex; }
+  .boks { background: #fff3d6; border-radius: 24px; width: 100%; max-width: 760px; max-height: 100%; overflow: auto; -webkit-overflow-scrolling: touch; padding: 18px; border: 6px solid #b4452f; }
+  .boks h2 { font-size: 30px; line-height: 1.1; }
+  .boks .tp { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .vare { display: flex; align-items: center; background: #fff; border-radius: 16px; padding: 8px 12px; margin-top: 8px; }
+  .vare canvas { position: static; width: 64px; height: 64px; flex: none; margin-right: 12px; }
+  .vare div { flex: 1; min-width: 0; font-size: 15px; line-height: 1.3; } .vare b { display: block; font-size: 19px; }
+  .vare .knapp { margin-left: 8px; min-width: 92px; }
+  .valg { display: flex; flex-wrap: wrap; margin: 0 -6px; }
+  .valg button { flex: 1 1 220px; margin: 6px; border-radius: 18px; background: #fff; padding: 12px; font-size: 22px; box-shadow: 0 5px 0 #d9c69c; }
+  .valg canvas { position: static; width: 100%; height: 130px; border-radius: 12px; margin-bottom: 8px; }
+  #start { background: none; flex-direction: column; text-align: center; justify-content: space-between; padding: 8vh 16px 9vh; }
+  #start h1 { font-size: clamp(38px, 10vmin, 92px); line-height: 1; color: #fff; text-shadow: 0 4px 0 #b4452f, 0 5px 0 #b4452f, 0 8px 14px #0007; }
+  #gul { z-index: 10; background: #c98d4e; padding: 0; }
+  #gul .topp { position: absolute; top: 0; left: 0; right: 0; padding: 10px; padding-top: max(10px, env(safe-area-inset-top)); display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+  #gul .topp > * { pointer-events: auto; }
+  @media (max-width: 520px) { #klage { order: 9; } #hud > * { margin-right: 5px; } #hud .merke { font-size: 18px; padding: 4px 9px; } #hud #niva, #hud #klage { font-size: 14px; } #hud .maler { width: 54px; } #hud .mynt { width: 22px; height: 22px; margin-right: 5px; } #hud .knapp { font-size: 15px; padding: 8px 10px; } }
+  #hjem { text-decoration: none; color: inherit; display: none; align-items: center; font-weight: bold; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">
+  <div class="merke"><i class="mynt"></i><span id="penger">50</span></div>
+  <div class="merke" id="niva"><span id="nivaT">NIVÅ 1</span><div class="maler"><i id="nivaM"></i></div></div>
+  <div class="merke" id="klage"><span>KLAGER</span><div class="maler"><i id="klageM"></i></div></div>
+  <div class="luft"></div>
+  <button class="knapp ro" id="bButikk">BUTIKK</button>
+  <button class="knapp hv" id="bMeny">MENY</button>
+</div>
+<div id="bunn">
+  <button class="knapp gr" id="kjor">KJØR TRAKTOR</button>
+  <button class="knapp" id="tips" aria-label="Les høyt"></button>
+</div>
+<div class="side" id="butikk"><div class="boks"><div class="tp"><h2>Butikk</h2><button class="knapp hv" data-lukk>LUKK</button></div><div id="varer"></div></div></div>
+<div class="side" id="meny"><div class="boks"><div class="tp"><h2>Velg et spill</h2><button class="knapp hv" data-lukk>LUKK</button></div>
+  <div class="valg"><button id="vGard"><canvas id="pGard" width="440" height="260"></canvas>GÅRDEN</button><button id="vGul"><canvas id="pGul" width="440" height="260"></canvas>GULROTSPILLET</button></div>
+  <div style="display:flex;flex-wrap:wrap;margin-top:14px"><button class="knapp hv" id="bLyd" style="margin:0 8px 8px 0"></button><button class="knapp hv" id="bNy" style="margin:0 8px 8px 0">START PÅ NYTT</button><a class="knapp hv" id="hjem" href="/">LUDVIGS SIDER</a></div>
+</div></div>
+<div class="side" id="gul"><canvas id="g"></canvas>
+  <div class="topp"><div class="merke"><i class="mynt"></i><span id="gPenger">0</span></div><button class="knapp hv" id="gUt">TIL GÅRDEN</button></div></div>
+<div class="side pa" id="start"><h1>Bondegårds&shy;spillet</h1><button class="knapp stor" id="bStart">START</button></div>
+<script>
+'use strict';
+{
+const $ = id => document.getElementById(id), PI = Math.PI, TAU = PI * 2;
+const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), dist = (a, b, c, d) => Math.hypot(a - c, b - d);
+const FONT = '"Trebuchet MS", system-ui, sans-serif';
+
+/* ================= DATA ================= */
+const VARE = {
+  hvete: { n: 'hvete', pris: 4 }, mais: { n: 'mais', pris: 6 }, egg: { n: 'egg', pris: 12 }, jord: { n: 'jordbær', pris: 10 },
+  gul: { n: 'gulrøtter', pris: 16 }, gres: { n: 'gresskar', pris: 28 }, sol: { n: 'solsikker', pris: 45 }
+};
+const PW = 800, PH = 560, X0 = 100, Y0 = 100, GY = Y0 + 3 * PH, W = 1800, H = GY + 290;
+// Tomtene: kolonne, rad, hvilken tomt man kommer fra, og pris på port og åker
+const TOMT = {
+  hvete: { c: 0, r: 2 }, mais: { c: 1, r: 2, fra: 'hvete', port: 80, aker: 60 }, jord: { c: 0, r: 1, fra: 'hvete', port: 250, aker: 150 },
+  gul: { c: 1, r: 1, fra: 'mais', port: 500, aker: 300 }, gres: { c: 0, r: 0, fra: 'jord', port: 1200, aker: 700 }, sol: { c: 1, r: 0, fra: 'gul', port: 2500, aker: 1500 }
+};
+for (const k in TOMT) { const t = TOMT[k]; t.k = k; t.x = X0 + t.c * PW; t.y = Y0 + t.r * PH;
+  if (t.fra) { const f = TOMT[t.fra]; t.gate = f.r === t.r ? { x: t.x, y: t.y + 400, v: 1 } : { x: t.x + 470, y: t.y + PH, v: 0 }; } }
+const BOD = { x: 500, y: GY - 75 }, LAVE = { x: 765, y: 1370 }, KBORD = { x: 745, y: 1585 }, MUR = { x: 185, y: 1690 };
+const M = TOMT.mais, HUS = { x: M.x + 640, y: M.y + 150 }, TRAU = { x: M.x + 560, y: M.y + 300 };
+const SEG = [150, 250, 350, 650, 750, 850];
+const COL = 7, ROW = 5, SP = 50;
+const PADS = [{ id: 'kasse', x: BOD.x, y: BOD.y, pris: 30, t: 'KASSE' }];
+for (const k in TOMT) { const t = TOMT[k]; if (!t.fra) continue; const g = t.gate;
+  PADS.push({ id: 'port_' + k, x: g.x - (g.v ? 62 : 0), y: g.y + (g.v ? 0 : 66), pris: t.port, t: 'PORT', krev: 'aker_' + t.fra });
+  PADS.push({ id: 'aker_' + k, x: t.x + 210, y: t.y + 190, pris: t.aker, t: VARE[k].n.toUpperCase(), krev: 'port_' + k }); }
+PADS.push({ id: 'honer', x: HUS.x, y: HUS.y + 110, pris: 120, t: 'HØNER', krev: 'aker_mais' });
+const OPP = [
+  { id: 'hoster', n: 'Bondehjelper', d: 'Høster på åkrene helt av seg selv', p: 90, g: 2.1, max: 6, niv: 2 },
+  { id: 'eggmann', n: 'Eggehenter', d: 'Mater hønene og henter egg', p: 160, g: 2.4, max: 2, niv: 2, krev: 'honer' },
+  { id: 'kutter', n: 'Gulrotkutter', d: 'Kutter gulrøtter og tjener penger', p: 150, g: 2.4, max: 3, niv: 2 },
+  { id: 'traktor', n: 'Traktor', d: 'Høster mye på en gang og bærer mer', p: 400, g: 3, max: 3, niv: 3 },
+  { id: 'kurv', n: 'Større kurv', d: 'Du kan bære 5 til', p: 40, g: 1.7, max: 8, niv: 1 },
+  { id: 'sko', n: 'Raske støvler', d: 'Du går fortere', p: 50, g: 1.9, max: 5, niv: 1 },
+  { id: 'ljaa', n: 'Større ljå', d: 'Du høster mer på en gang', p: 70, g: 2.1, max: 4, niv: 2 },
+  { id: 'hone', n: 'En høne til', d: 'Flere høner legger flere egg', p: 100, g: 1.6, max: 6, niv: 2, krev: 'honer' }
+];
+
+/* ================= TILSTAND ================= */
+const NOK = 'bondegard-v1';
+const ny = () => ({ penger: 50, eid: {}, betalt: {}, opp: {}, solgt: 0, niva: 1, klager: 0, lager: {}, mur: {}, skade: {}, borte: 0, lyd: 1, trau: 0, egg: 0, gulnr: 0, kunder: 0 });
+let S = ny();
+try { const l = JSON.parse(localStorage.getItem(NOK)); if (l && l.eid) S = Object.assign(ny(), l); } catch (e) {}
+const lagre = () => { try { localStorage.setItem(NOK, JSON.stringify(S)); } catch (e) {} };
+const eier = id => !!S.eid[id], opp = id => S.opp[id] || 0;
+const apen = k => k === 'hvete' || eier('port_' + k);
+const P = { x: 420, y: 1620, d: 1, gang: 0, bak: [], stein: 0, sving: 0, trak: false, vx: 0, vy: 0 };
+let aker = {}, kunder = [], folk = [], honer = [], egg = [], flyt = [], konf = [], hard = 0, tid = 0, iGang = false, pause = true, rist = 0, sted = '', nesteK = 2, nesteB = 8, kutTid = 0;
+const tak = () => 10 + opp('kurv') * 5 + (P.trak ? 10 + opp('traktor') * 10 : 0);
+const pris = v => Math.round(v.p * Math.pow(v.g, opp(v.id)) / 10) * 10;
+const nivKrav = n => Math.round(12 * Math.pow(n, 1.7));
+
+function lagAker(k, pop) {
+  const t = TOMT[k], a = []; for (let r = 0; r < ROW; r++) for (let c = 0; c < COL; c++)
+    a.push({ k, x: t.x + 60 + c * SP, y: t.y + 90 + r * SP, t: 0, pop: pop ? -(c + r) * .07 : 1, tatt: null, s: Math.random() * 9 });
+  aker[k] = a;
+}
+function nyHone() { honer.push({ x: HUS.x + rnd(-80, 80), y: HUS.y + rnd(70, 200), tx: HUS.x, ty: HUS.y + 120, d: 1, legg: rnd(3, 9), v: 0, f: pick(['#fff', '#fff', '#c9713a', '#f0d9b0']) }); }
+function nyArb(type) { folk.push({ type, x: BOD.x + rnd(-60, 60), y: BOD.y - 60, d: 1, gang: 0, bak: [], mal: null, vent: 0, sving: 0, valg: null }); }
+function settOpp() {
+  aker = {}; kunder = []; folk = []; honer = []; egg = []; flyt = []; konf = []; P.x = 420; P.y = 1620; P.bak = []; P.stein = 0; P.trak = false; sted = '';
+  if (eier('kasse')) { S.eid.aker_hvete = 1; lagAker('hvete'); }
+  for (const k in TOMT) if (k !== 'hvete' && eier('aker_' + k)) lagAker(k);
+  if (eier('honer')) for (let i = 0; i < 3 + opp('hone'); i++) nyHone();
+  for (let i = 0; i < S.egg; i++) egg.push({ x: HUS.x + rnd(-90, 90), y: HUS.y + rnd(70, 200) });
+  for (let i = 0; i < opp('hoster'); i++) nyArb('hoster');
+  for (let i = 0; i < opp('eggmann'); i++) nyArb('eggmann');
+}
+
+/* ================= LYD ================= */
+let AC = null;
+function pip(f, l, type, vol, til) {
+  if (!S.lyd || !AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (til) o.frequency.exponentialRampToValueAtTime(til, t + l);
+  g.gain.setValueAtTime(vol || .12, t); g.gain.exponentialRampToValueAtTime(.001, t + l); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + l);
+}
+function sus(l, vol, hz) { if (!S.lyd || !AC) return; const n = Math.floor(AC.sampleRate * l), b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  f.type = 'bandpass'; f.frequency.value = hz; g.gain.value = vol; s.buffer = b; s.connect(f); f.connect(g); g.connect(AC.destination); s.start(); }
+const LYD = { hogg: () => sus(.09, .35, 2600), legg: () => pip(320 + Math.random() * 60, .07, 'triangle', .12), mynt: () => { pip(980, .08, 'square', .04); setTimeout(() => pip(1320, .13, 'square', .04), 60); },
+  kjop: () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => pip(f, .18, 'triangle', .14), i * 80)), feil: () => pip(220, .25, 'sawtooth', .06, 130),
+  smell: () => { sus(.9, 1, 220); pip(120, .7, 'sine', .4, 35); }, kutt: () => sus(.06, .3, 1500), stein: () => sus(.07, .5, 500) };
+function si(t) { if (!S.lyd || !window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.toLowerCase()); u.lang = 'nb-NO'; u.rate = .95; speechSynthesis.speak(u); } catch (e) {} }
+
+/* ================= SPILLREGLER ================= */
+const flytTekst = (x, y, t, f) => flyt.push({ x, y, t, f: f || '#fff', l: 1.3 });
+function konfetti(x, y, n) { for (let i = 0; i < n; i++) konf.push({ x, y, vx: rnd(-220, 220), vy: rnd(-420, -120), l: rnd(.8, 1.6), f: pick(['#ffcf2e', '#d8392b', '#fff', '#2f8f3e', '#4aa7e0']) }); }
+function tjen(n, x, y) { S.penger += n; flytTekst(x, y, '+' + n, '#ffe14d'); LYD.mynt(); }
+function kjopt(id) {
+  S.eid[id] = 1; delete S.betalt[id]; LYD.kjop(); const p = PADS.find(q => q.id === id); konfetti(p.x, p.y, 40);
+  if (id === 'kasse') { S.eid.aker_hvete = 1; lagAker('hvete', 1); }
+  if (id.indexOf('aker_') === 0) lagAker(id.slice(5), 1);
+  if (id === 'honer') { for (let i = 0; i < 3; i++) nyHone(); }
+  lagre();
+}
+const synlig = p => !eier(p.id) && (!p.krev || eier(p.krev));
+const varer = () => { const v = Object.keys(aker); if (honer.length) v.push('egg'); return v; };
+
+// Er punktet lov å stå på? Innenfor en åpen tomt, eller i en åpen port
+function lov(x, y) {
+  let ok = false;
+  for (const k in TOMT) { const t = TOMT[k]; if (!apen(k)) continue;
+    if (x > t.x + 22 && x < t.x + PW - 22 && y > t.y + 30 && y < t.y + PH - 16) ok = true;
+    if (t.gate) { const g = t.gate; if (g.v ? Math.abs(x - g.x) < 40 && Math.abs(y - g.y) < 44 : Math.abs(y - g.y) < 50 && Math.abs(x - g.x) < 44) ok = true; } }
+  if (!ok) return false;
+  if (Math.abs(x - LAVE.x) < 95 && y > LAVE.y - 80 && y < LAVE.y + 6) return false;
+  if (Math.abs(x - KBORD.x) < 62 && Math.abs(y - KBORD.y) < 20) return false;
+  if (eier('honer') && Math.abs(x - HUS.x) < 62 && y > HUS.y - 50 && y < HUS.y + 6) return false;
+  return true;
+}
+const tomtVed = (x, y) => { for (const k in TOMT) { const t = TOMT[k]; if (x >= t.x && x < t.x + PW && y >= t.y && y < t.y + PH) return k; } return 'hvete'; };
+const linje = k => { const l = [k]; while (TOMT[k].fra) l.push(k = TOMT[k].fra); return l; };
+// Gå mot et mål, gjennom portene. Gir true når man er fremme.
+function gaMot(a, x, y, fart, dt) {
+  const fra = tomtVed(a.x, a.y), til = tomtVed(x, y); let mx = x, my = y, mellom = false;
+  if (fra !== til) { mellom = true; const lt = linje(til), opp_ = lt.indexOf(fra); let port, inn;
+    if (opp_ > 0) { port = TOMT[lt[opp_ - 1]].gate; inn = 1; } else { port = TOMT[fra].gate; inn = -1; }
+    if (port.v) { const pa = Math.abs(a.y - port.y) < 14; mx = port.x + inn * (pa ? 44 : -44); my = port.y; }
+    else { const pa = Math.abs(a.x - port.x) < 14; my = port.y + inn * (pa ? -44 : 44); mx = port.x; } }
+  const d = dist(a.x, a.y, mx, my); if (d < 8 && !mellom) return true;
+  const st = Math.min(d, fart * dt); if (d > .01) { a.x += (mx - a.x) / d * st; a.y += (my - a.y) / d * st; if (Math.abs(mx - a.x) > 2) a.d = mx > a.x ? 1 : -1; }
+  a.gang += dt * 10; return false;
+}
+function hogg(p, hvem) {
+  p.t = 16 + Math.random() * 3; p.tatt = null; p.pop = 1; hvem.bak.push(p.k); hvem.sving = .22;
+  for (let i = 0; i < 4; i++) konf.push({ x: p.x, y: p.y - 12, vx: rnd(-90, 90), vy: rnd(-170, -50), l: .5, f: { hvete: '#f2c230', mais: '#6fae3a', jord: '#e2323c', gul: '#f08a24', gres: '#ee7a1c', sol: '#ffd21f' }[p.k] });
+}
+let kjopV = 0, leggT = 0, hoggT = 0;
+function steg(dt) {
+  tid += dt;
+  /* bonden */
+  let vx = 0, vy = 0;
+  if (stikke) { const dx = stikke.x - stikke.x0, dy = stikke.y - stikke.y0, l = Math.hypot(dx, dy); if (l > 8) { const m = Math.min(1, l / 55); vx = dx / l * m; vy = dy / l * m; } }
+  const T = tast; vx += (T.arrowright || T.d ? 1 : 0) - (T.arrowleft || T.a ? 1 : 0); vy += (T.arrowdown || T.s ? 1 : 0) - (T.arrowup || T.w ? 1 : 0);
+  const vl = Math.hypot(vx, vy); if (vl > 1) { vx /= vl; vy /= vl; }
+  const fart = (190 + opp('sko') * 22) * (P.trak ? 1.35 : 1); P.vx = vx; P.vy = vy;
+  if (vl > .05) { const nx = P.x + vx * fart * dt, ny_ = P.y + vy * fart * dt; if (lov(nx, P.y)) P.x = nx; if (lov(P.x, ny_)) P.y = ny_; if (Math.abs(vx) > .1) P.d = vx > 0 ? 1 : -1; P.gang += dt * 12 * vl; }
+  P.sving = Math.max(0, P.sving - dt);
+  /* høste */
+  hoggT -= dt; const rad = P.trak ? 72 + opp('traktor') * 12 : 40 + opp('ljaa') * 9;
+  if (hoggT <= 0) for (const k in aker) for (const p of aker[k]) if (p.t <= 0 && p.pop >= 1 && dist(P.x, P.y - 4, p.x, p.y) < rad) {
+    if (P.bak.length >= tak()) { if (tid - hard > 1.6) { hard = tid; flytTekst(P.x, P.y - 80, 'FULLT!', '#fff'); LYD.feil(); } break; }
+    hogg(p, P); LYD.hogg(); hoggT = P.trak ? .02 : .07;
+    if (aker[k].every(q => q.t > 0)) { const b = 5 * VARE[k].pris; konfetti(p.x, p.y, 50); tjen(b, P.x, P.y - 100); flytTekst(P.x, P.y - 130, 'HELE ÅKEREN!', '#fff'); }
+    break; }
+  for (const k in aker) for (const p of aker[k]) { if (p.t > 0) { p.t -= dt; if (p.t <= 0) p.pop = .3; } else if (p.pop < 1) p.pop = Math.min(1, p.pop + dt * 2.2); }
+  /* levere, mate, plukke egg */
+  leggT -= dt;
+  if (leggT <= 0) {
+    if (eier('kasse') && P.bak.length && dist(P.x, P.y, BOD.x, BOD.y) < 75) { const v = P.bak.pop(); S.lager[v] = (S.lager[v] || 0) + 1; leggT = .05; LYD.legg(); }
+    else if (honer.length && S.trau < 20 && P.bak.indexOf('mais') >= 0 && dist(P.x, P.y, TRAU.x, TRAU.y) < 62) { P.bak.splice(P.bak.lastIndexOf('mais'), 1); S.trau++; leggT = .08; LYD.legg(); }
+    if (krise() && P.stein < 6 && dist(P.x, P.y, MUR.x, MUR.y) < 62) { P.stein++; leggT = .12; LYD.stein(); }
+    if (P.stein) SEG.forEach((x, i) => { if (S.skade[i] && leggT <= 0 && P.stein && dist(P.x, P.y, x, GY - 20) < 58) { P.stein--; S.mur[i] = S.mur[i] || 0; S.skade[i]--; leggT = .18; LYD.stein();
+      if (!S.skade[i]) { delete S.skade[i]; S.mur[i] = 1; konfetti(x, GY - 30, 14); if (!krise()) { S.klager = 0; S.borte = 0; P.stein = 0; LYD.kjop(); flytTekst(P.x, P.y - 100, 'GJERDET ER HELT!', '#fff'); lagre(); } } } });
+  }
+  egg = egg.filter(e => { if (P.bak.length < tak() && dist(P.x, P.y, e.x, e.y) < 42) { P.bak.push('egg'); LYD.legg(); return false; } return true; }); S.egg = egg.length;
+  /* betale på ruter */
+  for (const p of PADS) if (synlig(p) && dist(P.x, P.y, p.x, p.y) < 44 && vl < .3) {
+    kjopV += p.pris * dt / 1.1; const n = Math.min(Math.floor(kjopV), S.penger, p.pris - (S.betalt[p.id] || 0)); if (n > 0) { kjopV -= n; S.penger -= n; S.betalt[p.id] = (S.betalt[p.id] || 0) + n; if (Math.random() < .3) pip(600 + 500 * S.betalt[p.id] / p.pris, .05, 'square', .03); } kjopV = Math.min(kjopV, p.pris * .1 + 1);
+    if ((S.betalt[p.id] || 0) >= p.pris) kjopt(p.id); }
+  /* låve og kuttebord */
+  const s = dist(P.x, P.y, LAVE.x, LAVE.y + 45) < 38 ? 'butikk' : dist(P.x, P.y, KBORD.x, KBORD.y + 55) < 36 ? 'gul' : '';
+  if (s !== sted) { sted = s; if (s === 'butikk') visButikk(); if (s === 'gul') startGul(); }
+  /* høner */
+  for (const h of honer) { h.gar = dist(h.x, h.y, h.tx, h.ty) > 5; if (h.gar) { const d = dist(h.x, h.y, h.tx, h.ty); h.x += (h.tx - h.x) / d * 40 * dt; h.y += (h.ty - h.y) / d * 40 * dt; h.d = h.tx > h.x ? 1 : -1; } else if (Math.random() < dt * .6) { h.tx = HUS.x + rnd(-100, 110); h.ty = HUS.y + rnd(55, 220); }
+    if (S.trau > 0 && egg.length < 24) { h.legg -= dt; if (h.legg <= 0) { h.legg = rnd(6, 9); S.trau--; egg.push({ x: h.x, y: h.y + 6 }); pip(700, .12, 'triangle', .04, 950); } } }
+  for (const f of folk) arbeid(f, dt);
+  if (opp('kutter')) { kutTid += dt; if (kutTid > 4) { kutTid = 0; const n = 6 * opp('kutter'); S.penger += n; flytTekst(KBORD.x, KBORD.y - 60, '+' + n, '#ffe14d'); } }
+  kundeSteg(dt);
+  flyt = flyt.filter(f => (f.l -= dt, f.y -= 45 * dt, f.l > 0)); konf = konf.filter(k => (k.l -= dt, k.x += k.vx * dt, k.y += k.vy * dt, k.vy += 700 * dt, k.l > 0)); rist = Math.max(0, rist - dt);
+}
+function arbeid(f, dt) {
+  const fart = 120; f.sving = Math.max(0, f.sving - dt); if (f.vent > 0) { f.vent -= dt; return; }
+  if (f.type === 'hoster') {
+    if (f.bak.length >= 7) { if (gaMot(f, BOD.x + 40, BOD.y - 34, fart, dt)) { for (const v of f.bak) S.lager[v] = (S.lager[v] || 0) + 1; f.bak = []; f.valg = null; f.vent = .4; } return; }
+    if (!f.valg) { let best = 1e9; for (const k in aker) { const n = (S.lager[k] || 0) + folk.filter(o => o !== f && o.valg === k).length * 7 + Math.random() * 4; if (n < best && aker[k].some(p => p.t <= 0)) { best = n; f.valg = k; } } if (!f.valg) { f.vent = .5; return; } }
+    finnOgHogg(f, f.valg, fart, dt); if (!f.mal) { if (f.bak.length > 2) while (f.bak.length < 7 && false); f.tom = (f.tom || 0) + dt; if (f.tom > 1.5) { f.tom = 0; f.valg = null; } } else f.tom = 0;
+    return; }
+  if (f.bak.length && f.bak[0] === 'egg' && (f.bak.length >= 6 || !egg.length)) { if (gaMot(f, BOD.x - 40, BOD.y - 34, fart, dt)) { S.lager.egg = (S.lager.egg || 0) + f.bak.length; f.bak = []; } return; }
+  if (f.bak.length && f.bak[0] === 'mais') { if (f.bak.length >= 5) { if (gaMot(f, TRAU.x, TRAU.y + 24, fart, dt)) { S.trau += f.bak.length; f.bak = []; } } else finnOgHogg(f, 'mais', fart, dt); return; }
+  if (S.trau < 8 && aker.mais && !f.bak.length && egg.length < 6) { finnOgHogg(f, 'mais', fart, dt); return; }
+  if (egg.length) { let e = egg[0]; for (const q of egg) if (dist(f.x, f.y, q.x, q.y) < dist(f.x, f.y, e.x, e.y)) e = q; if (gaMot(f, e.x, e.y, fart, dt)) { egg.splice(egg.indexOf(e), 1); f.bak.push('egg'); } return; }
+  gaMot(f, HUS.x - 90, HUS.y + 120, fart, dt);
+}
+function finnOgHogg(f, k, fart, dt) {
+  if (!f.mal || f.mal.t > 0 || f.mal.k !== k) { if (f.mal && f.mal.tatt === f) f.mal.tatt = null; f.mal = null; let b = 1e9; for (const p of aker[k]) if (p.t <= 0 && !p.tatt) { const d = dist(f.x, f.y, p.x, p.y); if (d < b) { b = d; f.mal = p; } } if (f.mal) f.mal.tatt = f; }
+  if (f.mal && gaMot(f, f.mal.x, f.mal.y + 10, fart, dt)) { hogg(f.mal, f); f.mal = null; f.vent = .35; }
+}
+
+/* kunder og klager */
+const krise = () => Object.keys(S.skade).length > 0, antMur = () => Object.keys(S.mur).length;
+const klStart = () => 3 + Math.floor(antMur() / 2), klMaks = () => 8 + antMur();
+const PLASS = [500, 435, 565, 370, 630, 305, 695], BPLASS = [1010, 1260, 1510];
+function nyKunde(bil) {
+  const ledig = (bil ? BPLASS : PLASS).filter(x => !kunder.some(k => k.bil === bil && k.px === x && !k.gar)); if (!ledig.length) return;
+  const v = varer(); let k = pick(v); if (bil && v.indexOf('egg') >= 0 && Math.random() < .5) k = 'egg';
+  const n = bil ? 4 + Math.floor(Math.random() * 4) : 1 + Math.floor(Math.random() * 4), ve = Math.random() < .5; S.kunder++;
+  kunder.push({ bil, px: ledig[0], x: bil ? W + 160 : ve ? -60 : W + 60, y: bil ? GY + 178 : GY + 52 + rnd(-3, 3), k, n, fikk: 0, tid: 0, tal: (S.kunder < 8 ? 110 : 80) + (bil ? 25 : 0), gang: 0, d: 1, vent: 0,
+    skj: pick(['#3d7fd1', '#d14f7c', '#7a4fc0', '#e08a1e', '#2a9d8f', '#c23b3b']), har: pick(['#5a3414', '#222', '#d9a441', '#b5491f', '#999']), hud: pick(['#f6cfa5', '#e0a878', '#a86f42', '#f9d9b8']), lang: Math.random() < .5 });
+}
+function kundeSteg(dt) {
+  if (eier('kasse') && !S.borte) {
+    nesteK -= dt; nesteB -= dt; if (nesteK <= 0) { nyKunde(false); nesteK = Math.max(1.8, 5 - varer().length * .45) + rnd(0, 1.5); }
+    if (nesteB <= 0) { if (S.niva >= 2) nyKunde(true); nesteB = rnd(9, 15); } }
+  for (const c of kunder) {
+    if (c.gar) { c.x += (c.bil ? -190 : c.ut * (c.sur ? 130 : 95)) * dt; c.d = c.bil ? -1 : c.ut; c.gang += dt * 10; continue; }
+    if (Math.abs(c.x - c.px) > 4) { const d = c.px > c.x ? 1 : -1; c.x += d * Math.min(Math.abs(c.px - c.x), (c.bil ? 230 : 120) * dt); c.d = d; c.gang += dt * 10; continue; }
+    c.her = true; c.tid += dt; c.vent -= dt;
+    if (c.vent <= 0 && (S.lager[c.k] || 0) > 0) { S.lager[c.k]--; c.fikk++; c.vent = .16;
+      if (c.fikk >= c.n) { const rask = c.tid < c.tal * .35, b = Math.round(c.n * VARE[c.k].pris * (c.bil ? 1.25 : 1) + (rask ? VARE[c.k].pris / 2 : 0)); tjen(b, c.x, c.y - 70); ut(c, false); S.solgt += c.n; if (S.klager > 0 && !krise() && Math.random() < .3) S.klager--; nivaSjekk(); } }
+    else if (c.tid > c.tal) { ut(c, true); klage(c); } }
+  kunder = kunder.filter(c => c.x > -220 && c.x < W + 220);
+}
+function ut(c, sur) { c.gar = true; c.sur = sur; c.ut = Math.random() < .5 ? -1 : 1; }
+function klage(c) {
+  S.klager++; flytTekst(c.x, c.y - 90, 'KLAGE!', '#ff5a47'); LYD.feil();
+  if (S.klager >= klStart()) { const hele = SEG.map((x, i) => i).filter(i => !S.skade[i]); if (!krise()) si('Gjerdet sprekker! Hent murstein!'); if (hele.length) { const i = pick(hele); S.skade[i] = 3; rist = .25; LYD.stein(); } }
+  if (S.klager >= klMaks() && !S.borte) { S.borte = 1; SEG.forEach((x, i) => { S.skade[i] = 3; delete S.mur[i]; konfetti(x, GY - 20, 16); }); rist = .9; LYD.smell(); flytTekst(P.x, P.y - 110, 'GJERDET SMALT!', '#ff5a47'); for (const k of kunder) if (!k.gar) ut(k, true); si('Å nei, gjerdet smalt! Bygg et nytt av murstein.'); }
+  lagre();
+}
+function nivaSjekk() { while (S.solgt >= nivKrav(S.niva)) { S.niva++; const b = 15 * S.niva; S.penger += b; konfetti(P.x, P.y - 30, 60); flytTekst(P.x, P.y - 110, 'NIVÅ ' + S.niva + '!  +' + b, '#fff'); LYD.kjop(); } }
+
+/* Hva bør man gjøre nå? */
+function rad() {
+  if (!eier('kasse')) return { t: 'GÅ TIL RINGEN OG KJØP EN KASSE', x: BOD.x, y: BOD.y };
+  if (krise()) { if (!P.stein) return { t: S.borte ? 'GJERDET SMALT! HENT MURSTEIN' : 'GJERDET SPREKKER! HENT MURSTEIN', x: MUR.x, y: MUR.y };
+    let b = null; SEG.forEach((x, i) => { if (S.skade[i] && (b === null || Math.abs(x - P.x) < Math.abs(b - P.x))) b = x; }); return { t: 'BYGG GJERDET MED MURSTEIN', x: b, y: GY - 20 }; }
+  const v = c => kunder.filter(k => k.her && !k.gar && k.k === c).length;
+  if (honer.length && S.trau < 1 && P.bak.indexOf('mais') >= 0 && !opp('eggmann')) return { t: 'GI MAIS TIL HØNENE', x: TRAU.x, y: TRAU.y };
+  let pb = null; for (const p of PADS) if (synlig(p) && p.pris - (S.betalt[p.id] || 0) <= S.penger && (!pb || p.pris < pb.pris)) pb = p;
+  if (!pb || S.penger < pb.pris * 1.4 && tomtVed(P.x, P.y) !== tomtVed(pb.x, pb.y))
+    if (P.bak.length >= tak() || (P.bak.length >= 4 && P.bak.some(b => v(b) && !(S.lager[b] > 0)))) return { t: 'GÅ TIL KASSEN OG GI VARENE TIL KUNDENE', x: BOD.x, y: BOD.y };
+  if (pb) return { t: pb.id.indexOf('port') === 0 ? 'DU HAR RÅD TIL EN PORT! STÅ I RINGEN' : 'DU HAR RÅD TIL ' + (pb.id.indexOf('aker') === 0 ? 'EN ÅKER MED ' : '') + pb.t + '! STÅ I RINGEN', x: pb.x, y: pb.y };
+  if (OPP.some(o => o.id === 'hoster' && !opp('hoster') && S.niva >= o.niv && S.penger >= pris(o))) return { t: 'DU HAR RÅD TIL EN HJELPER! GÅ TIL BUTIKKEN', x: LAVE.x, y: LAVE.y + 45 };
+  const mangler = kunder.filter(k => k.her && !k.gar && !(S.lager[k.k] > 0)).sort((a, b) => (b.tid / b.tal) - (a.tid / a.tal))[0];
+  if (mangler && P.bak.indexOf(mangler.k) < 0) { const k = mangler.k;
+    if (k === 'egg') { if (egg.length) return { t: 'KUNDENE VIL HA EGG', x: egg[0].x, y: egg[0].y }; return S.trau ? { t: 'HØNENE LEGGER EGG SNART' } : { t: 'HØNENE ER SULTNE. HØST MAIS', x: M.x + 210, y: M.y + 190 }; }
+    return { t: 'KUNDENE VIL HA ' + VARE[k].n.toUpperCase() + '. GÅ OG HØST', x: TOMT[k].x + 210, y: TOMT[k].y + 190 }; }
+  if (P.bak.length > 3) return { t: 'GÅ TIL KASSEN OG GI VARENE TIL KUNDENE', x: BOD.x, y: BOD.y };
+  return S.solgt < 8 ? { t: 'GÅ PÅ ÅKEREN OG HØST HVETE', x: TOMT.hvete.x + 210, y: TOMT.hvete.y + 190 } : { t: 'HØST OG SELG FOR Å TJENE MER PENGER' };
+}
+
+// Er målet på en annen tomt, skal pila vise porten først
+function viaPort(m) {
+  if (m.x === undefined) return m; const fra = tomtVed(P.x, P.y), til = tomtVed(m.x, m.y); if (fra === til) return m;
+  const l = linje(til), i = l.indexOf(fra), g = TOMT[i > 0 ? l[i - 1] : fra].gate, inn = i > 0 ? 1 : -1; return { t: m.t, x: g.x + (g.v ? inn * 50 : 0), y: g.y - (g.v ? 0 : inn * 50) };
+}
+/* ================= TEGNING ================= */
+const cv = $('c'), cx = cv.getContext('2d'); let C = cx, VW = 0, VH = 0, DPR = 1, Z = 1, kx = 0, ky = 0;
+function rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); C.beginPath(); C.moveTo(x + r, y); C.arcTo(x + w, y, x + w, y + h, r); C.arcTo(x + w, y + h, x, y + h, r); C.arcTo(x, y + h, x, y, r); C.arcTo(x, y, x + w, y, r); C.closePath(); }
+const boks = (x, y, w, h, r, f) => { rr(x, y, w, h, r); C.fillStyle = f; C.fill(); };
+const oval = (x, y, a, b, f, v) => { C.beginPath(); C.ellipse(x, y, a, b, v || 0, 0, TAU); C.fillStyle = f; C.fill(); };
+const strek = (p, f, b) => { C.beginPath(); C.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) C.lineTo(p[i], p[i + 1]); C.strokeStyle = f; C.lineWidth = b; C.lineCap = 'round'; C.lineJoin = 'round'; C.stroke(); };
+const flate = (p, f) => { C.beginPath(); C.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) C.lineTo(p[i], p[i + 1]); C.closePath(); C.fillStyle = f; C.fill(); };
+function tekst(t, x, y, s, f, kant, al) { C.font = 'bold ' + s + 'px ' + FONT; C.textAlign = al || 'center'; C.textBaseline = 'middle'; if (kant) { C.strokeStyle = kant; C.lineWidth = s * .28; C.lineJoin = 'round'; C.strokeText(t, x, y); } C.fillStyle = f; C.fillText(t, x, y); }
+const skygge = (x, y, a, b) => oval(x, y, a, b, 'rgba(40,50,10,.24)');
+
+// En vare, ca. s piksler stor, midt på x,y
+function vare(k, x, y, s) {
+  C.save(); C.translate(x, y); C.scale(s / 30, s / 30);
+  if (k === 'hvete') { for (const d of [-6, 0, 6]) { strek([d * .4, 14, d, -4], '#c9932a', 2.4); for (let i = 0; i < 4; i++) { oval(d - 2.6, -4 - i * 3.4, 2.3, 3.4, '#f2c230', -.5); oval(d + 2.6, -4 - i * 3.4, 2.3, 3.4, '#ffd95a', .5); } } boks(-6, 3, 12, 4, 2, '#b4452f'); }
+  else if (k === 'mais') { oval(0, -2, 6.5, 13, '#ffd21f'); C.fillStyle = '#e5a800'; for (let i = -10; i < 9; i += 4) for (let j = -3; j <= 3; j += 3) C.fillRect(j - .7, i, 1.5, 2); flate([-9, -2, -2, 14, 0, 14, -4, 2], '#4f9a2e'); flate([9, -2, 2, 14, 0, 14, 4, 2], '#6fb845'); }
+  else if (k === 'egg') { oval(0, 1, 9, 11.5, '#fff6e6'); oval(-3, -3, 2.4, 3.6, '#fff', .4); C.strokeStyle = '#d9c3a0'; C.lineWidth = 1.2; C.beginPath(); C.ellipse(0, 1, 9, 11.5, 0, 0, TAU); C.stroke(); }
+  else if (k === 'jord') { C.beginPath(); C.moveTo(0, 13); C.bezierCurveTo(-15, 2, -11, -9, 0, -7); C.bezierCurveTo(11, -9, 15, 2, 0, 13); C.fillStyle = '#e2323c'; C.fill(); C.fillStyle = '#ffe08a'; for (const p of [[-5, -2], [0, 1], [5, -2], [-3, 5], [3, 5], [0, -4]]) C.fillRect(p[0], p[1], 1.6, 2.4); flate([0, -13, 3, -8, 9, -8, 3, -4, 0, -3, -3, -4, -9, -8, -3, -8], '#3f9436'); }
+  else if (k === 'gul') { flate([-6, -6, 6, -6, 1.5, 14, -1.5, 14], '#f08a24'); oval(0, -6, 6, 3, '#f59a3c'); strek([-3, 0, 1, 0], '#c96412', 1.2); strek([0, 5, 3, 5], '#c96412', 1.2); strek([0, -7, -5, -14], '#3f9436', 2.5); strek([0, -7, 0, -15], '#57b04a', 2.5); strek([0, -7, 5, -14], '#3f9436', 2.5); }
+  else if (k === 'gres') { oval(-6, 2, 7, 9.5, '#dd6a12'); oval(6, 2, 7, 9.5, '#dd6a12'); oval(0, 2, 6.5, 10.5, '#f58a2a'); strek([0, -8, 2, -13], '#4d7a2a', 3.4); }
+  else if (k === 'sol') { for (let i = 0; i < 12; i++) oval(Math.cos(i * TAU / 12) * 9, Math.sin(i * TAU / 12) * 9 - 1, 5, 2.6, i % 2 ? '#ffd21f' : '#ffbf00', i * TAU / 12); oval(0, -1, 6.5, 6.5, '#6b3d16'); oval(0, -1, 3.5, 3.5, '#8a5524'); }
+  else if (k === 'mur') { boks(-13, -6, 26, 13, 2, '#b4452f'); boks(-13, -6, 26, 4, 2, '#d3664e'); }
+  C.restore();
+}
+// Planter tegnes én gang og gjenbrukes
+const PL = {};
+function plante(k) { if (PL[k]) return PL[k]; const q = document.createElement('canvas'); q.width = 168; q.height = 210; const g = C; C = q.getContext('2d'); C.scale(3, 3); C.translate(28, 60); skygge(0, 1, 18, 6);
+  if (k === 'hvete') for (const d of [-13, -7, 0, 7, 13]) { const b = d * 1.15, h = 34 - Math.abs(d) * .4; strek([d * .6, 0, b, -h + 10], '#d2a032', 2.2); for (let i = 0; i < 5; i++) { oval(b - 2.6, -h + 10 - i * 4, 2.4, 3.6, '#f2c230', -.5); oval(b + 2.6, -h + 10 - i * 4, 2.4, 3.6, '#ffdc66', .5); } }
+  if (k === 'mais') { strek([0, 0, 0, -48], '#4f8f2c', 4.5); for (const s of [1, -1]) { C.beginPath(); C.moveTo(0, -8); C.quadraticCurveTo(s * 20, -30, s * 22, -10); C.quadraticCurveTo(s * 12, -20, 0, -3); C.fillStyle = '#5fa838'; C.fill(); C.beginPath(); C.moveTo(0, -28); C.quadraticCurveTo(s * 16, -48, s * 19, -32); C.quadraticCurveTo(s * 10, -38, 0, -22); C.fillStyle = '#78c24b'; C.fill(); } vare('mais', 7, -26, 24); strek([0, -48, -5, -55], '#e9cf6a', 2); strek([0, -48, 5, -55], '#e9cf6a', 2); }
+  if (k === 'jord') { for (const p of [[-11, -8], [11, -8], [0, -15], [-6, -3], [7, -2]]) { oval(p[0], p[1], 9, 7.5, '#3f9436'); oval(p[0] - 1, p[1] - 2, 6, 4.5, '#5fb84c'); } vare('jord', -11, -5, 15); vare('jord', 10, -4, 16); vare('jord', 0, -13, 15); }
+  if (k === 'gul') { boks(-8, -7, 16, 10, 5, '#f08a24'); for (const d of [-14, -8, -2, 4, 10, 15]) { strek([d * .3, -5, d, -26 + Math.abs(d) * .5], d % 4 ? '#3f9436' : '#62ba4e', 3); oval(d, -26 + Math.abs(d) * .5, 4, 5, '#57b04a'); } }
+  if (k === 'gres') { C.beginPath(); C.moveTo(-22, -2); C.quadraticCurveTo(0, -22, 22, -4); C.strokeStyle = '#4d8a2e'; C.lineWidth = 3; C.stroke(); oval(-17, -8, 9, 7, '#5fa838'); oval(18, -9, 8, 6, '#4f962f'); vare('gres', 0, -10, 38); }
+  if (k === 'sol') { strek([0, 0, 0, -38], '#4f8f2c', 4); oval(-9, -14, 9, 4.5, '#62ac3e', .5); oval(9, -19, 9, 4.5, '#62ac3e', -.5); vare('sol', 0, -42, 34); }
+  C = g; return PL[k] = q; }
+// En person. o: skjorte, hår, hud, hatt, bak (varer), ljå
+function person(x, y, o) {
+  const g = o.gar ? Math.sin(o.gang) : 0; C.save(); C.translate(x, y); skygge(0, 1, 17, 6); C.scale(o.d || 1, 1); const hopp = Math.abs(g) * 2.5;
+  strek([-5, -14, -5 + g * 7, -2], o.bukse || '#2f4f7d', 8); strek([5, -14, 5 - g * 7, -2], o.bukse || '#2f4f7d', 8); oval(-3 + g * 7, -1, 6, 3.6, '#4a2c12'); oval(7 - g * 7, -1, 6, 3.6, '#4a2c12'); C.translate(0, -hopp);
+  if (o.bak) { const n = o.bak.length, vis = Math.min(n, 14); for (let i = 0; i < vis; i++) vare(o.bak[n - vis + i], -19 + (i % 2) * 5 - 3, -22 - i * 7, 21); if (o.stein) for (let i = 0; i < o.stein; i++) vare('mur', -19, -20 - vis * 7 - i * 9, 20); }
+  boks(-12, -38, 24, 27, 9, o.skj); if (o.sele) { boks(-9, -26, 18, 14, 4, '#2f4f7d'); strek([-6, -26, -6, -36], '#2f4f7d', 4); strek([6, -26, 6, -36], '#2f4f7d', 4); oval(-6, -25, 1.8, 1.8, '#ffcf2e'); oval(6, -25, 1.8, 1.8, '#ffcf2e'); }
+  if (o.lang) boks(-16, -56, 18, 27, 8, o.har); oval(0, -48, 12.5, 12.5, o.hud || '#f6cfa5'); oval(5, -49, 1.8, 2.4, '#2a1a0c'); oval(-2, -49, 1.8, 2.4, '#2a1a0c');
+  C.beginPath(); if (o.sur) C.arc(2, -39.5, 3.6, PI * 1.15, PI * 1.85); else C.arc(2, -45, 4, .2, PI - .2); C.strokeStyle = '#8a3a22'; C.lineWidth = 1.8; C.stroke(); oval(8, -45, 2.6, 2, o.sur ? '#e8553f' : '#f09a7c');
+  if (o.hatt) { oval(0, -56, 20, 6, o.hatt); boks(-11, -70, 22, 15, 7, o.hatt); C.fillStyle = '#b4452f'; C.fillRect(-11, -60, 22, 4); } else { C.beginPath(); C.arc(0, -50, 13, PI, TAU); C.quadraticCurveTo(4, -56, -13, -50); C.fillStyle = o.har; C.fill(); }
+  if (o.ljaa) { const v = o.sving > 0 ? -1.5 + (1 - o.sving / .22) * 2.6 : -.2 + g * .1; C.save(); C.translate(10, -28); C.rotate(v); const L = o.ljaa; strek([0, 8, 0, -22 * L], '#8a5a2b', 4); C.beginPath(); C.moveTo(-1, -22 * L); C.quadraticCurveTo(20 * L, -27 * L, 27 * L, -8 * L); C.quadraticCurveTo(16 * L, -19 * L, -1, -17 * L); C.fillStyle = '#dfe7ec'; C.fill(); C.strokeStyle = '#8c9aa3'; C.lineWidth = 1; C.stroke(); oval(0, 0, 4.5, 4.5, o.hud || '#f6cfa5'); C.restore(); }
+  else if (o.kniv) { const v = Math.sin(tid * 14) * 5; strek([6, -30, 16, -24 + v], o.skj, 7); oval(17, -23 + v, 4, 4, o.hud || '#f6cfa5'); flate([18, -25 + v, 32, -24 + v, 30, -19 + v, 18, -20 + v], '#dfe7ec'); }
+  else strek([10, -32, 13 - g * 4, -20], o.skj, 7);
+  C.restore();
+}
+function traktor(x, y, d, g) {
+  C.save(); C.translate(x, y); skygge(0, 4, 52, 13); C.scale(d, 1); const r = Math.sin(g * 2) * .8; C.translate(0, r);
+  boks(-8, -44, 56, 28, 8, '#d8392b'); boks(-8, -44, 56, 9, 5, '#ee5a48'); strek([34, -44, 34, -64], '#444', 5); boks(40, -38, 9, 18, 3, '#ffe9a0'); boks(-40, -46, 36, 30, 8, '#b82a1e');
+  C.translate(0, -r); for (const w of [[-22, -16, 21], [32, -9, 14]]) { oval(w[0], w[1], w[2], w[2], '#2b2b2b'); oval(w[0], w[1], w[2] * .55, w[2] * .55, '#ffcf2e'); for (let i = 0; i < 5; i++) { const a = g + i * TAU / 5; strek([w[0], w[1], w[0] + Math.cos(a) * w[2] * .45, w[1] + Math.sin(a) * w[2] * .45], '#c99500', 2.5); } }
+  boks(50, -8, 12, 10, 2, '#8c9aa3'); for (let i = 0; i < 5; i++) { const a = g * 2 + i * TAU / 5; strek([60, -6, 60 + Math.cos(a) * 14, -6 + Math.sin(a) * 14], '#dfe7ec', 3); } C.restore();
+}
+function bil(c) { C.save(); C.translate(c.x, c.y); skygge(0, 4, 66, 12); C.scale(-1, 1); const f = c.skj; boks(-58, -36, 116, 30, 10, f); boks(-30, -62, 60, 34, 12, f); boks(2, -56, 23, 20, 5, '#cfeeff'); boks(-25, -56, 23, 20, 5, '#cfeeff'); oval(13, -44, 8, 8, c.hud); oval(16, -45, 1.4, 2, '#222'); C.beginPath(); C.arc(13, -47, 8.5, PI, TAU); C.fillStyle = c.har; C.fill(); boks(50, -28, 9, 9, 3, '#ffe9a0'); boks(-58, -20, 116, 5, 2, 'rgba(0,0,0,.15)'); for (const x of [-34, 34]) { oval(x, -6, 13, 13, '#2b2b2b'); oval(x, -6, 6, 6, '#ddd'); } C.restore(); }
+function hone(h) { C.save(); C.translate(h.x, h.y); skygge(0, 1, 12, 4); C.scale(h.d, 1); const b = h.gar ? Math.abs(Math.sin(tid * 12 + h.x)) * 2 : 0, p = !h.gar && Math.sin(tid * 5 + h.tx) > .5 ? 7 : 0; strek([-2, -6, -2, 0], '#e08a1e', 2); strek([3, -6, 3, 0], '#e08a1e', 2); C.translate(0, -b); flate([-10, -14, -19, -24, -12, -8], h.f); oval(0, -12, 12, 9, h.f); oval(-2, -11, 6, 5, 'rgba(0,0,0,.09)'); oval(10, -21 + p, 6, 6.5, h.f); oval(9, -28 + p, 3, 3, '#d8392b'); oval(12, -27 + p, 2.5, 2.5, '#d8392b'); flate([15, -22 + p, 21, -20 + p, 15, -18 + p], '#f0a020'); oval(12, -22 + p, 1.4, 1.6, '#222'); C.restore(); }
+function gjerde(x, y, l, v, st) { // st: 0 tre, 1 mur
+  if (v) { for (let i = 0; i <= l; i += 40) { boks(x - 4, y + i - 26, 8, 30, 3, '#f7f0df'); C.fillStyle = '#cdbf9f'; C.fillRect(x - 4, y + i, 8, 4); if (i < l) { C.fillStyle = '#e9dfc6'; C.fillRect(x - 2.5, y + i - 18, 5, 40); } } return; }
+  C.fillStyle = 'rgba(40,50,10,.2)'; C.fillRect(x, y, l, 6);
+  if (st === 1) { boks(x, y - 32, l, 34, 2, '#8f3322'); for (let r = 0; r < 3; r++) for (let i = -(r % 2) * 10; i < l; i += 20) { const a = Math.max(x, x + i + 1), b = Math.min(x + l, x + i + 19); if (b > a) { C.fillStyle = (i + r * 3) % 40 ? '#c9563f' : '#bb4a34'; C.fillRect(a, y - 31 + r * 11, b - a, 9.5); } } boks(x - 1, y - 37, l + 2, 7, 2, '#e0d6c4'); return; }
+  C.fillStyle = '#e9dfc6'; C.fillRect(x, y - 24, l, 6); C.fillRect(x, y - 12, l, 6); for (let i = 5; i < l; i += 18) { flate([x + i - 5, y + 2, x + i - 5, y - 28, x + i, y - 34, x + i + 5, y - 28, x + i + 5, y + 2], '#f7f0df'); C.fillStyle = '#cdbf9f'; C.fillRect(x + i + 3, y - 28, 2, 30); } }
+function laave() { const x = LAVE.x, y = LAVE.y; C.fillStyle = 'rgba(40,50,10,.22)'; C.fillRect(x - 88, y - 4, 186, 12); boks(x - 85, y - 76, 170, 80, 2, '#b4352a'); C.fillStyle = '#9b2a20'; for (let i = -75; i < 85; i += 14) C.fillRect(x + i, y - 76, 2, 80);
+  flate([x - 98, y - 72, x - 66, y - 138, x, y - 160, x + 66, y - 138, x + 98, y - 72], '#6b4630'); flate([x - 82, y - 74, x - 57, y - 128, x, y - 147, x + 57, y - 128, x + 82, y - 74], '#c23b2e');
+  boks(x - 33, y - 60, 66, 64, 2, '#fff'); boks(x - 28, y - 55, 56, 59, 1, '#7e2219'); strek([x - 27, y - 54, x + 27, y + 2], '#fff', 4); strek([x + 27, y - 54, x - 27, y + 2], '#fff', 4); boks(x - 58, y - 104, 116, 30, 6, '#ffcf2e'); tekst('BUTIKK', x, y - 88, 22, '#33240f'); }
+function bord() { const x = KBORD.x, y = KBORD.y; skygge(x, y + 6, 66, 14); C.fillStyle = '#7d4f26'; C.fillRect(x - 54, y - 14, 8, 22); C.fillRect(x + 46, y - 14, 8, 22); boks(x - 62, y - 40, 124, 32, 5, '#c98d4e'); boks(x - 62, y - 14, 124, 8, 3, '#a06a34'); boks(x - 30, y - 36, 60, 20, 4, '#f0d9a8'); C.save(); C.translate(x, y - 26); C.rotate(PI / 2); vare('gul', 0, 0, 36); C.restore(); vare('gul', x - 46, y - 32, 24); vare('gul', x + 46, y - 32, 24); }
+function honsehus() { const x = HUS.x, y = HUS.y; skygge(x, y + 4, 70, 12); boks(x - 55, y - 48, 110, 52, 3, '#f0c463'); C.fillStyle = '#d9a73f'; for (let i = -45; i < 55; i += 13) C.fillRect(x + i, y - 48, 2, 52); flate([x - 68, y - 44, x, y - 98, x + 68, y - 44], '#b4452f'); flate([x - 68, y - 44, x, y - 98, x, y - 88, x - 55, y - 44], '#d3664e'); boks(x - 15, y - 34, 30, 38, 14, '#5a3414'); flate([x - 12, y + 2, x + 12, y + 2, x + 18, y + 26, x - 18, y + 26], '#a06a34');
+  skygge(TRAU.x, TRAU.y + 8, 44, 8); boks(TRAU.x - 40, TRAU.y - 14, 80, 22, 6, '#8a5a2b'); boks(TRAU.x - 35, TRAU.y - 12, 70, 11, 4, '#5a3414'); for (let i = 0; i < Math.min(8, S.trau); i++) vare('mais', TRAU.x - 28 + i * 8, TRAU.y - 10, 16); if (!S.trau) tekst('MAIS', TRAU.x, TRAU.y - 30, 16, '#fff', '#33240f'); }
+function bod() { const x = BOD.x, y = GY; skygge(x, y + 8, 92, 12); boks(x - 85, y - 34, 170, 42, 4, '#b5763a'); C.fillStyle = '#96602c'; for (let i = -70; i < 85; i += 20) C.fillRect(x + i, y - 24, 2, 32); boks(x - 90, y - 40, 180, 12, 4, '#dba561'); boks(x - 16, y - 62, 32, 24, 4, '#4a5560'); boks(x - 12, y - 59, 24, 9, 2, '#bfe9c4');
+  strek([x - 82, y - 36, x - 82, y - 100], '#7d4f26', 6); strek([x + 82, y - 36, x + 82, y - 100], '#7d4f26', 6); for (let i = 0; i < 8; i++) { const a = x - 96 + i * 24; C.beginPath(); C.moveTo(a, y - 120); C.lineTo(a + 24, y - 120); C.lineTo(a + 24, y - 92); C.arc(a + 12, y - 92, 12, 0, PI); C.closePath(); C.fillStyle = i % 2 ? '#fff' : '#d8392b'; C.fill(); } }
+
+let gress = null;
+function bakgrunn() {
+  if (!gress) { const q = document.createElement('canvas'); q.width = q.height = 256; const g = C; C = q.getContext('2d'); C.fillStyle = '#86c552'; C.fillRect(0, 0, 256, 256); let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 26; i++) oval(30 + r() * 196, 20 + r() * 216, 12 + r() * 16, 7 + r() * 8, 'rgba(120,186,68,.5)'); for (let i = 0; i < 46; i++) { const x = 8 + r() * 240, y = 12 + r() * 238; strek([x, y, x - 3, y - 6], '#6cae3c', 1.8); strek([x, y, x + 3, y - 7], '#6cae3c', 1.8); } for (let i = 0; i < 5; i++) { const x = 15 + r() * 226, y = 15 + r() * 226; for (let j = 0; j < 5; j++) oval(x + Math.cos(j * TAU / 5) * 3, y + Math.sin(j * TAU / 5) * 3, 2, 2, '#fff'); oval(x, y, 2, 2, '#ffcf2e'); } C = g; gress = cx.createPattern(q, 'repeat'); }
+  C.fillStyle = gress; C.fillRect(-400, -400, W + 800, H + 800);
+  for (const k in TOMT) { const t = TOMT[k]; if (!apen(k)) { C.fillStyle = 'rgba(38,84,40,.42)'; C.fillRect(t.x, t.y, PW, PH); } }
+  C.fillStyle = '#d9b877'; if (eier('kasse')) { C.globalAlpha = .95; rr(BOD.x - 100, BOD.y - 40, 200, 130, 30); C.fill(); C.globalAlpha = 1; }
+  const h = TOMT.hvete; C.globalAlpha = .95; for (const k in TOMT) if (TOMT[k].gate && apen(k)) { const g = TOMT[k].gate; if (g.v) { rr(g.x - 70, g.y - 34, 140, 68, 26); } else rr(g.x - 34, g.y - 80, 68, 160, 26); C.fill(); } C.globalAlpha = 1;
+  for (const k in aker) { const t = TOMT[k]; boks(t.x + 24, t.y + 58, COL * SP + 22, ROW * SP + 18, 18, '#8a5a30'); for (let r = 0; r < ROW; r++) { boks(t.x + 32, t.y + 72 + r * SP, COL * SP + 6, 34, 14, '#75491f'); } }
+  C.fillStyle = '#d8cdb6'; C.fillRect(-400, GY + 14, W + 800, 72); C.fillStyle = '#c4b799'; for (let x = -400; x < W + 400; x += 60) C.fillRect(x, GY + 14, 2, 72); C.fillStyle = '#a89c82'; C.fillRect(-400, GY + 84, W + 800, 6);
+  C.fillStyle = '#5c6068'; C.fillRect(-400, GY + 90, W + 800, 120); C.fillStyle = '#f5ead0'; for (let x = -400; x < W + 400; x += 70) C.fillRect(x, GY + 120, 38, 6);
+}
+function pad(p) {
+  const n = p.pris - (S.betalt[p.id] || 0), kan = S.penger >= n, s = kan ? 1 + Math.sin(tid * 5) * .04 : 1; C.save(); C.translate(p.x, p.y); C.scale(s, s);
+  oval(0, 0, 48, 34, 'rgba(255,250,240,.9)'); C.setLineDash([10, 7]); C.beginPath(); C.ellipse(0, 0, 48, 34, 0, 0, TAU); C.strokeStyle = kan ? '#2f8f3e' : '#a89c82'; C.lineWidth = 5; C.stroke(); C.setLineDash([]);
+  if (S.betalt[p.id]) { C.beginPath(); C.ellipse(0, 0, 48, 34, 0, -PI / 2, -PI / 2 + TAU * S.betalt[p.id] / p.pris); C.strokeStyle = '#ffb700'; C.lineWidth = 7; C.stroke(); }
+  tekst(p.t, 0, -10, p.t.length > 7 ? 14 : 17, '#33240f'); oval(-20, 11, 8, 8, '#e0a100'); oval(-20, 11, 5.5, 5.5, '#ffcf2e'); tekst(String(n), -8, 12, 20, kan ? '#1c6228' : '#7a4a1c', null, 'left'); C.restore();
+}
+function boble(c) { const y = c.y - (c.bil ? 98 : 104), v = clamp(1 - c.tid / c.tal, 0, 1), w = 74; C.save(); C.translate(c.x, y); if (v < .3) C.translate(Math.sin(tid * 40) * 1.6, 0);
+  flate([-7, 18, 7, 18, 0, 28], '#fff'); boks(-w / 2, -20, w, 40, 13, '#fff'); vare(c.k, -16, -2, 27); tekst(String(c.n - c.fikk), 16, -2, 22, '#33240f'); boks(-w / 2 + 8, 13, w - 16, 4, 2, '#e2d7bf'); boks(-w / 2 + 8, 13, Math.max(4, (w - 16) * v), 4, 2, v > .5 ? '#2f8f3e' : v > .3 ? '#f0a020' : '#d8392b'); C.restore(); }
+
+function tegn() {
+  C = cx; C.setTransform(DPR, 0, 0, DPR, 0, 0); Z = clamp(Math.min(VW / 560, VH / 640), .62, 1.7);
+  const hw = VW / 2 / Z, hh = VH / 2 / Z, mx = hw * 2 > W ? W / 2 : clamp(P.x, hw, W - hw), my = clamp(P.y - 10, hh - 60, Math.max(hh - 60, H - 40 - hh + 90 / Z));
+  kx += (mx - kx) * (kx ? .14 : 1); ky += (my - ky) * (ky ? .14 : 1);
+  const rx = rist ? rnd(-9, 9) * rist : 0; C.translate(VW / 2, VH / 2); C.scale(Z, Z); C.translate(-kx + rx, -ky + rx);
+  const inne = (x, y, m) => Math.abs(x - kx) < hw + m && y > ky - hh - m && y < ky + hh + m + 60;
+  bakgrunn();
+  for (const p of PADS) if (synlig(p)) pad(p);
+  if (sted !== 'butikk') { C.setLineDash([8, 6]); for (const q of [[LAVE.x, LAVE.y + 45], [KBORD.x, KBORD.y + 55]]) { C.beginPath(); C.ellipse(q[0], q[1], 36, 22, 0, 0, TAU); C.strokeStyle = '#fffaf0'; C.lineWidth = 4; C.stroke(); } C.setLineDash([]); }
+  const L = []; const leg = (y, f) => L.push({ y, f });
+  for (const k in aker) for (const p of aker[k]) { if (!inne(p.x, p.y, 60)) continue;
+    if (p.t > 0) { const v = 1 - p.t / 19; leg(p.y - 2, () => { strek([p.x, p.y, p.x - 4, p.y - 5 - v * 11], '#6fae3a', 3); strek([p.x, p.y, p.x + 4, p.y - 4 - v * 13], '#8ccc52', 3); }); }
+    else if (p.pop > 0) leg(p.y, () => { const s = p.pop < 1 ? p.pop * (1 + Math.sin(p.pop * PI) * .35) : 1, n = dist(P.x, P.y, p.x, p.y) < 60 ? Math.sin(tid * 14 + p.s) * .06 : Math.sin(tid * 1.6 + p.s + p.x * .01) * .035; C.save(); C.translate(p.x, p.y); C.transform(s, 0, n, s, 0, 0); C.drawImage(plante(k), -28, -60, 56, 70); C.restore(); }); }
+  // gjerder rundt tomtene
+  for (const k in TOMT) { const t = TOMT[k], g = t.gate, aapen = g && apen(k);
+    for (let i = 0; i < PW; i += 100) { const x = t.x + i; // topp: port hvis tomta over kommer herfra
+      const over = Object.keys(TOMT).map(q => TOMT[q]).find(q => q.c === t.c && q.r === t.r - 1), ga = over && !over.gate.v ? over.gate : null; if (!inne(x + 50, t.y, 90)) continue;
+      if (ga && Math.abs(x + 50 - ga.x) < 60) leg(t.y, () => port(ga, over.k, x)); else leg(t.y, () => gjerde(x, t.y, 100, 0, 0)); }
+    if (t.c === 0) leg(t.y + 1, () => gjerde(t.x, t.y + 14, PH - 20, 1)); else leg(t.y + 1, () => gjerde(t.x + PW, t.y + 14, PH - 20, 1));
+    if (t.c === 1) { if (g.v) { leg(t.y + 1, () => gjerde(t.x, t.y + 14, 320, 1)); leg(g.y, () => port(g, k)); leg(t.y + 450, () => gjerde(t.x, t.y + 470, 80, 1)); } else leg(t.y + 1, () => gjerde(t.x, t.y + 14, PH - 20, 1)); } }
+  // gjerdet mot veien
+  SEG.forEach((x, i) => leg(GY, () => forgjerde(x - 50, i))); for (let x = 900; x < 1700; x += 100) if (inne(x + 50, GY, 90)) leg(GY, () => gjerde(x, GY, 100, 0, 0));
+  leg(LAVE.y, laave); leg(KBORD.y, bord); for (let i = 0; i < opp('kutter'); i++) leg(KBORD.y - 14, () => person(KBORD.x - 32 + i * 32, KBORD.y - 16, { skj: ['#f08a24', '#57b04a', '#4aa7e0'][i], hatt: '#fff', kniv: 1, d: 1, gang: 0 }));
+  if (eier('honer')) { leg(HUS.y, honsehus); for (const h of honer) leg(h.y, () => hone(h)); for (const e of egg) leg(e.y, () => { skygge(e.x, e.y + 5, 8, 3); vare('egg', e.x, e.y - 3, 19); }); }
+  if (eier('kasse')) leg(GY + 2, bod); else leg(GY + 1, () => gjerde(400, GY, 200, 0, 0));
+  if (krise()) leg(MUR.y, () => { skygge(MUR.x, MUR.y + 4, 44, 10); for (let r = 0; r < 4; r++) for (let i = 0; i < 4 - r; i++) vare('mur', MUR.x - 42 + r * 14 + i * 28, MUR.y - 4 - r * 13, 30); });
+  for (const f of folk) leg(f.y, () => person(f.x, f.y, { skj: f.type === 'hoster' ? '#57a04a' : '#e6a13a', hatt: f.type === 'hoster' ? '#e8c977' : '#fff', sele: 1, d: f.d, gang: f.gang, gar: f.vent <= 0, bak: f.bak, ljaa: f.type === 'hoster' ? 1 : 0, sving: f.sving }));
+  leg(P.y, () => { const o = { skj: '#d8392b', hatt: '#f0c463', sele: 1, d: P.d, gang: P.gang, gar: Math.hypot(P.vx, P.vy) > .1, bak: P.bak, stein: P.stein, sving: P.sving }; if (P.trak) { person(P.x - 18 * P.d, P.y - 26, o); traktor(P.x, P.y, P.d, P.gang); } else { o.ljaa = 1 + opp('ljaa') * .18; person(P.x, P.y, o); } });
+  for (const c of kunder) if (inne(c.x, c.y, 120)) leg(c.y, () => c.bil ? bil(c) : person(c.x, c.y, { skj: c.skj, har: c.har, hud: c.hud, lang: c.lang, bukse: '#4a4f66', d: c.d, gang: c.gang, gar: c.gar || !c.her, sur: c.sur || c.tid > c.tal * .7, bak: c.gar && !c.sur ? Array(c.n).fill(c.k) : null }));
+  L.sort((a, b) => a.y - b.y); for (const l of L) l.f();
+  // lager over boden
+  if (eier('kasse')) { const v = varer(), w = v.length * 46; boks(BOD.x - w / 2 - 6, GY - 166, w + 12, 38, 12, '#fffaf0'); v.forEach((k, i) => { const x = BOD.x - w / 2 + i * 46; vare(k, x + 13, GY - 147, 24); tekst(String(S.lager[k] || 0), x + 34, GY - 146, 16, S.lager[k] ? '#33240f' : '#c2311f'); }); }
+  for (const c of kunder) if (c.her && !c.gar && inne(c.x, c.y, 120)) boble(c);
+  for (const k of konf) { C.globalAlpha = Math.min(1, k.l * 2); C.fillStyle = k.f; C.fillRect(k.x - 3, k.y - 3, 7, 6); } C.globalAlpha = 1;
+  if (P.bak.length) tekst(P.bak.length + '/' + tak(), P.x, P.y - (P.trak ? 112 : 86), 17, P.bak.length >= tak() ? '#ffd0c8' : '#fff', '#33240f');
+  for (const f of flyt) { C.globalAlpha = Math.min(1, f.l * 2); tekst(f.t, f.x, f.y, 24, f.f, '#33240f'); } C.globalAlpha = 1;
+  // pil mot neste mål
+  if (iGang && !pause && mal && mal.x !== undefined) { const d = dist(P.x, P.y, mal.x, mal.y), kantX = hw - 45, dx = mal.x - kx, dy = mal.y - ky;
+    const uteT = -hh + 110 / Z, uteB = hh - 110 / Z; if (Math.abs(dx) < kantX && dy > uteT && dy < uteB) { if (d > 60) pil(mal.x, mal.y - 62 - Math.abs(Math.sin(tid * 4)) * 14, PI / 2); } else { const a = Math.atan2(mal.y - P.y, mal.x - P.x), s = Math.sin(tid * 5) * 6; pil(P.x + Math.cos(a) * (100 + s), P.y - 25 + Math.sin(a) * (100 + s), a); } }
+  if (stikke) { C.setTransform(DPR, 0, 0, DPR, 0, 0); oval(stikke.x0, stikke.y0, 56, 56, 'rgba(255,255,255,.25)'); const dx = stikke.x - stikke.x0, dy = stikke.y - stikke.y0, l = Math.max(1, Math.hypot(dx, dy) / 50); oval(stikke.x0 + dx / l, stikke.y0 + dy / l, 26, 26, 'rgba(255,255,255,.8)'); }
+}
+function pil(x, y, a) { C.save(); C.translate(x, y); C.rotate(a); const p = [-26, -9, 0, -9, 0, -21, 26, 0, 0, 21, 0, 9, -26, 9]; C.beginPath(); C.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) C.lineTo(p[i], p[i + 1]); C.closePath(); C.lineJoin = 'round'; C.strokeStyle = '#fff'; C.lineWidth = 8; C.stroke(); C.fillStyle = '#d8392b'; C.fill(); C.restore(); }
+function port(g, k, x) { const aapen = apen(k);
+  if (g.v) { const y = g.y; for (const s of [-58, 58]) { boks(g.x - 7, y + s - 40, 14, 46, 4, '#7d4f26'); oval(g.x, y + s - 40, 9, 7, '#a06a34'); } if (!aapen) { boks(g.x - 4, y - 72, 8, 112, 3, '#c98d4e'); for (let i = -60; i < 40; i += 22) boks(g.x - 7, y + i, 14, 6, 2, '#a06a34'); las(g.x, y - 20); } else boks(g.x + 4, y - 92, 60, 9, 4, '#c98d4e'); return; }
+  if (x !== undefined) { const v = g.x - 50; if (x < v) gjerde(x, g.y, v - x, 0, 0); if (x + 100 > g.x + 50) gjerde(g.x + 50, g.y, x + 100 - g.x - 50, 0, 0); }
+  for (const s of [-50, 50]) { boks(g.x + s - 7, g.y - 48, 14, 52, 4, '#7d4f26'); oval(g.x + s, g.y - 48, 9, 6, '#a06a34'); }
+  if (!aapen) { for (const i of [-34, -20, -6]) boks(g.x - 44, g.y + i, 88, 8, 3, '#c98d4e'); strek([g.x - 40, g.y, g.x + 40, g.y - 32], '#a06a34', 6); las(g.x, g.y - 14); } }
+function las(x, y) { C.beginPath(); C.arc(x, y - 8, 8, PI, TAU); C.strokeStyle = '#8c9aa3'; C.lineWidth = 5; C.stroke(); boks(x - 13, y - 8, 26, 22, 5, '#ffcf2e'); oval(x, y + 1, 3, 3, '#33240f'); boks(x - 1.5, y + 1, 3, 7, 1, '#33240f'); }
+function forgjerde(x, i) { const sk = S.skade[i] || 0, m = S.mur[i];
+  if (!sk) { gjerde(x, GY, 100, 0, m ? 1 : 0); const v = S.klager / klStart(); if (v > .6) sprekk(x, 1); return; }
+  if (S.borte && sk === 3) { for (let j = 0; j < 5; j++) { C.save(); C.translate(x + 12 + j * 19, GY - 2 + (j % 2) * 8); C.rotate(j * 1.3); boks(-13, -4, 26, 8, 2, '#e9dfc6'); C.restore(); } }
+  else if (sk === 3) { C.save(); C.translate(x + 50, GY); C.rotate(Math.sin(tid * 18 + i) * .02 + (i % 2 ? .05 : -.05)); C.translate(-x - 50, -GY); gjerde(x, GY, 100, 0, m ? 1 : 0); sprekk(x, 3); C.restore(); }
+  else { C.save(); C.beginPath(); C.rect(x, GY - 12 * (3 - sk) - 1, 100, 60); C.clip(); gjerde(x, GY, 100, 0, 1); C.restore(); }
+  for (let j = 0; j < 3; j++) vare('mur', x + 28 + j * 22, GY - 58, j < 3 - sk ? 18 : 0.01); boks(x + 14, GY - 48, 72, 6, 3, 'rgba(51,36,15,.4)'); boks(x + 14, GY - 48, 72 * (3 - sk) / 3, 6, 3, '#ffcf2e'); }
+function sprekk(x, n) { for (let j = 0; j < n; j++) { const a = x + 25 + j * 26; strek([a, GY - 32, a + 7, GY - 22, a - 3, GY - 14, a + 5, GY], '#33240f', 2.6); } }
+
+/* ================= GULROTSPILLET ================= */
+const gv = $('g'), gx = gv.getContext('2d'); let Gu = null, gpek = null;
+function nyGulrot() { const n = S.gulnr, kj = n % 5 === 4, k = Math.min(9, 3 + Math.floor(n / 2) % 4 + (kj ? 3 : 0)); Gu.r = { n: k, kj, kutt: Array(k).fill(0), pres: [], inn: 1, ferdig: 0, akt: -1 }; }
+function startGul() { tast = {}; stikke = null; Gu = Gu || { x: 0, y: 0, fx: 0, biter: [], tekst: [], t: 0 }; $('gul').classList.add('pa'); pause = true; storrelse(); Gu.x = Gu.mx = VW * .7; Gu.y = Gu.my = VH * .72; nyGulrot(); $('gPenger').textContent = S.penger; si('Dra fingeren frem og tilbake over strekene for å kutte gulroten'); }
+function gmal() { const L = Math.min(VW * .82, VH * 1.25, 900), T = L * (Gu.r.kj ? .27 : .21); return { L, T, x0: (VW - L) / 2, y: VH * .42 }; }
+const linX = (i, m) => m.x0 + m.L * (.1 + .78 * (i + 1) / (Gu.r.n + 1));
+function gSteg(dt) {
+  const m = gmal(), r = Gu.r; Gu.t += dt; r.inn = Math.max(0, r.inn - dt * 2.2); const gy = Gu.y; Gu.x += (Gu.mx - Gu.x) * Math.min(1, dt * 22); Gu.y += (Gu.my - Gu.y) * Math.min(1, dt * 22); const dy = Math.abs(Gu.y - gy);
+  const blad = Math.min(VH * .42, 330), over = Gu.y - blad < m.y + m.T / 2 && Gu.y - 40 > m.y - m.T / 2; r.akt = -1;
+  if (gpek && over && !r.ferdig && r.inn <= 0) { const av = m.L * .78 / (r.n + 1); let b = -1, bd = av * .48; for (let i = 0; i < r.n; i++) { const d = Math.abs(Gu.x - linX(i, m)); if (r.kutt[i] < 1 && d < bd) { bd = d; b = i; } }
+    if (b >= 0) { r.akt = b; r.kutt[b] += dy / (m.T * (r.kj ? 2.4 : 1.4)); if (dy > 2 && Gu.t - (Gu.sl || 0) > .1) { Gu.sl = Gu.t; LYD.kutt(); }
+      if (r.kutt[b] >= 1) { r.kutt[b] = 1; r.pres.push(1 - bd / (av * .48)); LYD.hogg(); pip(500 + r.pres.length * 90, .12, 'triangle', .14); Gu.tekst.push({ x: linX(b, m), y: m.y - m.T * .8, t: bd < av * .16 ? 'PERFEKT!' : 'BRA!', l: 1 });
+        if (r.kutt.every(k => k >= 1)) { const sn = r.pres.reduce((a, c) => a + c, 0) / r.n, st = sn > .7 ? 3 : sn > .42 ? 2 : 1, p = r.n * 2 + st * 4 + (r.kj ? 20 : 0); r.ferdig = .01; S.penger += p; S.gulnr++; $('gPenger').textContent = S.penger; Gu.st = st; Gu.p = p; LYD.kjop(); lagre(); } } } }
+  if (r.ferdig) { r.ferdig += dt; if (r.ferdig > 1.9) nyGulrot(); } Gu.tekst = Gu.tekst.filter(t => (t.l -= dt, t.y -= 40 * dt, t.l > 0));
+}
+function stjerne(x, y, r, f) { C.beginPath(); for (let i = 0; i < 10; i++) { const a = -PI / 2 + i * PI / 5, q = i % 2 ? r * .45 : r; C.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } C.closePath(); C.fillStyle = f; C.fill(); }
+function gulrotForm(m) { const x = m.x0, L = m.L, T = m.T, y = m.y; C.beginPath(); C.moveTo(x + L * .06, y - T * .42); C.bezierCurveTo(x + L * .3, y - T * .56, x + L * .6, y - T * .42, x + L * .97, y - T * .07); C.quadraticCurveTo(x + L, y, x + L * .97, y + T * .07); C.bezierCurveTo(x + L * .6, y + T * .42, x + L * .3, y + T * .56, x + L * .06, y + T * .42); C.quadraticCurveTo(x - L * .01, y, x + L * .06, y - T * .42); C.closePath(); }
+function gTegn() {
+  C = gx; C.setTransform(DPR, 0, 0, DPR, 0, 0); const m = gmal(), r = Gu.r; C.fillStyle = '#c98d4e'; C.fillRect(0, 0, VW, VH); const pl = Math.max(70, VH / 7); for (let y = 0, i = 0; y < VH; y += pl, i++) { C.fillStyle = i % 2 ? '#c48647' : '#cf9556'; C.fillRect(0, y, VW, pl - 3); C.fillStyle = '#a86f38'; C.fillRect(0, y + pl - 3, VW, 3); for (let j = 0; j < 3; j++) { C.fillStyle = 'rgba(120,74,32,.22)'; C.fillRect((i * 173 + j * 331) % VW, y + pl * (.25 + j * .22), 110, 2); } }
+  const fh = Math.max(m.T * 2.1, 190), fx = Math.max(10, m.x0 - 34); boks(fx, m.y - fh / 2 + 10, VW - fx * 2, fh, 26, 'rgba(70,38,10,.4)'); boks(fx, m.y - fh / 2, VW - fx * 2, fh, 26, '#f2dcae'); C.strokeStyle = '#dcbf85'; C.lineWidth = 5; rr(fx + 10, m.y - fh / 2 + 10, VW - fx * 2 - 20, fh - 20, 18); C.stroke();
+  C.save(); C.translate(r.inn * r.inn * -VW + (r.ferdig > 1.3 ? (r.ferdig - 1.3) * VW * 2 : 0), 0);
+  const gr = C.createLinearGradient(0, m.y - m.T / 2, 0, m.y + m.T / 2); gr.addColorStop(0, '#ffab4d'); gr.addColorStop(.45, '#f58a24'); gr.addColorStop(1, '#d4680f');
+  // bitene: hver bit klippes ut og skyves litt fra de andre
+  const snitt = []; for (let i = 0; i < r.n; i++) if (r.kutt[i] >= 1) snitt.push(linX(i, m)); const kant = [m.x0 - 90].concat(snitt, [m.x0 + m.L + 10]), sp = r.ferdig ? Math.min(13, 5 + r.ferdig * 20) : 5;
+  for (let b = 0; b < kant.length - 1; b++) { C.save(); C.translate((b - (kant.length - 2) / 2) * sp, r.ferdig ? Math.sin(r.ferdig * 9 + b) * 5 : 0); C.save(); C.translate(3, 11); C.beginPath(); C.rect(kant[b], 0, kant[b + 1] - kant[b], VH); C.clip(); gulrotForm(m); C.fillStyle = 'rgba(90,50,10,.28)'; C.fill(); C.restore();
+    C.beginPath(); C.rect(kant[b], 0, kant[b + 1] - kant[b], VH); C.clip();
+    if (b === 0) for (const a of [-.5, -.2, .12, .42]) { const bx = m.x0 + m.L * .03; C.beginPath(); C.moveTo(bx, m.y); C.quadraticCurveTo(bx - 40, m.y + a * m.T * .6, bx - 78, m.y + a * m.T * 1.5); C.strokeStyle = a > 0 ? '#3f9436' : '#57b04a'; C.lineWidth = 15; C.lineCap = 'round'; C.stroke(); }
+    gulrotForm(m); C.fillStyle = gr; C.fill(); for (let i = 0; i < 9; i++) { const x = m.x0 + m.L * (.12 + i * .09), h = m.T * .2 * (1 - i * .08); strek([x, m.y - m.T * .3 + (i * 37 % 50) / 50 * m.T * .45, x + 3, m.y - m.T * .3 + (i * 37 % 50) / 50 * m.T * .45 + h], '#cf6a12', 3); }
+    if (b > 0) { C.save(); gulrotForm(m); C.clip(); C.fillStyle = '#ffc98a'; C.fillRect(kant[b], m.y - m.T, 7, m.T * 2); C.restore(); } C.restore(); }
+  if (!r.ferdig) for (let i = 0; i < r.n; i++) if (r.kutt[i] < 1) { const x = linX(i, m); C.setLineDash([10, 9]); C.beginPath(); C.moveTo(x, m.y - m.T * .66); C.lineTo(x, m.y + m.T * .66); C.strokeStyle = r.akt === i ? '#fff' : 'rgba(255,255,255,.8)'; C.lineWidth = r.akt === i ? 6 : 4; C.stroke(); C.setLineDash([]); if (r.kutt[i] > 0) strek([x, m.y - m.T * .5, x, m.y - m.T * .5 + m.T * r.kutt[i]], '#7a3604', 6); }
+  C.restore();
+  // arm med kniv
+  const b = Math.min(VH * .42, 330), x = Gu.x, y = Gu.y; C.save(); C.translate(x, y); C.save(); C.translate(14, 16); C.globalAlpha = .22; flate([-5, 0, -5, -b + 30, 4, -b, 22, -b * .5, 22, 0], '#33240f'); C.restore();
+  flate([-4, -10, -4, -b + 26, 2, -b, 20, -b * .55, 20, -10], '#e4ebef'); flate([-4, -10, -4, -b + 26, 2, -b, 3, -10], '#fff'); C.strokeStyle = '#94a2ab'; C.lineWidth = 1.5; C.stroke(); boks(-7, -16, 30, 92, 11, '#5a3414'); oval(8, 4, 3, 3, '#d9b877'); oval(8, 60, 3, 3, '#d9b877');
+  const ax = 60 + (VW * .5 - x) * .25, ay = VH - y + 120; strek([12, 62, ax, ay], '#a82a1e', 84); strek([12, 62, ax, ay], '#d8392b', 74); const al = Math.hypot(ax - 12, ay - 62), ux = (ax - 12) / al, uy = (ay - 62) / al; strek([10, 46, 12 + ux * 34, 62 + uy * 34], '#f6cfa5', 60); strek([12 + ux * 48 - uy * 34, 62 + uy * 48 + ux * 34, 12 + ux * 48 + uy * 34, 62 + uy * 48 - ux * 34], '#fff', 17);
+  for (let i = 0; i < 4; i++) { boks(-19, 2 + i * 17, 46, 17, 8.5, '#f6cfa5'); C.strokeStyle = '#d99f72'; C.lineWidth = 1.6; C.stroke(); } boks(14, -4, 18, 44, 9, '#fbdcb9'); C.stroke(); C.restore();
+  const ty = Math.max(84, m.y - fh / 2 - 34); if (r.kj && !r.ferdig) tekst('KJEMPEGULROT!', VW / 2, ty, 32, '#fff', '#b4452f');
+  else if (!r.ferdig && S.gulnr < 2) tekst('DRA KNIVEN FREM OG TILBAKE', VW / 2, ty, Math.min(25, VW / 17), '#fff', '#7d4f26');
+  for (const t of Gu.tekst) { C.globalAlpha = Math.min(1, t.l * 2); tekst(t.t, t.x, t.y, 26, '#fff', '#2f8f3e'); } C.globalAlpha = 1;
+  if (r.ferdig) { for (let i = 0; i < 3; i++) { const s = clamp(r.ferdig * 5 - i * .8, 0, 1) * 34; stjerne(VW / 2 - 80 + i * 80, ty - 6, s * 1.2, '#7d4f26'); stjerne(VW / 2 - 80 + i * 80, ty - 6, s, i < Gu.st ? '#ffcf2e' : '#e0c79a'); } tekst('+' + Gu.p + ' KRONER', VW / 2, m.y + fh / 2 + 40, 36, '#ffe14d', '#5a3414'); }
+}
+
+/* ================= KNAPPER OG STYRING ================= */
+let tast = {}, stikke = null, mal = null, tipsT = '', sistTips = 0;
+function storrelse() { VW = innerWidth; VH = innerHeight; DPR = Math.min(2, window.devicePixelRatio || 1); for (const q of [cv, gv]) { q.width = VW * DPR; q.height = VH * DPR; } }
+addEventListener('resize', storrelse); storrelse();
+cv.addEventListener('pointerdown', e => { if (pause) return; stikke = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (f) {} });
+cv.addEventListener('pointermove', e => { if (!stikke || stikke.id !== e.pointerId) return; stikke.x = e.clientX; stikke.y = e.clientY; const dx = stikke.x - stikke.x0, dy = stikke.y - stikke.y0, l = Math.hypot(dx, dy); if (l > 75) { stikke.x0 += dx * (l - 75) / l; stikke.y0 += dy * (l - 75) / l; } });
+for (const n of ['pointerup', 'pointercancel']) { cv.addEventListener(n, e => { if (stikke && stikke.id === e.pointerId) stikke = null; }); gv.addEventListener(n, () => { gpek = null; }); }
+const gp = e => { Gu.mx = clamp(e.clientX, 20, VW - 20); Gu.my = clamp(e.clientY, VH * .2, VH - 30); };
+gv.addEventListener('pointerdown', e => { gpek = 1; gp(e); try { gv.setPointerCapture(e.pointerId); } catch (f) {} }); gv.addEventListener('pointermove', e => { if (Gu) { if (e.pointerType === 'mouse' || gpek) gp(e); } });
+addEventListener('keydown', e => { if (e.key === 'Escape') lukk(); if (pause) return; const k = e.key.toLowerCase(); tast[k] = 1; if (k.indexOf('arrow') === 0) e.preventDefault(); }); addEventListener('keyup', e => { delete tast[e.key.toLowerCase()]; }); addEventListener('blur', () => { tast = {}; stikke = null; });
+document.addEventListener('touchmove', e => { if (!e.target.closest('.boks')) e.preventDefault(); }, { passive: false }); document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('visibilitychange', () => { if (document.hidden) lagre(); }); addEventListener('pagehide', lagre);
+function lukk() { if (!iGang) return; for (const i of ['butikk', 'meny', 'gul']) $(i).classList.remove('pa'); gpek = null; pause = false; }
+function vis(id) { tast = {}; stikke = null; pause = true; $(id).classList.add('pa'); }
+document.querySelectorAll('[data-lukk]').forEach(b => b.addEventListener('click', lukk)); for (const i of ['butikk', 'meny']) $(i).addEventListener('click', e => { if (e.target === $(i)) lukk(); });
+function ikon(q, id) { const g = C; C = q.getContext('2d'); C.setTransform(2, 0, 0, 2, 0, 0); C.clearRect(0, 0, 64, 64);
+  if (id === 'hoster') person(34, 62, { skj: '#57a04a', hatt: '#e8c977', sele: 1, ljaa: .7 }); else if (id === 'eggmann') { person(26, 62, { skj: '#e6a13a', hatt: '#fff', sele: 1 }); vare('egg', 50, 48, 24); } else if (id === 'kutter') person(26, 62, { skj: '#f08a24', hatt: '#fff', kniv: 1 });
+  else if (id === 'traktor') { C.translate(30, 50); C.scale(.52, .52); traktor(0, 0, 1, 0); } else if (id === 'hone') { C.translate(28, 54); C.scale(1.7, 1.7); hone({ x: 0, y: 0, d: 1, f: '#f0d9b0', tx: 0, gar: 1 }); }
+  else if (id === 'kurv') { vare('hvete', 22, 22, 28); vare('mais', 42, 22, 28); flate([8, 30, 56, 30, 48, 58, 16, 58], '#b5763a'); strek([8, 30, 56, 30], '#dba561', 6); } else if (id === 'sko') { for (const x of [10, 34]) { boks(x, 12, 14, 36, 4, '#2f8f3e'); boks(x, 38, 24, 16, 7, '#2f8f3e'); C.fillStyle = '#1c6228'; C.fillRect(x, 51, 22, 4); C.fillStyle = '#ffcf2e'; C.fillRect(x, 16, 14, 4); } }
+  else if (id === 'ljaa') { strek([20, 58, 30, 12], '#8a5a2b', 5); C.beginPath(); C.moveTo(29, 10); C.quadraticCurveTo(56, 6, 60, 36); C.quadraticCurveTo(48, 18, 28, 18); C.fillStyle = '#b9c6ce'; C.fill(); } C = g; }
+function visButikk() {
+  const b = $('varer'); b.textContent = ''; vis('butikk');
+  for (const o of OPP) { if (o.krev && !eier(o.krev)) continue; const n = opp(o.id), p = pris(o), las_ = S.niva < o.niv, full = n >= o.max, r = document.createElement('div'); r.className = 'vare';
+    r.innerHTML = '<canvas width="128" height="128"></canvas><div><b>' + o.n + '</b>' + o.d + (n ? '<br>Du har ' + n + ' av ' + o.max : '') + '</div><button class="knapp"></button>'; ikon(r.firstChild, o.id); const k = r.lastChild;
+    k.textContent = full ? 'ALT KJØPT' : las_ ? 'NIVÅ ' + o.niv : p + ' KR'; k.disabled = full || las_ || S.penger < p; k.setAttribute('aria-label', 'Kjøp ' + o.n + ', ' + k.textContent);
+    k.addEventListener('click', () => { if (S.penger < p) return; S.penger -= p; S.opp[o.id] = n + 1; LYD.kjop(); if (o.id === 'hoster' || o.id === 'eggmann') nyArb(o.id); if (o.id === 'hone') nyHone(); if (o.id === 'traktor') P.trak = true; lagre(); const y = b.parentNode.scrollTop; visButikk(); b.parentNode.scrollTop = y; hud(); }); b.appendChild(r); } }
+$('bButikk').addEventListener('click', visButikk);
+$('bMeny').addEventListener('click', () => { vis('meny'); nullst = 0; $('bNy').textContent = 'START PÅ NYTT'; $('bLyd').textContent = S.lyd ? 'LYD PÅ' : 'LYD AV';
+  const g = C; C = $('pGard').getContext('2d'); C.setTransform(2, 0, 0, 2, 0, 0); C.fillStyle = '#86c552'; C.fillRect(0, 0, 220, 130); boks(96, 40, 120, 90, 12, '#75491f'); for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) C.drawImage(plante('hvete'), 92 + i * 28, 22 + r * 40, 56, 70); person(56, 112, { skj: '#d8392b', hatt: '#f0c463', sele: 1, ljaa: 1 });
+  C = $('pGul').getContext('2d'); C.setTransform(2, 0, 0, 2, 0, 0); C.fillStyle = '#c98d4e'; C.fillRect(0, 0, 220, 130); boks(16, 20, 188, 90, 14, '#f2dcae'); C.save(); C.translate(105, 65); C.rotate(-PI / 2); vare('gul', 0, 0, 150); C.restore(); flate([128, 18, 136, 12, 146, 40, 146, 92, 128, 92], '#e4ebef'); boks(126, 90, 22, 44, 8, '#5a3414'); C = g; });
+let nullst = 0; $('bNy').addEventListener('click', () => { if (!nullst) { nullst = 1; $('bNy').textContent = 'SIKKER? TRYKK EN GANG TIL'; return; } const l = S.lyd; S = ny(); S.lyd = l; lagre(); settOpp(); nesteK = 2; kx = ky = 0; lukk(); });
+$('bLyd').addEventListener('click', () => { S.lyd = S.lyd ? 0 : 1; $('bLyd').textContent = S.lyd ? 'LYD PÅ' : 'LYD AV'; if (!S.lyd && window.speechSynthesis) speechSynthesis.cancel(); lagre(); });
+$('vGard').addEventListener('click', lukk); $('vGul').addEventListener('click', () => { lukk(); startGul(); }); $('gUt').addEventListener('click', lukk);
+$('kjor').addEventListener('click', () => { P.trak = !P.trak; LYD.kjop(); hud(); }); $('tips').addEventListener('click', () => si(tipsT));
+$('bStart').addEventListener('click', () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (e) {} $('start').classList.remove('pa'); $('hud').style.display = $('bunn').style.display = ''; iGang = true; pause = false; mal = rad(); hud(); si(mal.t); });
+if (/ludvigr/.test(location.hostname)) $('hjem').style.display = 'flex';
+$('hud').style.display = $('bunn').style.display = 'none';
+function hud() {
+  $('penger').textContent = S.penger; $('nivaT').textContent = 'NIVÅ ' + S.niva; const f = S.niva > 1 ? nivKrav(S.niva - 1) : 0; $('nivaM').style.width = clamp((S.solgt - f) / (nivKrav(S.niva) - f) * 100, 0, 100) + '%';
+  $('klage').style.display = S.klager ? 'flex' : 'none'; $('klageM').style.width = Math.min(100, S.klager / klMaks() * 100) + '%'; $('kjor').style.display = opp('traktor') ? 'block' : 'none'; $('kjor').textContent = P.trak ? 'GÅ AV TRAKTOREN' : 'KJØR TRAKTOR';
+  if (tid - sistTips > .6 || !tipsT) { sistTips = tid; mal = viaPort(rad()); if (mal.t !== tipsT) { tipsT = mal.t; $('tips').textContent = tipsT; } }
+}
+let sist = 0, hudT = 0, lagT = 0;
+function ramme(t) {
+  requestAnimationFrame(ramme); const dt = Math.min(.05, (t - sist) / 1000 || 0); sist = t;
+  if ($('gul').classList.contains('pa')) { gSteg(dt); gTegn(); return; }
+  if (!pause) { steg(dt); hudT += dt; lagT += dt; if (hudT > .12) { hudT = 0; hud(); } if (lagT > 3) { lagT = 0; lagre(); } } else if (!iGang) tid += dt;
+  tegn();
+}
+settOpp(); window.__spill = { S: () => S, P, steg, hud, rad: () => viaPort(rad()), lager: v => { S = Object.assign(ny(), v); settOpp(); }, folk: () => folk, kunder: () => kunder, klage, Gu: () => Gu, linX, gmal };
+requestAnimationFrame(ramme);
+}
+</script>
+</body>
+</html>
