@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Bondegårdsspillet</title>
-<meta name="claude:search" content="Et bondegårdsspill på norsk for barn. Man går rundt som bonde, høster åkeren, selger til kunder og biler, og kjøper arbeidere, traktor, høner og porter til nye åkre. Har også et gulrotspill der man kutter store gulrøtter med kniv. Fargerik gård i 3D sett skrått ovenfra.">
+<meta name="claude:search" content="Et bondegårdsspill på norsk for barn. Man går rundt som bonde, høster åkeren, selger til kunder og biler, og kjøper arbeidere, traktor, høner og porter til nye åkre. Har også et gulrotspill der man kutter store gulrøtter med kniv. Traktorer kjører selv på jordene, og samlebånd frakter varene. Fargerik gård i 3D sett skrått ovenfra.">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; overflow: hidden; background: #79b84a; color: #33240f; font-family: "Trebuchet MS", system-ui, sans-serif;
@@ -32,7 +32,6 @@
   #bunn { position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; padding: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
   #bunn button { pointer-events: auto; }
   #tips { white-space: normal; max-width: 560px; font-size: 18px; line-height: 1.25; background: #33240fea; color: #fff; box-shadow: none; padding: 10px 18px; }
-  #kjor { margin-bottom: 10px; display: none; }
   .side { position: fixed; z-index: 20; top: 0; left: 0; right: 0; bottom: 0; display: none; align-items: center; justify-content: center; padding: 14px; background: #33240f99; }
   .side.pa { display: flex; }
   .boks { background: #fff3d6; border-radius: 24px; width: 100%; max-width: 760px; max-height: 100%; overflow: auto; -webkit-overflow-scrolling: touch; padding: 18px; border: 6px solid #b4452f; }
@@ -68,7 +67,6 @@
   <button class="knapp hv" id="bMeny">MENY</button>
 </div>
 <div id="bunn">
-  <button class="knapp gr" id="kjor">KJØR TRAKTOR</button>
   <button class="knapp" id="tips" aria-label="Les høyt"></button>
 </div>
 <div class="side" id="butikk"><div class="boks"><div class="tp"><h2>Butikk</h2><button class="knapp hv" data-lukk>LUKK</button></div><div id="varer"></div></div></div>
@@ -135,29 +133,40 @@ const VARE = {
   hvete: { n: 'hvete', pris: 4 }, mais: { n: 'mais', pris: 6 }, egg: { n: 'egg', pris: 12 }, jord: { n: 'jordbær', pris: 10 },
   gul: { n: 'gulrøtter', pris: 16 }, gres: { n: 'gresskar', pris: 28 }, sol: { n: 'solsikker', pris: 45 }
 };
-const PW = 800, PH = 560, X0 = 100, Y0 = 100, GY = Y0 + 3 * PH, W = 1800, H = GY + 290;
+const PW = 1100, PH = 800, X0 = 100, Y0 = 100, GY = Y0 + 3 * PH, W = 2400, H = GY + 290;
 // Tomtene: kolonne, rad, hvilken tomt man kommer fra, og pris på port og åker
 const TOMT = {
   hvete: { c: 0, r: 2 }, mais: { c: 1, r: 2, fra: 'hvete', port: 80, aker: 60 }, jord: { c: 0, r: 1, fra: 'hvete', port: 250, aker: 150 },
   gul: { c: 1, r: 1, fra: 'mais', port: 500, aker: 300 }, gres: { c: 0, r: 0, fra: 'jord', port: 1200, aker: 700 }, sol: { c: 1, r: 0, fra: 'gul', port: 2500, aker: 1500 }
 };
 for (const k in TOMT) { const t = TOMT[k]; t.k = k; t.x = X0 + t.c * PW; t.y = Y0 + t.r * PH;
-  if (t.fra) { const f = TOMT[t.fra]; t.gate = f.r === t.r ? { x: t.x, y: t.y + 400, v: 1 } : { x: t.x + 470, y: t.y + PH, v: 0 }; } }
-const BOD = { x: 500, y: GY - 75 }, LAVE = { x: 765, y: 1370 }, KBORD = { x: 745, y: 1585 }, MUR = { x: 185, y: 1690 };
-const M = TOMT.mais, HUS = { x: M.x + 640, y: M.y + 150 }, TRAU = { x: M.x + 560, y: M.y + 300 };
-const SEG = [150, 250, 350, 650, 750, 850];
-const COL = 7, ROW = 5, SP = 50;
+  if (t.fra) { const f = TOMT[t.fra]; t.gate = f.r === t.r ? { x: t.x, y: t.y + 620, v: 1 } : { x: t.x + 750, y: t.y + PH, v: 0 }; } }
+const BOD = { x: 600, y: GY - 75 }, LAVE = { x: 1030, y: GY - 640 }, KBORD = { x: 1030, y: GY - 400 }, MUR = { x: 260, y: GY - 95 };
+const M = TOMT.mais, HUS = { x: M.x + 930, y: M.y + 170 }, TRAU = { x: M.x + 890, y: M.y + 330 };
+const SEG = [250, 350, 450, 750, 850, 950];
+// Samlebåndene: en kasse ved hver åker, og en rute derfra til boden
+const BANDX = 722, BY = M.y + 648, KASSE = {}, RUTER = {}, BANDDEL = [];
+for (const k in TOMT) KASSE[k] = { x: TOMT[k].x + BANDX - 44, y: TOMT[k].y + 600 }; KASSE.egg = { x: M.x + 860, y: BY + 2 };
+const BSLUTT = { x: BOD.x + 96, y: GY - 44 };
+for (const k in KASSE) { const q = KASSE[k], h = k === 'egg' || TOMT[k].c === 1, v = X0 + BANDX, p = [[q.x, q.y]]; if (h) { if (k !== 'egg') p.push([M.x + BANDX, q.y]); if (k !== 'egg') p.push([M.x + BANDX, BY]); p.push([v, BY]); } else p.push([v, q.y]); p.push([v, BSLUTT.y], [BSLUTT.x, BSLUTT.y]);
+  const l = [0]; for (let i = 1; i < p.length; i++) l.push(l[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); RUTER[k] = { p, l, n: l[l.length - 1] }; }
+function paBand(k, s) { const r = RUTER[k]; let i = 1; while (i < r.l.length - 1 && s > r.l[i]) i++; const f = (s - r.l[i - 1]) / (r.l[i] - r.l[i - 1] || 1), a = r.p[i - 1], b = r.p[i]; return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f }; }
+{ const del = (k, x0, y0, x1, y1) => BANDDEL.push({ k, x0, y0, x1, y1 }), v = X0 + BANDX, h = M.x + BANDX; for (const k in TOMT) { const q = KASSE[k], x = TOMT[k].x + BANDX; del([k], q.x, q.y, x, q.y); } const y = k => KASSE[k].y;
+  del(['gres'], v, y('gres'), v, y('jord')); del(['gres', 'jord'], v, y('jord'), v, y('hvete')); del(['gres', 'jord', 'hvete'], v, y('hvete'), v, BY); del(['sol'], h, y('sol'), h, y('gul')); del(['sol', 'gul'], h, y('gul'), h, y('mais')); del(['sol', 'gul', 'mais'], h, y('mais'), h, BY);
+  del(['egg'], KASSE.egg.x, BY, h, BY); del(['sol', 'gul', 'mais', 'egg'], h, BY, v, BY); del(['hvete'], v, BY, v, BSLUTT.y); del(['hvete'], v, BSLUTT.y, BSLUTT.x, BSLUTT.y); }
+const BANDNIVA = 7; // da popper samlebåndene opp av seg selv
+const COL = 13, ROW = 10, SP = 50, AX = 60 + (COL - 1) * SP / 2, AY = 90 + (ROW - 1) * SP / 2; // AX, AY: midten av åkeren på tomta
 const PADS = [{ id: 'kasse', x: BOD.x, y: BOD.y, pris: 30, t: 'KASSE' }];
 for (const k in TOMT) { const t = TOMT[k]; if (!t.fra) continue; const g = t.gate;
   PADS.push({ id: 'port_' + k, x: g.x - (g.v ? 62 : 0), y: g.y + (g.v ? 0 : 66), pris: t.port, t: 'PORT', krev: 'aker_' + t.fra });
-  PADS.push({ id: 'aker_' + k, x: t.x + 210, y: t.y + 190, pris: t.aker, t: VARE[k].n.toUpperCase(), krev: 'port_' + k }); }
+  PADS.push({ id: 'aker_' + k, x: t.x + AX, y: t.y + AY, pris: t.aker, t: VARE[k].n.toUpperCase(), krev: 'port_' + k }); }
 PADS.push({ id: 'honer', x: HUS.x, y: HUS.y + 110, pris: 120, t: 'HØNER', krev: 'aker_mais' });
 const OPP = [
   { id: 'hoster', n: 'Bondehjelper', d: 'Høster på åkrene helt av seg selv', p: 90, g: 2.1, max: 6, niv: 2 },
   { id: 'eggmann', n: 'Eggehenter', d: 'Mater hønene og henter egg', p: 160, g: 2.4, max: 2, niv: 2, krev: 'honer' },
   { id: 'kutter', n: 'Gulrotkutter', d: 'Kutter gulrøtter og tjener penger', p: 150, g: 2.4, max: 3, niv: 2 },
-  { id: 'traktor', n: 'Traktor', d: 'Høster mye på en gang og bærer mer', p: 400, g: 3, max: 3, niv: 3 },
-  { id: 'kurv', n: 'Større kurv', d: 'Du kan bære 5 til', p: 40, g: 1.7, max: 8, niv: 1 },
+  ...Object.keys(TOMT).map((k, i) => ({ id: 'trak_' + k, n: 'Traktor til ' + ['hveten', 'maisen', 'jordbærene', 'gulrøttene', 'gresskarene', 'solsikkene'][i], d: 'Kjører selv på jordet og høster', p: [400, 500, 800, 1200, 2000, 3500][i], g: 1, max: 1, niv: 3, krev: 'aker_' + k })),
+  { id: 'kurv', n: 'Større kurv', d: 'Du kan bære 10 til', p: 40, g: 1.7, max: 8, niv: 1 },
   { id: 'sko', n: 'Raske støvler', d: 'Du går fortere', p: 50, g: 1.9, max: 5, niv: 1 },
   { id: 'ljaa', n: 'Større ljå', d: 'Du høster mer på en gang', p: 70, g: 2.1, max: 4, niv: 2 },
   { id: 'hone', n: 'En høne til', d: 'Flere høner legger flere egg', p: 100, g: 1.6, max: 6, niv: 2, krev: 'honer' }
@@ -165,27 +174,31 @@ const OPP = [
 
 /* ================= TILSTAND ================= */
 const NOK = 'bondegard-v1';
-const ny = () => ({ penger: 50, eid: {}, betalt: {}, opp: {}, solgt: 0, niva: 1, klager: 0, lager: {}, mur: {}, skade: {}, borte: 0, lyd: 1, trau: 0, egg: 0, gulnr: 0, kunder: 0 });
+const ny = () => ({ penger: 50, eid: {}, betalt: {}, opp: {}, solgt: 0, niva: 1, klager: 0, lager: {}, mur: {}, skade: {}, borte: 0, lyd: 1, trau: 0, egg: 0, kasser: {}, gulnr: 0, kunder: 0 });
 let S = ny();
 try { const l = JSON.parse(localStorage.getItem(NOK)); if (l && l.eid) S = Object.assign(ny(), l); } catch (e) {}
 const lagre = () => { try { localStorage.setItem(NOK, JSON.stringify(S)); } catch (e) {} };
 const eier = id => !!S.eid[id], opp = id => S.opp[id] || 0;
 const apen = k => k === 'hvete' || eier('port_' + k);
-const P = { x: 420, y: 1620, d: 1, gang: 0, bak: [], stein: 0, sving: 0, trak: false, vx: 0, vy: 0 };
-let kunderNr = 0, mynter = [], aker = {}, kunder = [], folk = [], honer = [], egg = [], flyt = [], konf = [], hard = 0, tid = 0, iGang = false, pause = true, rist = 0, sted = '', nesteK = 2, nesteB = 8, kutTid = 0;
-const tak = () => 10 + opp('kurv') * 5 + (P.trak ? 10 + opp('traktor') * 10 : 0);
+const P = { x: 520, y: GY - 170, d: 1, gang: 0, bak: [], stein: 0, sving: 0, trak: false, vx: 0, vy: 0 };
+let traktorer = [], band = [], bandPop = 9, bandT = 0, kunderNr = 0, mynter = [], aker = {}, kunder = [], folk = [], honer = [], egg = [], flyt = [], konf = [], hard = 0, tid = 0, iGang = false, pause = true, rist = 0, sted = '', nesteK = 2, nesteB = 8, kutTid = 0;
+const tak = () => 20 + opp('kurv') * 10;
 const pris = v => Math.round(v.p * Math.pow(v.g, opp(v.id)) / 10) * 10;
-const nivKrav = n => Math.round(12 * Math.pow(n, 1.7));
+const nivKrav = n => Math.round(16 * Math.pow(n, 1.7));
 
 function lagAker(k, pop) {
   const t = TOMT[k], a = []; for (let r = 0; r < ROW; r++) for (let c = 0; c < COL; c++)
-    a.push({ k, x: t.x + 60 + c * SP, y: t.y + 90 + r * SP, t: 0, pop: pop ? -(c + r) * .07 : 1, tatt: null, s: Math.random() * 9 });
+    a.push({ k, x: t.x + 60 + c * SP, y: t.y + 90 + r * SP, t: 0, pop: pop ? -(c + r) * .04 : 1, tatt: null, s: Math.random() * 9 });
   aker[k] = a;
 }
 function nyHone() { honer.push({ x: HUS.x + rnd(-80, 80), y: HUS.y + rnd(70, 200), tx: HUS.x, ty: HUS.y + 120, d: 1, legg: rnd(3, 9), v: 0, f: pick(['#fff', '#fff', '#c9713a', '#f0d9b0']) }); }
 function nyArb(type) { folk.push({ type, x: BOD.x + rnd(-60, 60), y: BOD.y - 60, d: 1, gang: 0, bak: [], mal: null, vent: 0, sving: 0, valg: null }); }
+function nyTraktor(k) { const t = TOMT[k]; traktorer.push({ k, x: t.x + 110, y: t.y + 115, bane: 0, ned: 1, dir: 1, gang: Math.random() * 6, px: 0 }); }
 function settOpp() {
-  aker = {}; kunder = []; folk = []; honer = []; egg = []; flyt = []; konf = []; P.x = 420; P.y = 1620; P.bak = []; P.stein = 0; P.trak = false; sted = '';
+  // gamle lagringer: traktorene man kjørte selv, blir traktorer på jordene
+  if (S.opp.traktor) { let n = S.opp.traktor; for (const k in TOMT) if (n > 0 && (k === 'hvete' || eier('aker_' + k))) { S.opp['trak_' + k] = 1; n--; } delete S.opp.traktor; }
+  traktorer = []; band = []; for (const k in TOMT) if (opp('trak_' + k)) nyTraktor(k);
+  aker = {}; kunder = []; folk = []; honer = []; egg = []; flyt = []; konf = []; P.x = 520; P.y = GY - 170; P.bak = []; P.stein = 0; P.trak = false; sted = '';
   if (eier('kasse')) { S.eid.aker_hvete = 1; lagAker('hvete'); }
   for (const k in TOMT) if (k !== 'hvete' && eier('aker_' + k)) lagAker(k);
   if (eier('honer')) for (let i = 0; i < 3 + opp('hone'); i++) nyHone();
@@ -249,7 +262,7 @@ function gaMot(a, x, y, fart, dt) {
   a.gang += dt * 10; return false;
 }
 function hogg(p, hvem) {
-  p.t = 16 + Math.random() * 3; p.tatt = null; p.pop = 1; hvem.bak.push(p.k); hvem.sving = .22;
+  p.t = 30 + Math.random() * 3; p.tatt = null; p.pop = 1; hvem.bak.push(p.k); hvem.sving = .22;
   for (let i = 0; i < 4; i++) konf.push({ x: p.x, y: p.y - 12, vx: rnd(-90, 90), vy: rnd(-170, -50), l: .5, f: { hvete: '#f2c230', mais: '#6fae3a', jord: '#e2323c', gul: '#f08a24', gres: '#ee7a1c', sol: '#ffd21f' }[p.k] });
 }
 let kjopV = 0, leggT = 0, hoggT = 0;
@@ -260,15 +273,15 @@ function steg(dt) {
   if (stikke) { const dx = stikke.x - stikke.x0, dy = stikke.y - stikke.y0, l = Math.hypot(dx, dy); if (l > 8) { const m = Math.min(1, l / 55); vx = dx / l * m; vy = dy / l * m; } }
   const T = tast; vx += (T.arrowright || T.d ? 1 : 0) - (T.arrowleft || T.a ? 1 : 0); vy += (T.arrowdown || T.s ? 1 : 0) - (T.arrowup || T.w ? 1 : 0);
   const vl = Math.hypot(vx, vy); if (vl > 1) { vx /= vl; vy /= vl; }
-  const fart = (190 + opp('sko') * 22) * (P.trak ? 1.35 : 1); P.vx = vx; P.vy = vy;
+  const fart = (225 + opp('sko') * 22); P.vx = vx; P.vy = vy;
   if (vl > .05) { const nx = P.x + vx * fart * dt, ny_ = P.y + vy * fart * dt; if (lov(nx, P.y)) P.x = nx; if (lov(P.x, ny_)) P.y = ny_; if (Math.abs(vx) > .1) P.d = vx > 0 ? 1 : -1; P.gang += dt * 12 * vl; }
   P.sving = Math.max(0, P.sving - dt);
   /* høste */
-  hoggT -= dt; const rad = P.trak ? 72 + opp('traktor') * 12 : 40 + opp('ljaa') * 9;
+  hoggT -= dt; const rad = 50 + opp('ljaa') * 11;
   if (hoggT <= 0) for (const k in aker) for (const p of aker[k]) if (p.t <= 0 && p.pop >= 1 && dist(P.x, P.y - 4, p.x, p.y) < rad) {
     if (P.bak.length >= tak()) { if (tid - hard > 1.6) { hard = tid; flytTekst(P.x, P.y - 80, 'FULLT!', '#fff'); LYD.feil(); } break; }
-    hogg(p, P); LYD.hogg(); hoggT = P.trak ? .02 : .07;
-    if (aker[k].every(q => q.t > 0)) { const b = 5 * VARE[k].pris; konfetti(p.x, p.y, 50); tjen(b, P.x, P.y - 100); flytTekst(P.x, P.y - 130, 'HELE ÅKEREN!', '#fff'); }
+    hogg(p, P); LYD.hogg(); hoggT = .055;
+    if (aker[k].every(q => q.t > 0)) { const b = 20 * VARE[k].pris; konfetti(p.x, p.y, 50); tjen(b, P.x, P.y - 100); flytTekst(P.x, P.y - 130, 'HELE ÅKEREN!', '#fff'); }
     break; }
   for (const k in aker) for (const p of aker[k]) { if (p.t > 0) { p.t -= dt; if (p.t <= 0) p.pop = .3; } else if (p.pop < 1) p.pop = Math.min(1, p.pop + dt * 2.2); }
   /* levere, mate, plukke egg */
@@ -276,6 +289,9 @@ function steg(dt) {
   if (leggT <= 0) {
     if (eier('kasse') && P.bak.length && dist(P.x, P.y, BOD.x, BOD.y) < 75) { const v = P.bak.pop(); S.lager[v] = (S.lager[v] || 0) + 1; leggT = .05; LYD.legg(); }
     else if (honer.length && S.trau < 20 && P.bak.indexOf('mais') >= 0 && dist(P.x, P.y, TRAU.x, TRAU.y) < 62) { P.bak.splice(P.bak.lastIndexOf('mais'), 1); S.trau++; leggT = .08; LYD.legg(); }
+    else for (const k in KASSE) if (dist(P.x, P.y, KASSE[k].x, KASSE[k].y) < 52) {
+      if (!eier('band')) { if (S.kasser[k] > 0 && P.bak.length < tak()) { S.kasser[k]--; P.bak.push(k); leggT = .04; LYD.legg(); } }
+      else if (P.bak.length && bandFor(k)) { const v = P.bak[P.bak.length - 1]; if (v === 'mais' && honer.length && S.trau < 8) break; P.bak.pop(); band.push({ k: v, via: k, s: 0 }); leggT = .1; LYD.legg(); } break; }
     if (krise() && P.stein < 6 && dist(P.x, P.y, MUR.x, MUR.y) < 62) { P.stein++; leggT = .12; LYD.stein(); }
     if (P.stein) SEG.forEach((x, i) => { if (S.skade[i] && leggT <= 0 && P.stein && dist(P.x, P.y, x, GY - 20) < 58) { P.stein--; S.mur[i] = S.mur[i] || 0; S.skade[i]--; leggT = .18; LYD.stein();
       if (!S.skade[i]) { delete S.skade[i]; S.mur[i] = 1; konfetti(x, GY - 30, 14); if (!krise()) { S.klager = 0; S.borte = 0; P.stein = 0; LYD.kjop(); flytTekst(P.x, P.y - 100, 'GJERDET ER HELT!', '#fff'); lagre(); } } } });
@@ -292,19 +308,35 @@ function steg(dt) {
   for (const h of honer) { h.gar = dist(h.x, h.y, h.tx, h.ty) > 5; if (h.gar) { const d = dist(h.x, h.y, h.tx, h.ty); h.x += (h.tx - h.x) / d * 40 * dt; h.y += (h.ty - h.y) / d * 40 * dt; h.d = h.tx > h.x ? 1 : -1; } else if (Math.random() < dt * .6) { h.tx = HUS.x + rnd(-100, 110); h.ty = HUS.y + rnd(55, 220); }
     if (S.trau > 0 && egg.length < 24) { h.legg -= dt; if (h.legg <= 0) { h.legg = rnd(6, 9); S.trau--; egg.push({ x: h.x, y: h.y + 6 }); pip(700, .12, 'triangle', .04, 950); } } }
   for (const f of folk) arbeid(f, dt);
+  for (const f of traktorer) kjorTraktor(f, dt);
+  bandSteg(dt);
   if (opp('kutter')) { kutTid += dt; if (kutTid > 4) { kutTid = 0; const n = 6 * opp('kutter'); S.penger += n; flytTekst(KBORD.x, KBORD.y - 60, '+' + n, '#ffe14d'); } }
   kundeSteg(dt);
   mynter = mynter.filter(m => (m.t += dt * 1.5) < 1);
   flyt = flyt.filter(f => (f.l -= dt, f.y -= 45 * dt, f.l > 0)); konf = konf.filter(k => (k.l -= dt, k.x += k.vx * dt, k.y += k.vy * dt, k.vy += 700 * dt, k.l > 0)); rist = Math.max(0, rist - dt);
 }
+const bandFor = k => eier('band') && (k === 'egg' ? honer.length > 0 : !!aker[k]);
+// Traktoren kjører frem og tilbake på sitt eget jorde og legger avlingen i kassen ved siden av
+function kjorTraktor(f, dt) {
+  const t = TOMT[f.k], a = aker[f.k]; if (!a) return; const my = t.y + 90 + SP / 2 + f.bane * SP * 2, mx = f.dir > 0 ? t.x + COL * SP - 10 : t.x + 100, v = 115 * dt; f.gang += dt * 7;
+  if (Math.abs(f.y - my) > 1) f.y += clamp(my - f.y, -v, v); else if (Math.abs(f.x - mx) > 1) { f.x += clamp(mx - f.x, -v, v); } else { f.dir = -f.dir; if (f.bane + f.ned < 0 || f.bane + f.ned > ROW / 2 - 1) f.ned = -f.ned; f.bane += f.ned; }
+  if ((S.kasser[f.k] || 0) >= 80) return; const hx = f.x + f.dir * 55; for (const p of a) if (p.t <= 0 && p.pop >= 1 && Math.abs(p.x - hx) < 24 && Math.abs(p.y - f.y) < 52) { hogg(p, TOMMER); TOMMER.bak.length = 0; S.kasser[f.k] = (S.kasser[f.k] || 0) + 1; }
+}
+const TOMMER = { bak: [], sving: 0 };
+function bandSteg(dt) {
+  if (!eier('band')) return; bandPop += dt; bandT -= dt;
+  if (bandT <= 0 && bandPop > 2.2) { bandT = .42; for (const k in KASSE) if (S.kasser[k] > 0 && bandFor(k) && (S.lager[k] || 0) < 90) { S.kasser[k]--; band.push({ k, via: k, s: 0 }); } }
+  band = band.filter(b => { b.s += 170 * dt; if (b.s < RUTER[b.via].n) return true; S.lager[b.k] = (S.lager[b.k] || 0) + 1; return false; });
+}
+function bandSjekk() { if (eier('band') || S.niva < BANDNIVA) return; S.eid.band = 1; bandPop = 0; konfetti(BSLUTT.x, BSLUTT.y - 20, 60); for (const k in KASSE) if (bandFor(k)) konfetti(KASSE[k].x, KASSE[k].y, 30); flytTekst(P.x, P.y - 150, 'SAMLEBÅND!', '#ffe14d'); LYD.kjop(); si('Hurra! Samlebånd! Nå går varene til kassen av seg selv.'); lagre(); }
 function arbeid(f, dt) {
-  const fart = 120; f.sving = Math.max(0, f.sving - dt); if (f.vent > 0) { f.vent -= dt; return; }
+  const fart = 155; f.sving = Math.max(0, f.sving - dt); if (f.vent > 0) { f.vent -= dt; return; }
   if (f.type === 'hoster') {
-    if (f.bak.length >= 7) { if (gaMot(f, BOD.x + 40, BOD.y - 34, fart, dt)) { for (const v of f.bak) S.lager[v] = (S.lager[v] || 0) + 1; f.bak = []; f.valg = null; f.vent = .4; } return; }
-    if (!f.valg) { let best = 1e9; for (const k in aker) { const n = (S.lager[k] || 0) + folk.filter(o => o !== f && o.valg === k).length * 7 + Math.random() * 4; if (n < best && aker[k].some(p => p.t <= 0)) { best = n; f.valg = k; } } if (!f.valg) { f.vent = .5; return; } }
-    finnOgHogg(f, f.valg, fart, dt); if (!f.mal) { if (f.bak.length > 2) while (f.bak.length < 7 && false); f.tom = (f.tom || 0) + dt; if (f.tom > 1.5) { f.tom = 0; f.valg = null; } } else f.tom = 0;
+    if (f.bak.length >= 12) { const b = eier('band'), q = KASSE[f.bak[0]]; if (gaMot(f, b ? q.x : BOD.x + 40, b ? q.y + 26 : BOD.y - 34, fart, dt)) { const l = b ? S.kasser : S.lager; for (const v of f.bak) l[v] = (l[v] || 0) + 1; f.bak = []; f.valg = null; f.vent = .4; } return; }
+    if (!f.valg) { let best = 1e9; for (const k in aker) { const n = (S.lager[k] || 0) + folk.filter(o => o !== f && o.valg === k).length * 12 + Math.random() * 4; if (n < best && aker[k].some(p => p.t <= 0)) { best = n; f.valg = k; } } if (!f.valg) { f.vent = .5; return; } }
+    finnOgHogg(f, f.valg, fart, dt); if (!f.mal) { f.tom = (f.tom || 0) + dt; if (f.tom > 1.5) { f.tom = 0; f.valg = null; } } else f.tom = 0;
     return; }
-  if (f.bak.length && f.bak[0] === 'egg' && (f.bak.length >= 6 || !egg.length)) { if (gaMot(f, BOD.x - 40, BOD.y - 34, fart, dt)) { S.lager.egg = (S.lager.egg || 0) + f.bak.length; f.bak = []; } return; }
+  if (f.bak.length && f.bak[0] === 'egg' && (f.bak.length >= 6 || !egg.length)) { const b = eier('band'); if (gaMot(f, b ? KASSE.egg.x : BOD.x - 40, b ? KASSE.egg.y + 26 : BOD.y - 34, fart, dt)) { const l = b ? S.kasser : S.lager; l.egg = (l.egg || 0) + f.bak.length; f.bak = []; } return; }
   if (f.bak.length && f.bak[0] === 'mais') { if (f.bak.length >= 5) { if (gaMot(f, TRAU.x, TRAU.y + 24, fart, dt)) { S.trau += f.bak.length; f.bak = []; } } else finnOgHogg(f, 'mais', fart, dt); return; }
   if (S.trau < 8 && aker.mais && !f.bak.length && egg.length < 6) { finnOgHogg(f, 'mais', fart, dt); return; }
   if (egg.length) { let e = egg[0]; for (const q of egg) if (dist(f.x, f.y, q.x, q.y) < dist(f.x, f.y, e.x, e.y)) e = q; if (gaMot(f, e.x, e.y, fart, dt)) { egg.splice(egg.indexOf(e), 1); f.bak.push('egg'); } return; }
@@ -312,18 +344,18 @@ function arbeid(f, dt) {
 }
 function finnOgHogg(f, k, fart, dt) {
   if (!f.mal || f.mal.t > 0 || f.mal.k !== k) { if (f.mal && f.mal.tatt === f) f.mal.tatt = null; f.mal = null; let b = 1e9; for (const p of aker[k]) if (p.t <= 0 && !p.tatt) { const d = dist(f.x, f.y, p.x, p.y); if (d < b) { b = d; f.mal = p; } } if (f.mal) f.mal.tatt = f; }
-  if (f.mal && gaMot(f, f.mal.x, f.mal.y + 10, fart, dt)) { hogg(f.mal, f); f.mal = null; f.vent = .35; }
+  if (f.mal && gaMot(f, f.mal.x, f.mal.y + 10, fart, dt)) { hogg(f.mal, f); f.mal = null; f.vent = .22; }
 }
 
 /* kunder og klager */
 const krise = () => Object.keys(S.skade).length > 0, antMur = () => Object.keys(S.mur).length;
 const klStart = () => 3 + Math.floor(antMur() / 2), klMaks = () => 8 + antMur();
-const PLASS = [500, 435, 565, 370, 630, 305, 695], BPLASS = [1010, 1260, 1510];
+const PLASS = [600, 535, 665, 470, 730, 405, 795], BPLASS = [980, 1230, 1480];
 function nyKunde(bil) {
   const ledig = (bil ? BPLASS : PLASS).filter(x => !kunder.some(k => k.bil === bil && k.px === x && !k.gar)); if (!ledig.length) return;
   const v = varer(); let k = pick(v); if (bil && v.indexOf('egg') >= 0 && Math.random() < .5) k = 'egg';
-  const n = bil ? 4 + Math.floor(Math.random() * 4) : 1 + Math.floor(Math.random() * 4), ve = Math.random() < .5; S.kunder++; kunderNr++;
-  kunder.push({ nr: kunderNr, bil, px: ledig[0], x: bil ? W + 160 : ve ? -60 : W + 60, y: bil ? GY + 178 : GY + 52 + rnd(-3, 3), k, n, fikk: 0, tid: 0, tal: (S.kunder < 8 ? 110 : 80) + (bil ? 25 : 0), gang: 0, d: 1, vent: 0,
+  const n = bil ? 6 + Math.floor(Math.random() * 5) : 2 + Math.floor(Math.random() * 4), ve = Math.random() < .5; S.kunder++; kunderNr++;
+  kunder.push({ nr: kunderNr, bil, px: ledig[0], x: bil ? W + 160 : ve ? -60 : W + 60, y: bil ? GY + 178 : GY + 52 + rnd(-3, 3), k, n, fikk: 0, tid: 0, tal: (S.kunder < 8 ? 130 : 100) + (bil ? 25 : 0), gang: 0, d: 1, vent: 0,
     skj: pick(['#3d7fd1', '#d14f7c', '#7a4fc0', '#e08a1e', '#2a9d8f', '#c23b3b']), har: pick(['#5a3414', '#222', '#d9a441', '#b5491f', '#999']), hud: pick(['#f6cfa5', '#e0a878', '#a86f42', '#f9d9b8']), lang: Math.random() < .5 });
 }
 function kundeSteg(dt) {
@@ -346,7 +378,7 @@ function klage(c) {
   if (S.klager >= klMaks() && !S.borte) { S.borte = 1; SEG.forEach((x, i) => { S.skade[i] = 3; delete S.mur[i]; konfetti(x, GY - 20, 16); }); rist = .9; LYD.smell(); flytTekst(P.x, P.y - 110, 'GJERDET SMALT!', '#ff5a47'); for (const k of kunder) if (!k.gar) ut(k, true); si('Å nei, gjerdet smalt! Bygg et nytt av murstein.'); }
   lagre();
 }
-function nivaSjekk() { while (S.solgt >= nivKrav(S.niva)) { S.niva++; const b = 15 * S.niva; S.penger += b; konfetti(P.x, P.y - 30, 60); flytTekst(P.x, P.y - 110, 'NIVÅ ' + S.niva + '!  +' + b, '#fff'); LYD.kjop(); } }
+function nivaSjekk() { while (S.solgt >= nivKrav(S.niva)) { S.niva++; const b = 15 * S.niva; S.penger += b; konfetti(P.x, P.y - 30, 60); flytTekst(P.x, P.y - 110, 'NIVÅ ' + S.niva + '!  +' + b, '#fff'); LYD.kjop(); } bandSjekk(); }
 
 /* Hva bør man gjøre nå? */
 function rad() {
@@ -360,12 +392,13 @@ function rad() {
     if (P.bak.length >= tak() || (P.bak.length >= 4 && P.bak.some(b => v(b) && !(S.lager[b] > 0)))) return { t: 'GÅ TIL KASSEN OG GI VARENE TIL KUNDENE', x: BOD.x, y: BOD.y };
   if (pb) return { t: pb.id.indexOf('port') === 0 ? 'DU HAR RÅD TIL EN PORT! STÅ I RINGEN' : 'DU HAR RÅD TIL ' + (pb.id.indexOf('aker') === 0 ? 'EN ÅKER MED ' : '') + pb.t + '! STÅ I RINGEN', x: pb.x, y: pb.y };
   if (OPP.some(o => o.id === 'hoster' && !opp('hoster') && S.niva >= o.niv && S.penger >= pris(o))) return { t: 'DU HAR RÅD TIL EN HJELPER! GÅ TIL BUTIKKEN', x: LAVE.x, y: LAVE.y + 45 };
+  if (!eier('band') && P.bak.length < tak() - 8) for (const k in KASSE) if (S.kasser[k] >= 12 && (S.lager[k] || 0) < 12) return { t: 'TRAKTOREN HAR HØSTET. HENT VARENE', x: KASSE[k].x, y: KASSE[k].y };
   const mangler = kunder.filter(k => k.her && !k.gar && !(S.lager[k.k] > 0)).sort((a, b) => (b.tid / b.tal) - (a.tid / a.tal))[0];
   if (mangler && P.bak.indexOf(mangler.k) < 0) { const k = mangler.k;
-    if (k === 'egg') { if (egg.length) return { t: 'KUNDENE VIL HA EGG', x: egg[0].x, y: egg[0].y }; return S.trau ? { t: 'HØNENE LEGGER EGG SNART' } : { t: 'HØNENE ER SULTNE. HØST MAIS', x: M.x + 210, y: M.y + 190 }; }
-    return { t: 'KUNDENE VIL HA ' + VARE[k].n.toUpperCase() + '. GÅ OG HØST', x: TOMT[k].x + 210, y: TOMT[k].y + 190 }; }
+    if (k === 'egg') { if (egg.length) return { t: 'KUNDENE VIL HA EGG', x: egg[0].x, y: egg[0].y }; return S.trau ? { t: 'HØNENE LEGGER EGG SNART' } : { t: 'HØNENE ER SULTNE. HØST MAIS', x: M.x + AX, y: M.y + AY }; }
+    return { t: 'KUNDENE VIL HA ' + VARE[k].n.toUpperCase() + '. GÅ OG HØST', x: TOMT[k].x + AX, y: TOMT[k].y + AY }; }
   if (P.bak.length > 3) return { t: 'GÅ TIL KASSEN OG GI VARENE TIL KUNDENE', x: BOD.x, y: BOD.y };
-  return S.solgt < 8 ? { t: 'GÅ PÅ ÅKEREN OG HØST HVETE', x: TOMT.hvete.x + 210, y: TOMT.hvete.y + 190 } : { t: 'HØST OG SELG FOR Å TJENE MER PENGER' };
+  return S.solgt < 8 ? { t: 'GÅ PÅ ÅKEREN OG HØST HVETE', x: TOMT.hvete.x + AX, y: TOMT.hvete.y + AY } : { t: 'HØST OG SELG FOR Å TJENE MER PENGER' };
 }
 
 // Er målet på en annen tomt, skal pila vise porten først
@@ -471,6 +504,7 @@ function tegn3(dt) {
   const ska = clamp(Math.min(VW / 620, VH / 700), .72, 1.35), ved = (x, y, h, f) => { const p = V3.proj(x, y, h); if (p.x < -120 || p.x > VW + 120 || p.y < -80 || p.y > VH + 120) return; C.save(); C.translate(p.x, p.y); C.scale(ska, ska); f(); C.restore(); };
   if (eier('kasse')) ved(BOD.x, GY, 132, () => { const v = varer(), w = v.length * 46; boks(-w / 2 - 6, -19, w + 12, 38, 12, '#fffaf0'); v.forEach((k, i) => { const x = -w / 2 + i * 46; vare(k, x + 13, 0, 24); tekst(String(S.lager[k] || 0), x + 34, 1, 16, S.lager[k] ? '#33240f' : '#c2311f'); }); });
   SEG.forEach((x, i) => { const sk = S.skade[i]; if (sk) ved(x, GY, 50, () => { for (let j = 0; j < 3; j++) { C.globalAlpha = j < 3 - sk ? 1 : .35; vare('mur', -24 + j * 24, 0, 21); } C.globalAlpha = 1; }); });
+  for (const k in KASSE) if (S.kasser[k] > 0 && !eier('band')) ved(KASSE[k].x, KASSE[k].y, 52, () => { boks(-36, -17, 72, 34, 12, '#fffaf0'); vare(k, -16, 0, 24); tekst(String(S.kasser[k]), 14, 1, 19, '#33240f'); });
   for (const c of kunder) if (c.her && !c.gar) ved(c.x, c.y, c.bil ? 88 : 96, () => { C.translate(-c.x, -(c.y - (c.bil ? 98 : 104))); boble(c); });
   if (P.bak.length) ved(P.x, P.y, P.trak ? 120 : 102, () => tekst(P.bak.length + '/' + tak(), 0, 0, 19, P.bak.length >= tak() ? '#ffd0c8' : '#fff', '#33240f'));
   for (const f of flyt) ved(f.x, f.y, 30, () => { C.globalAlpha = Math.min(1, f.l * 2); tekst(f.t, 0, 0, 27, f.f, '#33240f'); C.globalAlpha = 1; });
@@ -489,7 +523,7 @@ function tegn() {
   if (sted !== 'butikk') { C.setLineDash([8, 6]); for (const q of [[LAVE.x, LAVE.y + 45], [KBORD.x, KBORD.y + 55]]) { C.beginPath(); C.ellipse(q[0], q[1], 36, 22, 0, 0, TAU); C.strokeStyle = '#fffaf0'; C.lineWidth = 4; C.stroke(); } C.setLineDash([]); }
   const L = []; const leg = (y, f) => L.push({ y, f });
   for (const k in aker) for (const p of aker[k]) { if (!inne(p.x, p.y, 60)) continue;
-    if (p.t > 0) { const v = 1 - p.t / 19; leg(p.y - 2, () => { strek([p.x, p.y, p.x - 4, p.y - 5 - v * 11], '#6fae3a', 3); strek([p.x, p.y, p.x + 4, p.y - 4 - v * 13], '#8ccc52', 3); }); }
+    if (p.t > 0) { const v = 1 - p.t / 33; leg(p.y - 2, () => { strek([p.x, p.y, p.x - 4, p.y - 5 - v * 11], '#6fae3a', 3); strek([p.x, p.y, p.x + 4, p.y - 4 - v * 13], '#8ccc52', 3); }); }
     else if (p.pop > 0) leg(p.y, () => { const s = p.pop < 1 ? p.pop * (1 + Math.sin(p.pop * PI) * .35) : 1, n = dist(P.x, P.y, p.x, p.y) < 60 ? Math.sin(tid * 14 + p.s) * .06 : Math.sin(tid * 1.6 + p.s + p.x * .01) * .035; C.save(); C.translate(p.x, p.y); C.transform(s, 0, n, s, 0, 0); C.drawImage(plante(k), -28, -60, 56, 70); C.restore(); }); }
   // gjerder rundt tomtene
   for (const k in TOMT) { const t = TOMT[k], g = t.gate, aapen = g && apen(k);
@@ -497,14 +531,17 @@ function tegn() {
       const over = Object.keys(TOMT).map(q => TOMT[q]).find(q => q.c === t.c && q.r === t.r - 1), ga = over && !over.gate.v ? over.gate : null; if (!inne(x + 50, t.y, 90)) continue;
       if (ga && Math.abs(x + 50 - ga.x) < 60) leg(t.y, () => port(ga, over.k, x)); else leg(t.y, () => gjerde(x, t.y, 100, 0, 0)); }
     if (t.c === 0) leg(t.y + 1, () => gjerde(t.x, t.y + 14, PH - 20, 1)); else leg(t.y + 1, () => gjerde(t.x + PW, t.y + 14, PH - 20, 1));
-    if (t.c === 1) { if (g.v) { leg(t.y + 1, () => gjerde(t.x, t.y + 14, 320, 1)); leg(g.y, () => port(g, k)); leg(t.y + 450, () => gjerde(t.x, t.y + 470, 80, 1)); } else leg(t.y + 1, () => gjerde(t.x, t.y + 14, PH - 20, 1)); } }
+    if (t.c === 1) { if (g.v) { leg(t.y + 1, () => gjerde(t.x, t.y + 14, 540, 1)); leg(g.y, () => port(g, k)); leg(t.y + 690, () => gjerde(t.x, t.y + 690, 80, 1)); } else leg(t.y + 1, () => gjerde(t.x, t.y + 14, PH - 20, 1)); } }
   // gjerdet mot veien
-  SEG.forEach((x, i) => leg(GY, () => forgjerde(x - 50, i))); for (let x = 900; x < 1700; x += 100) if (inne(x + 50, GY, 90)) leg(GY, () => gjerde(x, GY, 100, 0, 0));
+  SEG.forEach((x, i) => leg(GY, () => forgjerde(x - 50, i))); for (let x = 100; x < W - 100; x += 100) if ((x < 200 || x >= 1000) && inne(x + 50, GY, 90)) leg(GY, () => gjerde(x, GY, 100, 0, 0));
   leg(LAVE.y, laave); leg(KBORD.y, bord); for (let i = 0; i < opp('kutter'); i++) leg(KBORD.y - 14, () => person(KBORD.x - 32 + i * 32, KBORD.y - 16, { skj: ['#f08a24', '#57b04a', '#4aa7e0'][i], hatt: '#fff', kniv: 1, d: 1, gang: 0 }));
   if (eier('honer')) { leg(HUS.y, honsehus); for (const h of honer) leg(h.y, () => hone(h)); for (const e of egg) leg(e.y, () => { skygge(e.x, e.y + 5, 8, 3); vare('egg', e.x, e.y - 3, 19); }); }
-  if (eier('kasse')) leg(GY + 2, bod); else leg(GY + 1, () => gjerde(400, GY, 200, 0, 0));
+  if (eier('kasse')) leg(GY + 2, bod); else leg(GY + 1, () => gjerde(500, GY, 200, 0, 0));
   if (krise()) leg(MUR.y, () => { skygge(MUR.x, MUR.y + 4, 44, 10); for (let r = 0; r < 4; r++) for (let i = 0; i < 4 - r; i++) vare('mur', MUR.x - 42 + r * 14 + i * 28, MUR.y - 4 - r * 13, 30); });
   for (const f of folk) leg(f.y, () => person(f.x, f.y, { skj: f.type === 'hoster' ? '#57a04a' : '#e6a13a', hatt: f.type === 'hoster' ? '#e8c977' : '#fff', sele: 1, d: f.d, gang: f.gang, gar: f.vent <= 0, bak: f.bak, ljaa: f.type === 'hoster' ? 1 : 0, sving: f.sving }));
+  if (eier('band')) for (const d of BANDDEL) if (d.k.some(bandFor)) strek([d.x0, d.y0, d.x1, d.y1], '#55585e', 24);
+  for (const b of band) { const q = paBand(b.via, b.s); vare(b.k, q.x, q.y - 6, 20); } for (const k in KASSE) if (S.kasser[k] > 0) { vare('mur', KASSE[k].x, KASSE[k].y, 40); vare(k, KASSE[k].x, KASSE[k].y - 12, 28); }
+  for (const f of traktorer) leg(f.y, () => traktor(f.x, f.y, f.dir, f.gang));
   leg(P.y, () => { const o = { skj: '#d8392b', hatt: '#f0c463', sele: 1, d: P.d, gang: P.gang, gar: Math.hypot(P.vx, P.vy) > .1, bak: P.bak, stein: P.stein, sving: P.sving }; if (P.trak) { person(P.x - 18 * P.d, P.y - 26, o); traktor(P.x, P.y, P.d, P.gang); } else { o.ljaa = 1 + opp('ljaa') * .18; person(P.x, P.y, o); } });
   for (const c of kunder) if (inne(c.x, c.y, 120)) leg(c.y, () => c.bil ? bil(c) : person(c.x, c.y, { skj: c.skj, har: c.har, hud: c.hud, lang: c.lang, bukse: '#4a4f66', d: c.d, gang: c.gang, gar: c.gar || !c.her, sur: c.sur || c.tid > c.tal * .7, bak: c.gar && !c.sur ? Array(c.n).fill(c.k) : null }));
   L.sort((a, b) => a.y - b.y); for (const l of L) l.f();
@@ -589,7 +626,7 @@ function gTegn() {
 let tast = {}, stikke = null, mal = null, tipsT = '', sistTips = 0;
 function storrelse() { VW = innerWidth; VH = innerHeight; DPR = Math.min(V3 ? [2, 1.5, 1, 1][V3.kval] : 2, window.devicePixelRatio || 1); for (const q of [cv, gv]) { q.width = VW * DPR; q.height = VH * DPR; } if (V3 && !iStr) { iStr = true; V3.storrelse(VW, VH); iStr = false; } }
 let V3 = null, gDt = .016, iStr = false;
-try { if (!/flat/.test(location.hash)) V3 = lagGrafikk({ TOMT, SEG, BOD, LAVE, KBORD, MUR, HUS, TRAU, PADS, PW, PH, GY, W, COL, ROW, SP, P, S: () => S, aker: () => aker, kunder: () => kunder, folk: () => folk, honer: () => honer, egg: () => egg, konf: () => konf, mynter: () => mynter, tid: () => tid, rist: () => rist, mal: () => pause ? null : mal, synlig, varer, klStart, test: /[?&]test/.test(location.search), nyttNivaa: () => storrelse() }); } catch (e) { V3 = null; } // uten 3D-støtte brukes den flate tegningen
+try { if (!/flat/.test(location.hash)) V3 = lagGrafikk({ TOMT, SEG, BOD, LAVE, KBORD, MUR, HUS, TRAU, PADS, PW, PH, GY, W, COL, ROW, SP, AX, AY, P, S: () => S, aker: () => aker, kunder: () => kunder, folk: () => folk, honer: () => honer, egg: () => egg, konf: () => konf, mynter: () => mynter, tid: () => tid, rist: () => rist, mal: () => pause ? null : mal, synlig, varer, klStart, traktorer: () => traktorer, band: () => band, bandPop: () => bandPop, bandFor, paBand, KASSE, BANDDEL, test: /[?&]test/.test(location.search), nyttNivaa: () => storrelse() }); } catch (e) { V3 = null; } // uten 3D-støtte brukes den flate tegningen
 if (V3) document.body.classList.add('tre3'); else $('c3').style.display = 'none';
 addEventListener('resize', storrelse); storrelse();
 cv.addEventListener('pointerdown', e => { if (pause) return; stikke = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY }; try { cv.setPointerCapture(e.pointerId); } catch (f) {} });
@@ -605,15 +642,15 @@ function vis(id) { tast = {}; stikke = null; pause = true; $(id).classList.add('
 document.querySelectorAll('[data-lukk]').forEach(b => b.addEventListener('click', lukk)); for (const i of ['butikk', 'meny']) $(i).addEventListener('click', e => { if (e.target === $(i)) lukk(); });
 function ikon(q, id) { const g = C; C = q.getContext('2d'); C.setTransform(2, 0, 0, 2, 0, 0); C.clearRect(0, 0, 64, 64);
   if (id === 'hoster') person(34, 62, { skj: '#57a04a', hatt: '#e8c977', sele: 1, ljaa: .7 }); else if (id === 'eggmann') { person(26, 62, { skj: '#e6a13a', hatt: '#fff', sele: 1 }); vare('egg', 50, 48, 24); } else if (id === 'kutter') person(26, 62, { skj: '#f08a24', hatt: '#fff', kniv: 1 });
-  else if (id === 'traktor') { C.translate(30, 50); C.scale(.52, .52); traktor(0, 0, 1, 0); } else if (id === 'hone') { C.translate(28, 54); C.scale(1.7, 1.7); hone({ x: 0, y: 0, d: 1, f: '#f0d9b0', tx: 0, gar: 1 }); }
+  else if (id.indexOf('trak_') === 0) { C.translate(30, 50); C.scale(.52, .52); traktor(0, 0, 1, 0); C.setTransform(2, 0, 0, 2, 0, 0); vare(id.slice(5), 50, 16, 24); } else if (id === 'hone') { C.translate(28, 54); C.scale(1.7, 1.7); hone({ x: 0, y: 0, d: 1, f: '#f0d9b0', tx: 0, gar: 1 }); }
   else if (id === 'kurv') { vare('hvete', 22, 22, 28); vare('mais', 42, 22, 28); flate([8, 30, 56, 30, 48, 58, 16, 58], '#b5763a'); strek([8, 30, 56, 30], '#dba561', 6); } else if (id === 'sko') { for (const x of [10, 34]) { boks(x, 12, 14, 36, 4, '#2f8f3e'); boks(x, 38, 24, 16, 7, '#2f8f3e'); C.fillStyle = '#1c6228'; C.fillRect(x, 51, 22, 4); C.fillStyle = '#ffcf2e'; C.fillRect(x, 16, 14, 4); } }
   else if (id === 'ljaa') { strek([20, 58, 30, 12], '#8a5a2b', 5); C.beginPath(); C.moveTo(29, 10); C.quadraticCurveTo(56, 6, 60, 36); C.quadraticCurveTo(48, 18, 28, 18); C.fillStyle = '#b9c6ce'; C.fill(); } C = g; }
 function visButikk() {
   const b = $('varer'); b.textContent = ''; vis('butikk');
   for (const o of OPP) { if (o.krev && !eier(o.krev)) continue; const n = opp(o.id), p = pris(o), las_ = S.niva < o.niv, full = n >= o.max, r = document.createElement('div'); r.className = 'vare';
-    r.innerHTML = '<canvas width="128" height="128"></canvas><div><b>' + o.n + '</b>' + o.d + (n ? '<br>Du har ' + n + ' av ' + o.max : '') + '</div><button class="knapp"></button>'; ikon(r.firstChild, o.id); const k = r.lastChild;
-    k.textContent = full ? 'ALT KJØPT' : las_ ? 'NIVÅ ' + o.niv : p + ' KR'; k.disabled = full || las_ || S.penger < p; k.setAttribute('aria-label', 'Kjøp ' + o.n + ', ' + k.textContent);
-    k.addEventListener('click', () => { if (S.penger < p) return; S.penger -= p; S.opp[o.id] = n + 1; LYD.kjop(); if (o.id === 'hoster' || o.id === 'eggmann') nyArb(o.id); if (o.id === 'hone') nyHone(); if (o.id === 'traktor') P.trak = true; lagre(); const y = b.parentNode.scrollTop; visButikk(); b.parentNode.scrollTop = y; hud(); }); b.appendChild(r); } }
+    r.innerHTML = '<canvas width="128" height="128"></canvas><div><b>' + o.n + '</b>' + o.d + (n && o.max > 1 ? '<br>Du har ' + n + ' av ' + o.max : '') + '</div><button class="knapp"></button>'; ikon(r.firstChild, o.id); const k = r.lastChild;
+    k.textContent = full ? 'KJØPT' : las_ ? 'NIVÅ ' + o.niv : p + ' KR'; k.disabled = full || las_ || S.penger < p; k.setAttribute('aria-label', 'Kjøp ' + o.n + ', ' + k.textContent);
+    k.addEventListener('click', () => { if (S.penger < p) return; S.penger -= p; S.opp[o.id] = n + 1; LYD.kjop(); if (o.id === 'hoster' || o.id === 'eggmann') nyArb(o.id); if (o.id === 'hone') nyHone(); if (o.id.indexOf('trak_') === 0) nyTraktor(o.id.slice(5)); lagre(); const y = b.parentNode.scrollTop; visButikk(); b.parentNode.scrollTop = y; hud(); }); b.appendChild(r); } }
 $('bButikk').addEventListener('click', visButikk);
 $('bMeny').addEventListener('click', () => { vis('meny'); nullst = 0; $('bNy').textContent = 'START PÅ NYTT'; $('bLyd').textContent = S.lyd ? 'LYD PÅ' : 'LYD AV';
   const g = C; C = $('pGard').getContext('2d'); C.setTransform(2, 0, 0, 2, 0, 0); C.fillStyle = '#86c552'; C.fillRect(0, 0, 220, 130); boks(96, 40, 120, 90, 12, '#75491f'); for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) C.drawImage(plante('hvete'), 92 + i * 28, 22 + r * 40, 56, 70); person(56, 112, { skj: '#d8392b', hatt: '#f0c463', sele: 1, ljaa: 1 });
@@ -621,13 +658,13 @@ $('bMeny').addEventListener('click', () => { vis('meny'); nullst = 0; $('bNy').t
 let nullst = 0; $('bNy').addEventListener('click', () => { if (!nullst) { nullst = 1; $('bNy').textContent = 'SIKKER? TRYKK EN GANG TIL'; return; } const l = S.lyd; S = ny(); S.lyd = l; lagre(); settOpp(); nesteK = 2; kx = ky = 0; lukk(); });
 $('bLyd').addEventListener('click', () => { S.lyd = S.lyd ? 0 : 1; $('bLyd').textContent = S.lyd ? 'LYD PÅ' : 'LYD AV'; if (!S.lyd && window.speechSynthesis) speechSynthesis.cancel(); lagre(); });
 $('vGard').addEventListener('click', lukk); $('vGul').addEventListener('click', () => { lukk(); startGul(); }); $('gUt').addEventListener('click', lukk);
-$('kjor').addEventListener('click', () => { P.trak = !P.trak; LYD.kjop(); hud(); }); $('tips').addEventListener('click', () => si(tipsT));
+$('tips').addEventListener('click', () => si(tipsT));
 $('bStart').addEventListener('click', () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (e) {} $('start').classList.remove('pa'); $('hud').style.display = $('bunn').style.display = ''; iGang = true; pause = false; mal = rad(); hud(); si(mal.t); });
 if (/ludvigr/.test(location.hostname)) $('hjem').style.display = 'flex';
 $('hud').style.display = $('bunn').style.display = 'none';
 function hud() {
   $('penger').textContent = S.penger; $('nivaT').textContent = 'NIVÅ ' + S.niva; const f = S.niva > 1 ? nivKrav(S.niva - 1) : 0; $('nivaM').style.width = clamp((S.solgt - f) / (nivKrav(S.niva) - f) * 100, 0, 100) + '%';
-  $('klage').style.display = S.klager ? 'flex' : 'none'; $('klageM').style.width = Math.min(100, S.klager / klMaks() * 100) + '%'; $('kjor').style.display = opp('traktor') ? 'block' : 'none'; $('kjor').textContent = P.trak ? 'GÅ AV TRAKTOREN' : 'KJØR TRAKTOR';
+  $('klage').style.display = S.klager ? 'flex' : 'none'; $('klageM').style.width = Math.min(100, S.klager / klMaks() * 100) + '%';
   if (tid - sistTips > .6 || !tipsT) { sistTips = tid; mal = viaPort(rad()); if (mal.t !== tipsT) { tipsT = mal.t; $('tips').textContent = tipsT; } }
 }
 let sist = 0, hudT = 0, lagT = 0, bildeNr = 0; const visFps = /[?&]fps/.test(location.search);
