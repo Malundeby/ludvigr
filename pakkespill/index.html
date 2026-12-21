@@ -38,6 +38,10 @@ article button.alt{background:#b9e6d7}article button.active{outline:3px solid #1
 @media(min-aspect-ratio: 11/10){#overlay.work article{width:min(99vw,1100px)}.work #desk{float:left;width:min(56%,85vh);width:min(56%,85dvh);margin-right:10px}.work #tools{padding:6px}.work #choices{padding:8px}}
 @media(max-width:460px){.work button{font-size:12px;padding:6px 7px;min-height:34px}.work #desk{width:min(100%,45vh);width:min(100%,45dvh)}}
 @media(max-height:760px) and (max-aspect-ratio:11/10){.work h2{display:none}.work #desk{width:min(100%,38vh);width:min(100%,38dvh)}.work #tools{margin-bottom:5px}.work button{min-height:32px}}
+.pick{display:flex;flex-direction:column-reverse;align-items:center;gap:5px;width:calc(33% - 6px);max-width:170px;font-size:14px}.pick canvas{width:100%;border-radius:10px;background:#fff6dc}
+.pack article{padding:9px}.pack #tools{gap:5px;margin-bottom:7px}.pack #tools button{min-width:44px;min-height:42px;padding:6px 9px;font-size:14px}.pack #tools button:not(.swatch){font-size:15px}
+.pack #tools button.active{outline:3px solid #213f4d;background:#ffc658}.pack #tools .swatch.active{box-shadow:inset 0 0 0 5px #213f4d}
+@media(min-aspect-ratio:11/10){#overlay.pack article{width:min(99vw,960px)}.pack #desk:not([hidden]){float:left;width:min(56%,82vh);width:min(56%,82dvh);margin:5px 12px 5px 0}}
 </style>
 <canvas id=scene></canvas>
 <header><button id=guide></button><b id=money></b><button id=menu>🎒</button></header>
@@ -51,7 +55,7 @@ let c=ctx,W,H,F,horizon,eye,X,Z,A,time=0,queue=[],targets=[],hits=[],near=null,a
 const key='solvika-lekerom-3',s={room:'home',x:0,z:1,a:0,first:true,cash:0,hand:null,bags:[],trunk:[],stock:[],floor:0,shop:0,road:0,park:0,blocks:[],gallery:[],wrap:null,gifts:[],sound:true}
 try{Object.assign(s,JSON.parse(localStorage.getItem(key)||'{}'))}catch{}
 function save(){try{localStorage.setItem(key,JSON.stringify(s))}catch{}}
-function sound(n){if(s.sound&&typeof Audio!='undefined')new Audio('lyd/'+n+'.wav').play().catch(()=>{})}
+function sound(n,rate=1){if(s.sound&&typeof Audio!='undefined'){let a=new Audio('lyd/'+n+'.wav');if(rate!==1){a.preservesPitch=a.webkitPreservesPitch=false;a.playbackRate=rate}a.play().catch(()=>{})}}
 function say(t){if(voice&&window.speechSynthesis){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='nb-NO';speechSynthesis.speak(u)}}
 function tip(t){$('toast').textContent=t;$('toast').hidden=false;notice=performance.now()+3200;say(t)}
 const shops=[
@@ -64,7 +68,7 @@ const shops=[
  ['Månebasen','#414478','🚀 Rakett','🪐 Planet','🛸 Romskip'],
  ['Ballboden','#b64b27','⚽ Fotball','🏀 Basket','🏐 Volleyball']]
 const item=(i,j)=>({i,j,n:shops[i][j+2],type:i===1?'papir':i===4?'koffert':'gave',price:i===1?5:i===4?20:15})
-const ico=v=>v.n.split(' ')[0],all=()=>[...s.stock,...s.bags,...s.trunk],needs=()=>['gave','papir','koffert'].filter(t=>!all().some(v=>v.type===t)),cost=()=>needs().reduce((n,t)=>n+({gave:15,papir:5,koffert:20})[t],0)
+const ico=v=>v.n.split(' ')[0],all=()=>[...s.stock,...s.bags,...s.trunk],needs=()=>all().some(v=>v.type!=='papir')?[]:['gave'],cost=()=>needs().length*15
 if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){ // Safari før 16
  r=max(0,min(r,abs(w)/2,abs(h)/2));this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()}
 function rect(x,y,w,h,col,r=0){c.fillStyle=col;c.beginPath();if(r)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h);c.fill()}
@@ -378,8 +382,7 @@ function goal(){
  if(s.room==='lot')return home?'car':'door'
  if(s.room==='mall'){
  if(home)return s.floor?'stairs':'leave'
- let i=need[0]==='gave'?0:need[0]==='papir'?1:4
- return floor(i/4)===s.floor?'shop'+i:'stairs'}
+ return s.floor?'stairs':'shop0'}
  if(s.room==='shop')return s.hand?'pay':!home&&need.includes(item(s.shop,0).type)?'item0':'out'
 }
 function label(x,y,t,col){
@@ -502,16 +505,16 @@ if(document.addEventListener){
  if(window.visualViewport)visualViewport.addEventListener('resize',()=>document.documentElement.classList.toggle('zoomed',pageZoomed()))}
 window.onblur=()=>{stop();save()};window.onpagehide=save
 function panel(t,m,art=false){
- $('overlay').classList.remove('work');desk.onwheel=null;desk.onpointercancel=null;
+ anim=null;$('overlay').classList.remove('work','pack');desk.onwheel=null;desk.onpointercancel=null;
  stop();$('heading').textContent=t;$('info').textContent=m;$('overlay').hidden=false;desk.hidden=!art
  $('choices').replaceChildren();$('tools').replaceChildren();desk.onpointerdown=desk.onpointermove=desk.onpointerup=null
  say(m);save()}
 function btn(t,fn,alt=false,parent='choices'){let b=document.createElement('button');b.textContent=t;b.onclick=fn;if(alt)b.className='alt';$(parent).append(b);return b}
 function back(){btn('Tilbake',dismiss,true)}
-function dismiss(){$('overlay').hidden=true;stop();save()}
+function dismiss(){anim=null;$('overlay').hidden=true;stop();save()}
 $('menu').onclick=()=>{
  panel('Solvika · 🎁 '+s.gifts.length,'Hjemme: '+(s.stock.map(ico).join(' ')||'ingen varer')+'. I bilen: '+(s.trunk.map(ico).join(' ')||'tomt')+'. Bygg i lekerommet. Åtte små klosser gir 40 kr. Trykk på en vare, lever den i kassen og ta med posene til bilen.')
- btn('🏬 Butikkoversikt',directory);btn('🖼 Mine bygg',album)
+ btn('🏬 Butikkoversikt',directory);btn('🖼 Mine bygg',album);btn('🎁 Mine gaver',()=>presents())
  btn(s.sound?'🔕 Slå av lyd':'🎵 Slå på lyd',()=>{s.sound=!s.sound;dismiss();sound('mynt')},true)
  btn(voice?'Stopp opplesning':'🔊 Les høyt',()=>{voice=!voice;dismiss();say('Velkommen til Solvika')},true)
  btn('↩ Snu',()=>{s.a+=PI;dismiss()},true)
@@ -808,73 +811,178 @@ function album(){
  if(n){let paint=()=>toyScene(s.gallery[pick]);paint();bindOrbit(paint)
  btn('Forrige',()=>{pick=(pick+n-1)%n;album()});btn('Neste',()=>{pick=(pick+1)%n;album()})}back()
 }
-const tasks=[
- ['Dra saksa fra venstre til høyre langs streken.',60,438,540,438,'✂️'],
- ['Dra gaven inn på midten av arket.',65,248,300,240,''],
- ['Dra nederste kant opp over gaven.',300,434,300,226,'↑'],
- ['Dra øverste kant ned over gaven.',300,52,300,265,'↓'],
- ['Brett inn den venstre siden.',66,246,242,246,'→'],
- ['Brett inn den høyre siden.',534,246,356,246,'←'],
- ['Dra teipen nedover skjøten.',300,157,300,323,'🩹'],
- ['Dra gavebåndet fra venstre mot høyre.',170,240,432,240,'🎀'],
- ['Trekk båndet opp og knyt sløyfen.',300,330,300,149,'🎀']]
+// Pakkestasjonen. Papir, saks, teip, bånd og pynt finnes alltid her. Bare gaven kjøpes.
+const looks=[['Snømenn','#4b8fc4','⛄'],['Juletrær','#c8404a','🎄'],['Hjerter','#e27a9f','♥'],['Prikker','#eda928','●'],['Striper','#3f9b6c','|'],['Biler','#7cc6d6','🚗']]
+const ribbons=['#ffcd4a','#e5413c','#3c86d8','#35a566','#f287b5','#fff7e6'],stickers=['⭐','❤️','❄️','🦖','🚗','🦄','🌈','😀'],people=['Mamma','Pappa','Bestemor','Bestefar','en venn','Ludvig']
+const steps=[['✂️','Dra saksa langs streken. Klipp, klipp!'],['🎁','Dra gaven opp på papiret.'],['👐','Brett inn alle fire sidene. Du velger rekkefølgen!'],['🩹','Trykk på de tre prikkene for å sette på teip.'],['🧵','Velg farge og dra båndet rundt gaven.'],['🎀','Trykk på sløyfa så den vokser!'],['⭐','Pynt gaven! Velg et klistremerke og trykk på pakken.']]
+// Brettekanter: nede, oppe, venstre, høyre. Fra ytterkanten til der bretten slutter.
+const flaps=[[300,440,300,250],[300,100,300,290],[95,270,305,270],[505,270,295,270]],tapes=[[238,225],[362,225],[300,318]]
+const giggles=['Hihi, det kiler!','Oi, nå blir det mørkt!','Så lunt og godt!','Titt tei!']
+const wrappable=()=>s.stock.filter(v=>v.type!=='papir')
+let anim=null,bits=[],bounce=0,bubble=null,sticker=0
+if(s.wrap&&!s.wrap.f)s.wrap={...s.wrap,n:0} // pakking fra eldre utgave starter på nytt med samme gave
+function fresh(a){return Object.assign(a,{f:a.f||[],t:a.t||[],b:a.b||0,k:a.k||0,rib:a.rib||0,st:a.st||[],til:a.til||''})}
+if(s.wrap)fresh(s.wrap)
+function pattern(p){return texture('p'+p.i+p.j,()=>{
+ let [,col,sym]=p.i===1?['',['#cf5364','#358bad','#268474'][p.j],['✿','≈','★'][p.j]]:looks[p.j]
+ rect(0,0,720,440,col)
+ if(sym==='|')for(let i=0;i<25;i++)rect(i*30,0,13,440,'#fff3da')
+ else for(let i=0;i<16;i++)for(let j=0;j<12;j++)txt(sym,18+i*48+j%2*24,20+j*38,26,'#fff6d6')})}
+function paperRect(p,x,y,w,h,dark=0,back=false){
+ if(w<1||h<1)return
+ let img=pattern(p);c.drawImage(img,x,max(0,y-70),w,h,x,y,w,h)
+ if(back)rect(x,y,w,h,'rgba(255,247,228,.84)');if(dark)rect(x,y,w,h,'rgba(30,15,40,'+dark+')')}
+function burst(x,y,n,cols=ribbons){for(let i=0;i<n;i++){let a=i*2.4,v=90+i*37%170;bits.push({x,y,u:cos(a)*v,v:sin(a)*v-130,col:cols[i%cols.length],life:1.3,r:4+i%4})}}
+function drawBits(dt){
+ for(let q of bits){q.life-=dt;q.v+=420*dt;q.x+=q.u*dt;q.y+=q.v*dt;c.save();c.translate(q.x,q.y);c.rotate(q.life*7);rect(-q.r,-q.r/2,q.r*2,q.r,q.col);c.restore()}
+ bits=bits.filter(q=>q.life>0&&q.y<540)}
+function scissors(x,y,open){
+ c.save();c.translate(x,y)
+ for(let d of [-1,1]){c.save();c.rotate(d*(.09+open*.4));poly([[0,-5*d],[58,-1],[58,1],[0,6*d]],d<0?'#b9c8cf':'#dfe9ec')
+ line(0,0,-30,d*9,'#df4b3b',9);c.strokeStyle='#df4b3b';c.lineWidth=8;c.beginPath();c.ellipse(-46,d*15,17,12,0,0,tau);c.stroke();c.restore()}
+ oval(0,0,5,5,dark);c.restore()}
+function bow(x,y,k,col){
+ c.save();c.translate(x,y);c.scale(k,k)
+ for(let d of [-1,1]){poly([[0,0],[d*40,52],[d*26,54],[d*18,60]],col);c.save();c.rotate(d*-.35);oval(d*36,-6,34,20,col);oval(d*38,-6,19,9,'#00000026');oval(d*30,-15,12,4,'#ffffff66');c.restore()}
+ oval(0,0,13,12,col);oval(-3,-4,5,3,'#ffffff77');c.restore()}
+function band(a,h,v){
+ let col=ribbons[a.rib]
+ if(h>0){rect(200,257,200*h,26,col);rect(200,262,200*h,4,'#ffffff55')}
+ if(v>0){rect(287,345-150*v,26,150*v,col);rect(292,345-150*v,4,150*v,'#ffffff55')}}
+function dressing(a){
+ for(let i of a.t){let [x,y]=tapes[i];c.save();c.translate(x,y);c.rotate(i-.8);rect(-30,-10,60,20,'#fffbe8b0',2);rect(-30,-3,60,3,'#ffffff90');c.restore()}}
+function trimmings(a){
+ for(let q of a.st){c.save();c.translate(q.x,q.y);c.rotate(q.r);txt(q.e,0,0,34);c.restore()}
+ if(a.k)bow(300,a.k<5?270:212,.3+a.k*.13+bounce*.18,ribbons[a.rib])
+ if(a.til){c.save();c.translate(392,338);c.rotate(-.13);line(-50,-20,-85,-60,ribbons[a.rib],3);rect(-58,-20,122,42,'#00000025',8);rect(-60,-24,122,42,cream,8);oval(-49,-3,4,4,oak);txt('Til '+a.til,6,-2,a.til.length>7?16:19);c.restore()}}
+// Ferdig pakke, også for gaver fra eldre utgave.
+function giftArt(g,x,y,k){
+ let a=fresh({...g,k:5});c.save();c.translate(x,y);c.scale(k,k);c.translate(-300,-270)
+ oval(300,352,118,16,'#3a201a40');paperRect(a.p,200,195,200,150);line(300,195,300,345,'#0000001c',3);line(200,195,400,195,'#ffffff50',3);band(a,1,1);trimmings(a);c.restore()}
+function bench(n){
+ rect(0,0,600,512,grad(0,512,'#f6cd92','#da9560'))
+ for(let j=2;j<9;j++)line(0,58*j,600,58*j,'#bc794866',2)
+ rect(0,0,600,70,'#8a4f31');rect(0,64,600,9,'#eab36a')
+ steps.forEach(([icon],i)=>{let x=48+i*84,now=i===n
+ rect(x-30,7,60,52,i<n?'#8fd6a6':now?'#fff3cc':'#ffffff2e',14)
+ txt(icon,x,33-(now?abs(sin(time*4))*6:0),now?35:27);if(i<n)txt('✓',x+21,17,20,'#17664b')})}
+function pickButton(name,paint,fn){
+ let b=btn(name,fn),k=document.createElement('canvas');k.width=150;k.height=110;b.className='pick'
+ let old=c;c=k.getContext('2d');paint();c=old;b.append(k);return b}
 function wrap(){
  if(s.wrap)return folding()
- let missing=['gave','papir','koffert'].filter(t=>!s.stock.some(v=>v.type===t))
- panel('Pakkebordet',missing.length?'Du trenger '+missing.join(', ')+'. Kjøp det på senteret og bær det inn fra bilen.':'Velg en gave.')
- if(!missing.length)for(let v of s.stock.filter(v=>v.type==='gave'))btn(v.n,()=>{
- panel('Velg papir','Velg et mønster til '+v.n+'.')
- for(let p of s.stock.filter(v=>v.type==='papir'))btn(p.n,()=>{
- s.stock=s.stock.filter(a=>a!==v&&a!==p);s.wrap={v,p,n:0};folding()})
- back()})
- back()
-}
+ let gifts=wrappable()
+ panel('Pakkestasjonen',gifts.length?'Hva vil du pakke inn?':'Alt er klart! Papir, saks, teip, bånd og pynt ligger her. Du trenger bare en gave. Kjøp en på senteret og bær den inn fra bilen.',!gifts.length)
+ if(!gifts.length){c=dc;bench(-1);looks.forEach((_,j)=>paperRect({i:-1,j},62+j*82,120,60,150));scissors(150,370,.5);ribbons.forEach((col,j)=>{oval(270+j%3*85,350+floor(j/3)*80,30,30,col);oval(270+j%3*85,350+floor(j/3)*80,10,10,oak)});c=ctx}
+ for(let v of gifts)pickButton(v.n,()=>goods(v.i,v.j,75,56,96),()=>{
+ panel('Velg papir','Hvilket papir vil du bruke?')
+ let list=looks.map((d,j)=>({i:-1,j,n:d[0]})),seen={}
+ for(let p of s.stock)if(p.type==='papir'&&!seen[p.j]){seen[p.j]=1;list.push(p)}
+ for(let p of list)pickButton(p.n,()=>{let img=pattern(p);c.drawImage(img,0,0,225,165,0,0,150,110)},()=>{
+ s.stock=s.stock.filter(a=>a!==v&&a!==p);s.wrap=fresh({v,p,n:0});sound('papir');folding()})
+ btn('Tilbake',wrap,true)})
+ if(s.gifts.length)btn('🎁 Mine gaver',()=>presents(),true)
+ back()}
+// Drag og trykk som er mulige akkurat nå.
+function moves(a){
+ if(a.n===0)return [[75,440,525,440]]
+ if(a.n===1)return [[75,425,300,270]]
+ if(a.n===2)return flaps.map((q,i)=>[...q,i]).filter(q=>!a.f.includes(q[4]))
+ if(a.n===4)return a.b?[[300,378,300,160]]:[[165,270,435,270]]
+ return []}
+function dots(a){return a.n===3?tapes.map((q,i)=>[...q,i]).filter(q=>!a.t.includes(q[2])):a.n===5?[[300,270,0]]:[]}
 function folding(){
- let a=s.wrap,n=a.n,task=tasks[n],hold=null
- panel('Pakk gaven · '+(n+1)+' / 9',task[0],true)
- btn('Begynn på nytt',()=>{s.stock.push(a.v,a.p);s.wrap=null;wrap()},true);back()
- let [,x,y,u,v,icon]=task
- function paint(f=0){
- c=dc;rect(0,0,600,512,grad(0,512,'#f6cd92','#da9560'))
- for(let j=0;j<9;j++)line(0,58*j,600,58*j,'#bc7948',2)
- function sheet(X,Y,w,h,shade=0){
- if(w<1||h<1)return
- c.save();rect(X,Y,w,h,['#cf5364','#358bad','#268474'][a.p.j],3)
- c.beginPath();c.rect(X,Y,w,h);c.clip()
- for(let i=0;i<13;i++)for(let j=0;j<13;j++)txt(['✿','≈','★'][a.p.j],X+19+i*41,Y+19+j*39,23,'#fff3ba')
- rect(X,Y,w,h,'rgba(20,10,40,'+shade+')');c.restore()}
- const P=k=>n>k?1:n===k?f:0
- let l=P(4),r=P(5),b=P(2),t=P(3)
- sheet(65+105*l,48+102*t,470-105*(l+r),388-102*(b+t),.13)
- if(n===0){sheet(65,441+f*72,470,62);c.setLineDash([10,9]);line(65,438,535,438,dark,4);c.setLineDash([]);line(65,438,65+470*f,438,cream,5)}
- if(n>=1){
- let xx=65+235*P(1);rect(xx-125,155,250,180,'#512c2444',15);rect(xx-125,150,250,180,cream,13);goods(a.v.i,a.v.j,xx,240,142)
- sheet(170,330-106*b,260,106*b);sheet(170,150,260,116*t,.055)
- sheet(170,150,77*l,180,.1);sheet(430-77*r,150,77*r,180,.1)
- if(n>=6)rect(282,151,36,178*P(6),'#fffff6a6',4)
- if(n>=7)rect(170,227,260*P(7),26,'#ffcd4a',3)
- if(n>=8)rect(287,330-180*f,26,180*f,'#ffcd4a',3)
- }
- let px=x+(u-x)*f,py=y+(v-y)*f
- c.setLineDash([9,10]);line(px,py,u,v,'#273447bb',5);c.setLineDash([])
- oval(u,v,19,19,'#fff9dcaa');oval(u,v,8,8,mint);oval(px,py,32,32,'#fffbdf');txt(icon||ico(a.v),px,py,37);c=ctx}
- paint()
- desk.onpointerdown=e=>{let [a,b]=coords(e);if(hypot(a-x,b-y)<70){hold=e.pointerId;desk.setPointerCapture(hold)}}
- function progress(e){let [p,q]=coords(e);return clamp(((p-x)*(u-x)+(q-y)*(v-y))/((u-x)**2+(v-y)**2),0,1)}
- desk.onpointermove=e=>{if(e.pointerId===hold)paint(progress(e))}
- desk.onpointercancel=()=>{hold=null;paint()}
+ let a=s.wrap,hold=null,f=0,snip=0,buttons=[],big=a.n>2?1.45:1 // ferdig brettet pakke vises større
+ const place=e=>{let [x,y]=coords(e);return big>1?[(x-300)/big+300,(y-295)/big+270]:[x,y]}
+ panel('Pakkestasjonen · '+(a.n+1)+' av '+steps.length,steps[a.n][1],true);$('overlay').classList.add('pack')
+ const mark=()=>{for(let [b,on] of buttons)b.classList.toggle('active',on())}
+ function choice(t,fn,on,name){let b=btn(t,()=>{fn();save();mark()},true,'tools');buttons.push([b,on]);if(name)b.setAttribute('aria-label',name);return b}
+ if(a.n>=4&&a.n<=5)ribbons.forEach((col,i)=>{let b=choice(' ',()=>a.rib=i,()=>a.rib===i,['Gult','Rødt','Blått','Grønt','Rosa','Hvitt'][i]+' bånd');b.style.background=col;b.className='swatch'})
+ if(a.n===6){
+ stickers.forEach((e,i)=>choice(e,()=>sticker=i,()=>sticker===i))
+ choice('Angre',()=>a.st.pop(),()=>false)
+ let gap=document.createElement('span');gap.style.flexBasis='100%';$('tools').append(gap)
+ for(let n of people)choice('Til '+n,()=>{a.til=a.til===n?'':n;sound('kloss')},()=>a.til===n)
+ btn('🎉 Ferdig!',finish)}
+ mark()
+ btn('Begynn på nytt',()=>{s.stock.push(a.v);if(a.p.i===1)s.stock.push(a.p);s.wrap=null;wrap()},true);back()
+ function next(){a.n++;hold=null;burst(300,270,24);sound('kloss',1.25);folding()}
+ function finish(){
+ s.gifts.push({v:a.v,p:a.p,rib:a.rib,st:a.st,til:a.til});s.wrap=null;sound('gave')
+ let n=s.gifts.length,g=s.gifts[n-1],shown=0,wait=0
+ panel('Hurra, Ludvig!',(g.til?'Gaven til '+g.til+' er klar! ':'')+'Du har pakket '+n+(n===1?' gave!':' gaver!'),true)
+ anim=dt=>{c=dc;bench(7);shown+=dt;wait-=dt;if(wait<0&&shown<5){wait=.45;burst(120+shown*137%360,190,22)}
+ let hop=abs(sin(shown*4))*Math.max(0,1-shown/6);giftArt(g,300,300-hop*45,1.35);drawBits(dt);c=ctx}
+ if(wrappable().length)btn('🎁 Pakk en til',wrap)
+ btn('Mine gaver',()=>presents(),true);btn('Ferdig',dismiss)}
+ function paint(dt){
+ c=dc;bench(a.n);bounce=max(0,bounce-dt*4);c.save();if(big>1){c.translate(300,295);c.scale(big,big);c.translate(-300,-270)}
+ let act=hold?hold.q:null,F=hold?f:0,side=a.n===2&&act?act[4]:-1
+ if(a.n===0){
+ let x=75+450*F,cutX=clamp(x,95,505)
+ rect(99,106,410,398,'#3a201a30',4);paperRect(a.p,95,100,410,340)
+ paperRect(a.p,cutX,440,505-cutX,60,.05);if(cutX>95){c.save();c.translate(0,12);paperRect(a.p,95,440,cutX-95,58,.14);c.restore()}
+ c.setLineDash([10,9]);line(x,440,520,440,'#fffdf0',4);c.setLineDash([]);scissors(x,440,hold?abs(sin(F*42)):.5+.4*sin(time*3))
+ }else if(a.n<3){
+ let on=k=>a.f.includes(k)||side===k&&F>0,L=on(2)?200:95,R=on(3)?400:505,T=on(1)?195:100,B=on(0)?345:440
+ rect(L+4,T+6,R-L,B-T,'#3a201a30',4);paperRect(a.p,L,T,R-L,B-T,0,true)
+ let gx=300,gy=270;if(a.n===1){gx=75+225*F;gy=425-155*F}
+ if(a.n===2||F>.5)rect(204,199,192,142,'#e9c08c',10)
+ goods(a.v.i,a.v.j,gx,gy+(a.n===2?sin(time*3)*2:0),a.n===1&&!hold?112+sin(time*4)*6:128)
+ const flap=(k,t)=>{let o=1-2*t,dark=.05+.16*(1-abs(o))
+ let e=k===0?345+95*o:k===1?195-95*o:k===2?200-105*o:400+105*o,h=[345,195,200,400][k]
+ if(k<2){paperRect(a.p,L,min(e,h),R-L,abs(e-h),dark,o>0);line(L,e,R,e,'#00000026',3)}
+ else{paperRect(a.p,min(e,h),T,abs(e-h),B-T,dark,o>0);line(e,T,e,B,'#00000026',3)}}
+ for(let k of a.f)flap(k,1);if(side>=0&&F>0)flap(side,F)
+ }else{
+ oval(300,352,118,16,'#3a201a40');paperRect(a.p,200,195,200,150);line(300,195,300,345,'#0000001c',3);line(200,268,400,268,'#00000014',3)
+ dressing(a);band(a,a.b>0||a.n>4?1:a.n===4?F:0,a.b>1||a.n>4?1:a.n===4&&a.b===1?F:0);trimmings(a)
+ if(a.n===5&&!a.k)bow(300,270,.3+.05*sin(time*6),ribbons[a.rib])}
+ for(let q of act?[act]:moves(a)){
+ let [x,y,u,v]=q,px=x+(u-x)*F,py=y+(v-y)*F,r=30+(hold?4:3*sin(time*5))
+ if(a.n!==0){c.setLineDash([9,10]);line(px,py,u,v,'#273447aa',5);c.setLineDash([]);oval(u,v,15,15,'#fff9dccc');oval(u,v,7,7,mint)}
+ if(a.n===1){c.strokeStyle='#fffbdf';c.lineWidth=5;c.beginPath();c.arc(px,py,62,0,tau);c.stroke()}
+ if(a.n===2){oval(px,py,r,r,'#fffbdf');txt(['↑','↓','→','←'][q[4]],px,py,36)}
+ if(a.n===4){oval(px,py,r,r,ribbons[a.rib]);oval(px,py,r*.62,r*.62,'#00000022');oval(px,py,r*.3,r*.3,cream)}}
+ if(a.n===3)for(let [x,y] of dots(a)){let r=21+4*sin(time*5);oval(x,y,r,r,'#fffbdfdd');oval(x,y,9,9,'#e5413c')}
+ drawBits(dt);c.restore()
+ if(bubble){bubble.t-=dt;rect(150,86,300,46,cream,20);poly([[285,130],[315,130],[300,150]],cream);txt(bubble.s,300,109,23);if(bubble.t<0)bubble=null}
+ c=ctx}
+ anim=paint;paint(0)
+ function progress(e){let [p,q]=place(e),[x,y,u,v]=hold.q;return clamp(((p-x)*(u-x)+(q-y)*(v-y))/((u-x)**2+(v-y)**2),0,1)}
+ desk.onpointerdown=e=>{
+ if(hold)return
+ let [x,y]=place(e),near=(list,r)=>list.map(q=>[hypot(q[0]-x,q[1]-y),q]).filter(q=>q[0]<r).sort((a,b)=>a[0]-b[0])[0]?.[1]
+ let q=near(moves(a),95)
+ if(q){hold={id:e.pointerId,q};f=0;snip=0;desk.setPointerCapture(e.pointerId);return}
+ q=near(dots(a),a.n===5?150:75)
+ if(q&&a.n===3){a.t.push(q[2]);sound('kloss',1+a.t.length*.18);burst(q[0],q[1],7,['#fffbe8']);save();if(a.t.length===3)next()}
+ else if(q){a.k++;bounce=1;sound('kloss',.9+a.k*.17);burst(300,270,8,[ribbons[a.rib]]);save();if(a.k===5)next()}
+ else if(a.n===6&&x>195&&x<405&&y>190&&y<350){
+ if(a.st.length>=40)return void($('info').textContent='Gaven er full av pynt! Trykk Ferdig.')
+ a.st.push({e:stickers[sticker],x:round(clamp(x,215,385)),y:round(clamp(y,210,330)),r:round(sin(a.st.length*2.3+x)*40)/100});sound('kloss',1.5);burst(x,y,6);save()}}
+ desk.onpointermove=e=>{if(e.pointerId!==hold?.id)return;f=progress(e)
+ if(a.n===0&&floor(f*9)>snip){snip=floor(f*9);sound('papir',1.8);burst(75+450*f,440,3,['#fff6d6'])}}
+ desk.onpointercancel=()=>{hold=null}
  desk.onpointerup=e=>{
- if(e.pointerId!==hold)return;hold=null
- if(progress(e)<.76)return paint()
- if(++a.n<tasks.length){sound('papir');folding();return}
- s.gifts.push(a);s.wrap=null;sound('gave')
- panel('Hurra, Ludvig!','Du har pakket '+s.gifts.length+(s.gifts.length===1?' gave!':' gaver!'),true);paint(1);c=dc;txt('🎀',300,225,110);c=ctx
- btn('Ferdig',dismiss)}
+ if(e.pointerId!==hold?.id)return
+ let done=progress(e)>.6,q=hold.q;hold=null;if(!done)return
+ if(a.n===2){a.f.push(q[4]);sound('papir',.9+a.f.length*.12);bubble={s:giggles[a.f.length-1],t:1.7};save();if(a.f.length===4)next()}
+ else if(a.n===4){a.b++;sound('papir',1.4);save();if(a.b===2)next()}
+ else next()}
 }
+function presents(i=s.gifts.length-1){
+ let n=s.gifts.length;i=(i+n)%max(1,n);let g=s.gifts[i]
+ panel('Mine gaver',n?'Gave '+(i+1)+' av '+n+(g.til?' · Til '+g.til:''):'Her kommer gavene du pakker.',!!n)
+ if(n){let open=0
+ anim=dt=>{c=dc;bench(-1);giftArt(g,300,285+sin(time*2.5)*5,1.45);if(open>0){open-=dt;rect(190,395,220,110,cream,22);goods(g.v.i,g.v.j,300,450,92)}drawBits(dt);c=ctx}
+ desk.onpointerdown=()=>{open=2;sound('kloss',1.3);burst(300,280,16)}
+ if(n>1){btn('Forrige',()=>presents(i-1));btn('Neste',()=>presents(i+1))}}
+ back()}
 let last=0,checkpoint=0
 function frame(t){
  let dt=min(.06,(t-last)/1000);last=t
- if($('overlay').hidden){tick(dt);draw()}
+ if($('overlay').hidden){tick(dt);draw()}else if(anim){time+=dt;anim(dt)}
  if(t>notice)$('toast').hidden=true
  if(t-checkpoint>2200){save();checkpoint=t}
  requestAnimationFrame(frame)}
