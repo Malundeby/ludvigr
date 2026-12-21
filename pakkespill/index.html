@@ -39,7 +39,7 @@ article button.alt{background:#b9e6d7}article button.active{outline:3px solid #1
 @media(max-width:460px){.work button{font-size:12px;padding:6px 7px;min-height:34px}.work #desk{width:min(100%,45vh);width:min(100%,45dvh)}}
 @media(max-height:760px) and (max-aspect-ratio:11/10){.work h2{display:none}.work #desk{width:min(100%,38vh);width:min(100%,38dvh)}.work #tools{margin-bottom:5px}.work button{min-height:32px}}
 .pick{display:flex;flex-direction:column-reverse;align-items:center;gap:5px;width:calc(33% - 6px);max-width:170px;font-size:14px}.pick canvas{width:100%;border-radius:10px;background:#fff6dc}
-.pack article{padding:9px}.pack #tools{gap:5px;margin-bottom:7px}.pack #tools button{min-width:44px;min-height:42px;padding:6px 9px;font-size:14px}.pack #tools button:not(.swatch){font-size:15px}
+.pack article{padding:9px}.pack #choices button{padding:8px 9px;font-size:13px}.pack #info{margin-bottom:6px}.pack #tools{gap:5px;margin-bottom:7px}.pack #tools button{min-width:44px;min-height:42px;padding:6px 9px;font-size:14px}.pack #tools button:not(.swatch){font-size:15px}
 .pack #tools button.active{outline:3px solid #213f4d;background:#ffc658}.pack #tools .swatch.active{box-shadow:inset 0 0 0 5px #213f4d}
 @media(min-aspect-ratio:11/10){#overlay.pack article{width:min(99vw,960px)}.pack #desk:not([hidden]){float:left;width:min(56%,82vh);width:min(56%,82dvh);margin:5px 12px 5px 0}}
 </style>
@@ -871,14 +871,11 @@ function album(){
 const looks=[['Snømenn','#4b8fc4','⛄'],['Juletrær','#c8404a','🎄'],['Hjerter','#e27a9f','♥'],['Prikker','#eda928','●'],['Striper','#3f9b6c','|'],['Biler','#7cc6d6','🚗']]
 const ribbons=['#ffcd4a','#e5413c','#3c86d8','#35a566','#f287b5','#fff7e6'],stickers=['⭐','❤️','❄️','🦖','🚗','🦄','🌈','😀'],people=['Mamma','Pappa','Bestemor','Bestefar','en venn','Ludvig']
 const steps=[['✂️','Dra saksa langs streken. Klipp, klipp!'],['🎁','Dra gaven opp på papiret.'],['👐','Brett inn alle fire sidene. Du velger rekkefølgen!'],['🩹','Trykk på de tre prikkene for å sette på teip.'],['🧵','Velg farge og dra båndet rundt gaven.'],['🎀','Trykk på sløyfa så den vokser!'],['⭐','Pynt gaven! Velg et klistremerke og trykk på pakken.']]
-// Brettekanter: nede, oppe, venstre, høyre. Fra ytterkanten til der bretten slutter.
-const flaps=[[300,440,300,250],[300,100,300,290],[95,270,305,270],[505,270,295,270]],tapes=[[238,225],[362,225],[300,318]]
 const giggles=['Hihi, det kiler!','Oi, nå blir det mørkt!','Så lunt og godt!','Titt tei!']
 const wrappable=()=>s.stock.filter(v=>v.type!=='papir')
-let anim=null,bits=[],bounce=0,bubble=null,sticker=0
-if(s.wrap&&!s.wrap.f)s.wrap={...s.wrap,n:0} // pakking fra eldre utgave starter på nytt med samme gave
+let anim=null,bits=[],bubble=null,sticker=0
+if(s.wrap&&!s.wrap.o)s.wrap={v:s.wrap.v,p:s.wrap.p,n:0,o:[],cut:430,til:''} // pakking fra eldre utgave starter på nytt med samme gave
 function fresh(a){return Object.assign(a,{f:a.f||[],t:a.t||[],b:a.b||0,k:a.k||0,rib:a.rib||0,st:a.st||[],til:a.til||''})}
-if(s.wrap)fresh(s.wrap)
 function pattern(p){return texture('p'+p.i+p.j,()=>{
  let [,col,sym]=p.i===1?['',['#cf5364','#358bad','#268474'][p.j],['✿','≈','★'][p.j]]:looks[p.j]
  rect(0,0,720,440,col)
@@ -905,19 +902,18 @@ function band(a,h,v){
  let col=ribbons[a.rib]
  if(h>0){rect(200,257,200*h,26,col);rect(200,262,200*h,4,'#ffffff55')}
  if(v>0){rect(287,345-150*v,26,150*v,col);rect(292,345-150*v,4,150*v,'#ffffff55')}}
-function dressing(a){
- for(let i of a.t){let [x,y]=tapes[i];c.save();c.translate(x,y);c.rotate(i-.8);rect(-30,-10,60,20,'#fffbe8b0',2);rect(-30,-3,60,3,'#ffffff90');c.restore()}}
 function trimmings(a){
  for(let q of a.st){c.save();c.translate(q.x,q.y);c.rotate(q.r);txt(q.e,0,0,34);c.restore()}
- if(a.k)bow(300,a.k<5?270:212,.3+a.k*.13+bounce*.18,ribbons[a.rib])
+ if(a.k)bow(300,212,.95,ribbons[a.rib])
  if(a.til){c.save();c.translate(392,338);c.rotate(-.13);line(-50,-20,-85,-60,ribbons[a.rib],3);rect(-58,-20,122,42,'#00000025',8);rect(-60,-24,122,42,cream,8);oval(-49,-3,4,4,oak);txt('Til '+a.til,6,-2,a.til.length>7?16:19);c.restore()}}
-// Ferdig pakke, også for gaver fra eldre utgave.
-function giftArt(g,x,y,k){
+// Gaver pakket i eldre utgaver
+function oldGift(g,x,y,k){
  let a=fresh({...g,k:5});c.save();c.translate(x,y);c.scale(k,k);c.translate(-300,-270)
  oval(300,352,118,16,'#3a201a40');paperRect(a.p,200,195,200,150);line(300,195,300,345,'#0000001c',3);line(200,195,400,195,'#ffffff50',3);band(a,1,1);trimmings(a);c.restore()}
 function bench(n){
  rect(0,0,600,512,grad(0,512,'#f6cd92','#da9560'))
  for(let j=2;j<9;j++)line(0,58*j,600,58*j,'#bc794866',2)
+ if(n===null)return
  rect(0,0,600,70,'#8a4f31');rect(0,64,600,9,'#eab36a')
  steps.forEach(([icon],i)=>{let x=48+i*84,now=i===n
  rect(x-30,7,60,52,i<n?'#8fd6a6':now?'#fff3cc':'#ffffff2e',14)
@@ -928,104 +924,216 @@ function pickButton(name,paint,fn){
 function wrap(){
  if(s.wrap)return folding()
  let gifts=wrappable()
- panel('Pakkestasjonen',gifts.length?'Hva vil du pakke inn?':'Alt er klart! Papir, saks, teip, bånd og pynt ligger her. Du trenger bare en gave. Kjøp en på senteret og bær den inn fra bilen.',!gifts.length)
+ panel('Pakkestasjonen',gifts.length?'Hva vil du pakke inn?':'Alt er klart! Pakk inn overraskelsen, eller kjøp en gave du velger selv på senteret.',!gifts.length)
  if(!gifts.length){c=dc;bench(-1);looks.forEach((_,j)=>paperRect({i:-1,j},62+j*82,120,60,150));scissors(150,370,.5);ribbons.forEach((col,j)=>{oval(270+j%3*85,350+floor(j/3)*80,30,30,col);oval(270+j%3*85,350+floor(j/3)*80,10,10,oak)});c=ctx}
- for(let v of gifts)pickButton(v.n,()=>goods(v.i,v.j,75,56,96),()=>{
- panel('Velg papir','Hvilket papir vil du bruke?')
+ let surprise=null
+ if(!gifts.length){let i=[0,2,3,5,6,7][floor(Math.random()*6)];surprise={...item(i,floor(Math.random()*3)),gratis:1}}
+ for(let v of surprise?[surprise]:gifts)pickButton(v===surprise?'Overraskelse':v.n,()=>v===surprise?txt('🎁',75,58,78):goods(v.i,v.j,75,56,96),()=>{
+ panel('Velg papir',(v===surprise?'Det var '+v.n+'! ':'')+'Hvilket papir vil du bruke?')
  let list=looks.map((d,j)=>({i:-1,j,n:d[0]})),seen={}
  for(let p of s.stock)if(p.type==='papir'&&!seen[p.j]){seen[p.j]=1;list.push(p)}
  for(let p of list)pickButton(p.n,()=>{let img=pattern(p);c.drawImage(img,0,0,225,165,0,0,150,110)},()=>{
- s.stock=s.stock.filter(a=>a!==v&&a!==p);s.wrap=fresh({v,p,n:0});sound('papir');folding()})
+ s.stock=s.stock.filter(a=>a!==v&&a!==p);s.wrap={v,p,n:0,o:[],cut:430,til:''};sound('papir');folding()})
  btn('Tilbake',wrap,true)})
  if(s.gifts.length)btn('🎁 Mine gaver',()=>presents(),true)
  back()}
-// Drag og trykk som er mulige akkurat nå.
-function moves(a){
- if(a.n===0)return [[75,440,525,440]]
- if(a.n===1)return [[75,425,300,270]]
- if(a.n===2)return flaps.map((q,i)=>[...q,i]).filter(q=>!a.f.includes(q[4]))
- if(a.n===4)return a.b?[[300,378,300,160]]:[[165,270,435,270]]
- return []}
-function dots(a){return a.n===3?tapes.map((q,i)=>[...q,i]).filter(q=>!a.t.includes(q[2])):a.n===5?[[300,270,0]]:[]}
+const tools={brett:['👐 Brett','Ta tak i en kant eller et hjørne og dra.'],teip:['🩹 Teip','Dra teipen dit du vil ha den.'],baand:['🧵 Bånd','Dra båndet på tvers av pakken.'],bue:['🎀 Sløyfe','Trykk der den skal sitte. Trykk igjen for størrelse.'],pynt:['⭐ Pynt','Velg et merke og trykk der du vil ha det.'],lapp:['🏷 Lapp','Hvem er gaven til? Dra lappen dit du vil.']}
+const tapeCols=['#fffbe8c4','#e5413ce0','#3c86d8e0','#35a566e0','#ffcd4ae0'],SHEET=[75,40,450]
+let tool='brett',tapeCol=0,ribbonCol=1
+const corners=a=>[[-76,-57],[76,-57],[76,57],[-76,57]].map(([x,y])=>[a.x+x*cos(a.r)-y*sin(a.r),a.y+x*sin(a.r)+y*cos(a.r)])
+// Beholder den delen av en form som ligger på den ene siden av linja n·p = d.
+function clipPoly(p,nx,ny,d){
+ let out=[]
+ for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length],u=a[0]*nx+a[1]*ny-d,v=b[0]*nx+b[1]*ny-d
+ if(u<=0)out.push(a);if((u<0&&v>0)||(u>0&&v<0)){let t=u/(u-v);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}
+ return out.length>2?out:null}
+function area(p){let n=0;for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length];n+=a[0]*b[1]-a[1]*b[0]}return n/2}
+function within(p,x,y){let q=Math.sign(area(p));return p.every((a,i)=>{let b=p[(i+1)%p.length];return ((b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]))*q>=0})}
+// Brettet papir: hvert brett speiler alt på den ene siden av brettelinja og legger det øverst.
+function layers(a,ops){
+ let [l,t,w]=SHEET,list=[{p:[[l,t],[l+w,t],[l+w,a.cut],[l,a.cut]],m:[1,0,0,1,0,0],up:false,k:-1}]
+ ops.forEach((o,k)=>{
+ if(o.k!=='b')return
+ let {x,y,d}=o,stay=[],move=[],R=[1-2*x*x,-2*x*y,-2*x*y,1-2*y*y,2*d*x,2*d*y]
+ for(let q of list){
+ let s1=clipPoly(q.p,x,y,d),s2=clipPoly(q.p,-x,-y,-d),m=q.m
+ if(s1&&abs(area(s1))>2)stay.push({...q,p:s1})
+ if(s2&&abs(area(s2))>2)move.unshift({p:s2.map(([u,v])=>[R[0]*u+R[2]*v+R[4],R[1]*u+R[3]*v+R[5]]),up:!q.up,k,
+ m:[R[0]*m[0]+R[2]*m[1],R[1]*m[0]+R[3]*m[1],R[0]*m[2]+R[2]*m[3],R[1]*m[2]+R[3]*m[3],R[0]*m[4]+R[2]*m[5]+R[4],R[1]*m[4]+R[3]*m[5]+R[5]]})}
+ list=[...stay,...move]})
+ return list}
+function trace(polys){c.beginPath();for(let p of polys){let q=area(p)<0?[...p].reverse():p;c.moveTo(...q[0]);for(let i=1;i<q.length;i++)c.lineTo(...q[i]);c.closePath()}}
+function bounds(a,list=layers(a,a.o)){let all=[...corners(a),...list.flatMap(q=>q.p)],x=all.map(p=>p[0]),y=all.map(p=>p[1]);return [min(...x),min(...y),max(...x),max(...y)]}
+const hiddenBy=(ops,i)=>{let o=ops[i];return o.k!=='r'&&ops.some((f,j)=>j>i&&f.k==='b'&&o.x*f.x+o.y*f.y>f.d)}
+function tapeArt(o){
+ let len=hypot(o.u,o.v);c.save();c.translate(o.x,o.y);c.rotate(atan2(o.v,o.u));rect(-len/2,-10,len,20,tapeCols[o.c],2);rect(-len/2,-4,len,3,'#ffffff66');c.restore()}
+function ribbonArt(o,polys){
+ c.save();trace(polys);c.clip();c.translate(o.x,o.y);c.rotate(o.w);rect(-700,-12,1400,24,ribbons[o.c]);rect(-700,-7,1400,4,'#ffffff55');rect(-700,10,1400,2,'#00000022');c.restore()}
+function tagArt(a){
+ c.save();c.translate(...a.tag);c.rotate(-.13);line(-48,0,-70,-26,oak,3);rect(-58,-17,122,42,'#00000025',8);rect(-60,-21,122,42,cream,8);oval(-49,0,4,4,oak);txt('Til '+a.til,6,1,a.til.length>7?16:19);c.restore()}
+function packArt(a,ops=a.o){
+ let list=layers(a,ops),polys=[...list.map(q=>q.p),corners(a)],img=pattern(a.p)
+ c.save();c.translate(4,7);trace(polys);c.fillStyle='#3a201a38';c.fill();c.restore()
+ function sheet(q){
+ c.save();trace([q.p]);c.clip();c.transform(...q.m);c.drawImage(img,0,0,450,440,SHEET[0],SHEET[1],450,460);c.restore()
+ trace([q.p]);if(!q.up){c.fillStyle='rgba(255,247,228,.86)';c.fill()}
+ c.strokeStyle='#00000030';c.lineWidth=1.6;c.stroke()}
+ for(let q of list)if(q.k<0)sheet(q)
+ c.save();c.translate(a.x,a.y);c.rotate(a.r);rect(-72,-50,152,114,'#3a201a30',10);rect(-76,-57,152,114,'#e9c08c',10);rect(-70,-51,140,102,'#f7dcae',8);goods(a.v.i,a.v.j,0,-1,102);c.restore()
+ ops.forEach((o,i)=>{
+ if(o.k==='b'){for(let q of list)if(q.k===i)sheet(q);return}
+ if(o.k==='r')return ribbonArt(o,polys)
+ if(hiddenBy(ops,i))return
+ if(o.k==='t')tapeArt(o)
+ if(o.k==='w')bow(o.x,o.y,.35+o.z*.17,ribbons[o.c])
+ if(o.k==='s'){c.save();c.translate(o.x,o.y);c.rotate(o.r);txt(o.e,0,0,34);c.restore()}})
+ if(a.til)tagArt(a)}
+// Tegner pakken til et eget bilde, så den ikke må bygges opp på nytt i hvert skjermbilde.
+function packImage(a,k=document.createElement('canvas'),ops=a.o){
+ k.width=900;k.height=768;let old=c;c=k.getContext('2d');c.scale(1.5,1.5);packArt(a,ops);c=old;return k}
+// Hvor mye av gaven som fortsatt synes, fra 0 til 1.
+function peeking(a){
+ let top=layers(a,a.o).filter(q=>q.k>=0),seen=0,n=0
+ for(let i=-5;i<=5;i++)for(let j=-4;j<=4;j++){let u=i*14.4,v=j*13.5,x=a.x+u*cos(a.r)-v*sin(a.r),y=a.y+u*sin(a.r)+v*cos(a.r);n++;if(!top.some(q=>within(q.p,x,y)))seen++}
+ return seen/n}
+const snapTo=w=>{let q=round(w/(PI/4)),e=abs(w-q*PI/4);return e<(q%2?.12:.22)?q*PI/4:w}
+let shownGift={}
+function giftArt(g,x,y,k){
+ if(!g.o)return oldGift(g,x,y,k)
+ if(shownGift.g!==g)shownGift={g,k:packImage(g,shownGift.k),b:bounds(g)}
+ let img=shownGift
+ let [l,t,r,b]=img.b,z=min(k*230/(r-l),k*225/(b-t),1.9)
+ c.drawImage(img.k,x-(l+r)/2*z,y-(t+b)/2*z,600*z,512*z)}
 function folding(){
- let a=s.wrap,hold=null,f=0,snip=0,buttons=[],big=a.n>2?1.45:1 // ferdig brettet pakke vises større
- const place=e=>{let [x,y]=coords(e);return big>1?[(x-300)/big+300,(y-295)/big+270]:[x,y]}
- panel('Pakkestasjonen · '+(a.n+1)+' av '+steps.length,steps[a.n][1],true);$('overlay').classList.add('pack')
+ let a=s.wrap,hold=null,buttons=[],dirty=true,img=document.createElement('canvas'),zoomTo=[1,300,256],cam=[1,300,256],snip=0
+ panel(a.n?'Pakk gaven':'Klipp papiret','',true);$('overlay').classList.add('pack')
+ const note=t=>{$('info').textContent=t}
+ const place=e=>{let [x,y]=coords(e);return [(x-300)/cam[0]+cam[1],(y-256)/cam[0]+cam[2]]}
  const mark=()=>{for(let [b,on] of buttons)b.classList.toggle('active',on())}
  function choice(t,fn,on,name){let b=btn(t,()=>{fn();save();mark()},true,'tools');buttons.push([b,on]);if(name)b.setAttribute('aria-label',name);return b}
- if(a.n>=4&&a.n<=5)ribbons.forEach((col,i)=>{let b=choice(' ',()=>a.rib=i,()=>a.rib===i,['Gult','Rødt','Blått','Grønt','Rosa','Hvitt'][i]+' bånd');b.style.background=col;b.className='swatch'})
- if(a.n===6){
- stickers.forEach((e,i)=>choice(e,()=>sticker=i,()=>sticker===i))
- choice('Angre',()=>a.st.pop(),()=>false)
- let gap=document.createElement('span');gap.style.flexBasis='100%';$('tools').append(gap)
- for(let n of people)choice('Til '+n,()=>{a.til=a.til===n?'':n;sound('kloss')},()=>a.til===n)
+ const swatches=(cols,get,set)=>cols.forEach((col,i)=>{let b=choice(' ',()=>set(i),()=>get()===i,'Farge '+(i+1));b.style.background=col.slice(0,7);b.className='swatch'})
+ const gap=()=>{let e=document.createElement('span');e.style.flexBasis='100%';$('tools').append(e)}
+ function changed(){dirty=true;save();focus()}
+ function focus(){
+ if(a.n<2||tool==='brett')return zoomTo=[1,300,256]
+ let [l,t,r,b]=bounds(a);zoomTo=[clamp(min(470/(r-l),400/(b-t)),1,2.1),(l+r)/2,(t+b)/2]}
+ function menus(){
+ $('tools').replaceChildren();$('choices').replaceChildren();buttons=[]
+ $('heading').textContent=a.n===0?'Klipp papiret':a.n===1?'Legg gaven':'Pakk gaven'
+ if(a.n===0)note('Sett saksa der du vil klippe, og dra bortover.')
+ if(a.n===1){
+ note('Dra gaven dit du vil ha den på papiret.')
+ btn('↻ Snu gaven',()=>{a.r=(a.r+PI/4)%tau;if(a.on)settle();sound('kloss',1.2);changed()},true)
+ btn('👐 Begynn å brette',()=>{if(!a.on)return note('Legg gaven på papiret først.');a.n=2;tool='brett';menus();changed()})}
+ if(a.n===2){
+ note(tools[tool][1])
+ for(let id in tools)choice(tools[id][0],()=>{tool=id;menus();focus()},()=>tool===id)
+ gap()
+ if(tool==='teip')swatches(tapeCols,()=>tapeCol,i=>tapeCol=i)
+ if(tool==='baand'||tool==='bue')swatches(ribbons,()=>ribbonCol,i=>ribbonCol=i)
+ if(tool==='pynt')stickers.forEach((e,i)=>choice(e,()=>sticker=i,()=>sticker===i))
+ if(tool==='lapp')for(let n of people)choice('Til '+n,()=>{a.til=a.til===n?'':n;if(!a.tag)a.tag=[a.x+30,a.y+45];sound('kloss');changed()},()=>a.til===n)
+ btn('↶ Angre',()=>{if(a.o.length)a.o.pop();else{a.n=1;menus()}sound('papir',1.2);changed()},true)
  btn('🎉 Ferdig!',finish)}
- mark()
- btn('Begynn på nytt',()=>{s.stock.push(a.v);if(a.p.i===1)s.stock.push(a.p);s.wrap=null;wrap()},true);back()
- function next(){a.n++;hold=null;burst(300,270,24);sound('kloss',1.25);folding()}
+ btn('Begynn på nytt',()=>{if(!a.v.gratis)s.stock.push(a.v);if(a.p.i===1)s.stock.push(a.p);s.wrap=null;wrap()},true);back();mark()}
+ // Hele gaven skal ligge på arket.
+ function settle(){
+ let q=corners(a),[l,t,w]=SHEET,xs=q.map(p=>p[0]),ys=q.map(p=>p[1])
+ a.x+=max(0,l+6-min(...xs))-max(0,max(...xs)-(l+w-6));a.y+=max(0,t+6-min(...ys))-max(0,max(...ys)-(a.cut-6))}
  function finish(){
- s.gifts.push({v:a.v,p:a.p,rib:a.rib,st:a.st,til:a.til});s.wrap=null;sound('gave')
+ let {v,p,cut,x,y,r,o,til,tag}=a,peek=peeking(a)
+ s.gifts.push({v,p,cut,x,y,r,o,til,tag});s.wrap=null;sound('gave')
  let n=s.gifts.length,g=s.gifts[n-1],shown=0,wait=0
- panel('Hurra, Ludvig!',(g.til?'Gaven til '+g.til+' er klar! ':'')+'Du har pakket '+n+(n===1?' gave!':' gaver!'),true)
- anim=dt=>{c=dc;bench(7);shown+=dt;wait-=dt;if(wait<0&&shown<5){wait=.45;burst(120+shown*137%360,190,22)}
- let hop=abs(sin(shown*4))*Math.max(0,1-shown/6);giftArt(g,300,300-hop*45,1.35);drawBits(dt);c=ctx}
+ panel('Hurra, Ludvig!',(til?'Gaven til '+til+' er klar! ':'')+(peek>.12?'Den titter litt ut, hihi! ':'')+'Du har pakket '+n+(n===1?' gave!':' gaver!'),true)
+ anim=dt=>{c=dc;bench(-1);shown+=dt;wait-=dt;if(wait<0&&shown<5){wait=.45;burst(120+shown*137%360,190,22)}
+ let hop=abs(sin(shown*4))*max(0,1-shown/6);giftArt(g,300,300-hop*45,1.35);drawBits(dt);c=ctx}
  if(wrappable().length)btn('🎁 Pakk en til',wrap)
  btn('Mine gaver',()=>presents(),true);btn('Ferdig',dismiss)}
+ // Brettet som svarer til et drag fra p til q. Brettelinja stopper ved kanten av gaven.
+ function crease(p,q){
+ let len=hypot(p[0]-q[0],p[1]-q[1]);if(len<14)return null
+ let w=snapTo(atan2(p[1]-q[1],p[0]-q[0])),x=cos(w),y=sin(w)
+ let d=max((p[0]+q[0])/2*x+(p[1]+q[1])/2*y,...corners(a).map(k=>k[0]*x+k[1]*y+2))
+ return p[0]*x+p[1]*y-d>6?{k:'b',x,y,d}:null}
+ const onPack=(x,y)=>within(corners(a),x,y)||layers(a,a.o).some(q=>within(q.p,x,y))
+ function add(o){
+ if(a.o.length>=90){note('Pakken er helt full av pynt! Trykk Ferdig.');return false}
+ a.o.push(o);changed();return true}
  function paint(dt){
- c=dc;bench(a.n);bounce=max(0,bounce-dt*4);c.save();if(big>1){c.translate(300,295);c.scale(big,big);c.translate(-300,-270)}
- let act=hold?hold.q:null,F=hold?f:0,side=a.n===2&&act?act[4]:-1
+ c=dc;bench(null);for(let i=0;i<3;i++)cam[i]+=(zoomTo[i]-cam[i])*min(1,dt*9)
+ c.save();c.translate(300,256);c.scale(cam[0],cam[0]);c.translate(-cam[1],-cam[2])
  if(a.n===0){
- let x=75+450*F,cutX=clamp(x,95,505)
- rect(99,106,410,398,'#3a201a30',4);paperRect(a.p,95,100,410,340)
- paperRect(a.p,cutX,440,505-cutX,60,.05);if(cutX>95){c.save();c.translate(0,12);paperRect(a.p,95,440,cutX-95,58,.14);c.restore()}
- c.setLineDash([10,9]);line(x,440,520,440,'#fffdf0',4);c.setLineDash([]);scissors(x,440,hold?abs(sin(F*42)):.5+.4*sin(time*3))
- }else if(a.n<3){
- let on=k=>a.f.includes(k)||side===k&&F>0,L=on(2)?200:95,R=on(3)?400:505,T=on(1)?195:100,B=on(0)?345:440
- rect(L+4,T+6,R-L,B-T,'#3a201a30',4);paperRect(a.p,L,T,R-L,B-T,0,true)
- let gx=300,gy=270;if(a.n===1){gx=75+225*F;gy=425-155*F}
- if(a.n===2||F>.5)rect(204,199,192,142,'#e9c08c',10)
- goods(a.v.i,a.v.j,gx,gy+(a.n===2?sin(time*3)*2:0),a.n===1&&!hold?112+sin(time*4)*6:128)
- const flap=(k,t)=>{let o=1-2*t,dark=.05+.16*(1-abs(o))
- let e=k===0?345+95*o:k===1?195-95*o:k===2?200-105*o:400+105*o,h=[345,195,200,400][k]
- if(k<2){paperRect(a.p,L,min(e,h),R-L,abs(e-h),dark,o>0);line(L,e,R,e,'#00000026',3)}
- else{paperRect(a.p,min(e,h),T,abs(e-h),B-T,dark,o>0);line(e,T,e,B,'#00000026',3)}}
- for(let k of a.f)flap(k,1);if(side>=0&&F>0)flap(side,F)
+ let y=hold?hold.y:a.cut,x=hold?max(75,hold.x):75,im=pattern(a.p)
+ rect(80,48,450,460,'#3a201a30',4);c.drawImage(im,0,0,450,440,75,40,450,460)
+ rect(75,y,x-75,504-y,'#d99b63');c.save();c.translate(0,12);c.beginPath();c.rect(75,y,x-75,500-y);c.clip();c.drawImage(im,0,0,450,440,75,40,450,460);rect(75,y,x-75,500-y,'#1e0f2833');c.restore()
+ c.setLineDash([10,9]);line(x,y,532,y,'#243d43',6);line(x,y,532,y,'#fffdf0',3);c.setLineDash([])
+ if(!hold){oval(70,y,40+3*sin(time*4),40+3*sin(time*4),'#fffbdfcc');txt('↕',22,y,30)}
+ scissors(max(70,x),y,hold?abs(sin(x*.08)):.5+.4*sin(time*3))
  }else{
- oval(300,352,118,16,'#3a201a40');paperRect(a.p,200,195,200,150);line(300,195,300,345,'#0000001c',3);line(200,268,400,268,'#00000014',3)
- dressing(a);band(a,a.b>0||a.n>4?1:a.n===4?F:0,a.b>1||a.n>4?1:a.n===4&&a.b===1?F:0);trimmings(a)
- if(a.n===5&&!a.k)bow(300,270,.3+.05*sin(time*6),ribbons[a.rib])}
- for(let q of act?[act]:moves(a)){
- let [x,y,u,v]=q,px=x+(u-x)*F,py=y+(v-y)*F,r=30+(hold?4:3*sin(time*5))
- if(a.n!==0){c.setLineDash([9,10]);line(px,py,u,v,'#273447aa',5);c.setLineDash([]);oval(u,v,15,15,'#fff9dccc');oval(u,v,7,7,mint)}
- if(a.n===1){c.strokeStyle='#fffbdf';c.lineWidth=5;c.beginPath();c.arc(px,py,62,0,tau);c.stroke()}
- if(a.n===2){oval(px,py,r,r,'#fffbdf');txt(['↑','↓','→','←'][q[4]],px,py,36)}
- if(a.n===4){oval(px,py,r,r,ribbons[a.rib]);oval(px,py,r*.62,r*.62,'#00000022');oval(px,py,r*.3,r*.3,cream)}}
- if(a.n===3)for(let [x,y] of dots(a)){let r=21+4*sin(time*5);oval(x,y,r,r,'#fffbdfdd');oval(x,y,9,9,'#e5413c')}
+ let fold=hold?.k==='brett'?crease(hold.p,hold.q):null
+ if(dirty){packImage(a,img,fold?[...a.o,fold]:a.o);dirty=false}
+ if(a.n===1&&!a.on&&!hold){oval(a.x,a.y,112+5*sin(time*4),86+5*sin(time*4),'#fffbdf66')}
+ c.drawImage(img,0,0,600,512)
+ if(hold?.k==='teip'){let {p,q}=hold;tapeArt({x:(p[0]+q[0])/2,y:(p[1]+q[1])/2,u:q[0]-p[0],v:q[1]-p[1],c:tapeCol})}
+ if(hold?.k==='baand'&&hold.far>18)ribbonArt({...ribbonLine(hold),c:ribbonCol},[...layers(a,a.o).map(q=>q.p),corners(a)])
+ if(hold?.k==='brett'){let [x,y]=hold.q;oval(x,y,24,24,'#fffbdfaa');txt('👆',x+4,y+8,30)}}
  drawBits(dt);c.restore()
- if(bubble){bubble.t-=dt;rect(150,86,300,46,cream,20);poly([[285,130],[315,130],[300,150]],cream);txt(bubble.s,300,109,23);if(bubble.t<0)bubble=null}
+ if(bubble){bubble.t-=dt;rect(130,14,340,46,cream,20);poly([[285,58],[315,58],[300,78]],cream);txt(bubble.s,300,37,23);if(bubble.t<0)bubble=null}
  c=ctx}
- anim=paint;paint(0)
- function progress(e){let [p,q]=place(e),[x,y,u,v]=hold.q;return clamp(((p-x)*(u-x)+(q-y)*(v-y))/((u-x)**2+(v-y)**2),0,1)}
+ const ribbonLine=h=>({k:'r',x:(h.p[0]+h.q[0])/2,y:(h.p[1]+h.q[1])/2,w:snapTo(atan2(h.q[1]-h.p[1],h.q[0]-h.p[0]))})
+ menus();focus();cam=[...zoomTo];anim=paint;paint(0)
  desk.onpointerdown=e=>{
  if(hold)return
- let [x,y]=place(e),near=(list,r)=>list.map(q=>[hypot(q[0]-x,q[1]-y),q]).filter(q=>q[0]<r).sort((a,b)=>a[0]-b[0])[0]?.[1]
- let q=near(moves(a),95)
- if(q){hold={id:e.pointerId,q};f=0;snip=0;desk.setPointerCapture(e.pointerId);return}
- q=near(dots(a),a.n===5?150:75)
- if(q&&a.n===3){a.t.push(q[2]);sound('kloss',1+a.t.length*.18);burst(q[0],q[1],7,['#fffbe8']);save();if(a.t.length===3)next()}
- else if(q){a.k++;bounce=1;sound('kloss',.9+a.k*.17);burst(300,270,8,[ribbons[a.rib]]);save();if(a.k===5)next()}
- else if(a.n===6&&x>195&&x<405&&y>190&&y<350){
- if(a.st.length>=40)return void($('info').textContent='Gaven er full av pynt! Trykk Ferdig.')
- a.st.push({e:stickers[sticker],x:round(clamp(x,215,385)),y:round(clamp(y,210,330)),r:round(sin(a.st.length*2.3+x)*40)/100});sound('kloss',1.5);burst(x,y,6);save()}}
- desk.onpointermove=e=>{if(e.pointerId!==hold?.id)return;f=progress(e)
- if(a.n===0&&floor(f*9)>snip){snip=floor(f*9);sound('papir',1.8);burst(75+450*f,440,3,['#fff6d6'])}}
- desk.onpointercancel=()=>{hold=null}
+ let [x,y]=place(e),h={id:e.pointerId,p:[x,y],q:[x,y],far:0}
+ if(a.n===0){if(x>230)return note('Begynn på venstre side av papiret.');h.y=clamp(y,290,480);h.x=75;snip=0}
+ else if(a.n===1){if(hypot(x-a.x,y-a.y)>110)return note('Ta tak i gaven og dra den.');h.off=[a.x-x,a.y-y]}
+ else{
+ h.k=tool
+ if(tool==='brett'){
+ if(within(corners(a),x,y))return note('Ta tak i papiret utenfor gaven, ved en kant eller et hjørne.')
+ if(!onPack(x,y))return note('Ta tak i kanten av papiret og dra.')
+ if(a.o.filter(o=>o.k==='b').length>=14)return note('Papiret er brettet så mye det går. Prøv teip eller bånd!')}
+ else if(tool==='bue'||tool==='pynt'){
+ let kind=tool==='bue'?'w':'s'
+ h.o=a.o.map((o,i)=>[hypot(o.x-x,o.y-y),o,i]).filter(q=>q[1].k===kind&&q[0]<(kind==='w'?42:20)&&!hiddenBy(a.o,q[2])).sort((u,v)=>u[0]-v[0])[0]?.[1]
+ if(!h.o&&!onPack(x,y))return note('Trykk på pakken.')}
+ else if(tool==='lapp'&&!a.til)return note('Velg først hvem gaven er til.')
+ else if(tool==='teip'||tool==='baand')h.k=tool}
+ hold=h;desk.setPointerCapture(e.pointerId)}
+ desk.onpointermove=e=>{
+ if(e.pointerId!==hold?.id)return
+ let [x,y]=place(e),h=hold;h.q=[x,y];h.far=max(h.far,hypot(x-h.p[0],y-h.p[1]))
+ if(a.n===0){h.x=clamp(max(h.x,x),75,530);if(floor(h.x/45)>snip){if(snip)sound('papir',1.8);snip=floor(h.x/45);burst(h.x,h.y,3,['#fff6d6'])}}
+ else if(a.n===1){a.x=clamp(x+h.off[0],60,540);a.y=clamp(y+h.off[1],50,470);dirty=true}
+ else if(h.k==='brett')dirty=true
+ else if(h.o&&h.far>10&&onPack(x,y)){h.o.x=x;h.o.y=y;dirty=true}
+ else if(h.k==='lapp'){a.tag=[x,y];dirty=true}}
+ desk.onpointercancel=()=>{hold=null;dirty=true}
  desk.onpointerup=e=>{
  if(e.pointerId!==hold?.id)return
- let done=progress(e)>.6,q=hold.q;hold=null;if(!done)return
- if(a.n===2){a.f.push(q[4]);sound('papir',.9+a.f.length*.12);bubble={s:giggles[a.f.length-1],t:1.7};save();if(a.f.length===4)next()}
- else if(a.n===4){a.b++;sound('papir',1.4);save();if(a.b===2)next()}
- else next()}
+ desk.onpointermove(e);let h=hold,[x,y]=h.q;hold=null;dirty=true
+ if(a.n===0){if(h.x<430)return note('Klipp helt over til den andre siden.');a.cut=round(h.y);a.n=1;a.on=0;a.x=110;a.y=430;a.r=0;sound('kloss',1.25);burst(300,h.y,24);menus();changed()}
+ else if(a.n===1){a.on=1;settle();sound('kloss');note('Fint! Flytt den, snu den eller begynn å brette.');changed()}
+ else if(h.k==='brett'){
+ let f=crease(h.p,h.q);if(!f)return note('Dra kanten litt lenger inn mot gaven.')
+ if(!add(f))return
+ let n=a.o.filter(o=>o.k==='b').length,seen=peeking(a);sound('papir',.85+n%6*.1)
+ if(seen<.03&&!a.gone){a.gone=1;bubble={s:'Nå ser du meg ikke!',t:2};burst(a.x,a.y,24)}else bubble={s:giggles[n%giggles.length],t:1.6}}
+ else if(h.k==='teip'){
+ let u=x-h.p[0],v=y-h.p[1],m=[(x+h.p[0])/2,(y+h.p[1])/2];if(hypot(u,v)<30){let w=atan2(v,u);u=cos(h.far<8?0:w)*56;v=sin(h.far<8?0:w)*56}
+ if(!onPack(...m))return note('Sett teipen på pakken.')
+ if(add({k:'t',x:m[0],y:m[1],u,v,c:tapeCol})){sound('papir',1.5);burst(...m,5,['#fffbe8'])}}
+ else if(h.k==='baand'){
+ if(h.far<18)return note('Dra fingeren på tvers av pakken.')
+ if(add({...ribbonLine(h),c:ribbonCol}))sound('papir',1.3)}
+ else if(h.k==='bue'){
+ if(h.o){if(h.far<=10){h.o.z=h.o.z%6+1;h.o.c=ribbonCol}}
+ else if(!add({k:'w',x,y,z:3,c:ribbonCol}))return
+ sound('kloss',h.o?.8+h.o.z*.13:1.3);burst(x,y,8,[ribbons[ribbonCol]]);changed()}
+ else if(h.k==='pynt'){
+ if(h.o&&h.far>10)return changed()
+ if(add({k:'s',e:stickers[sticker],x,y,r:round(sin(a.o.length*2.3+x)*40)/100})){sound('kloss',1.5);burst(x,y,6)}}
+ else if(h.k==='lapp'){a.tag=[x,y];sound('kloss');changed()}}
 }
 function presents(i=s.gifts.length-1){
  let n=s.gifts.length;i=(i+n)%max(1,n);let g=s.gifts[i]
