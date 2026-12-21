@@ -37,6 +37,7 @@ article button.alt{background:#b9e6d7}article button.active{outline:3px solid #1
 .work #info{margin:4px;font-size:14px}
 @media(min-aspect-ratio: 11/10){#overlay.work article{width:min(99vw,1100px)}.work #desk{float:left;width:min(56%,85vh);width:min(56%,85dvh);margin-right:10px}.work #tools{padding:6px}.work #choices{padding:8px}}
 @media(max-width:460px){.work button{font-size:12px;padding:6px 7px;min-height:34px}.work #desk{width:min(100%,45vh);width:min(100%,45dvh)}}
+@media(max-height:760px) and (max-aspect-ratio:11/10){.work h2{display:none}.work #desk{width:min(100%,38vh);width:min(100%,38dvh)}.work #tools{margin-bottom:5px}.work button{min-height:32px}}
 </style>
 <canvas id=scene></canvas>
 <header><button id=guide></button><b id=money></b><button id=menu>🎒</button></header>
@@ -525,7 +526,7 @@ function coords(e){
  let r=desk.getBoundingClientRect();return [(e.clientX-r.left)*600/r.width,(e.clientY-r.top)*512/r.height]}
 const palette=[0xe44732,0xffc024,0x1685cc,0x21a567,0xf181a5,0xfff7dc,0x8845a1,0x78432e]
 const kits=[
- {'Kloss':[1,1,1],'Dobbel':[2,1,1],'Bred':[2,2,1],'Vegg':[4,1,1],'Søyle':[1,1,3],'Gulv':[4,4,.5],'Balkong':[3,2,.5]},
+ {'Kloss':[1,1,1],'Dobbel':[2,1,1],'Bred':[2,2,1],'Vegg':[4,1,1],'Søyle':[1,1,3],'Gulv':[4,4,.5],'Balkong':[3,2,.5],'Bunnplate':[12,12,.5]},
  {'Skråtak':[2,2,1.5],'Møne':[2,1,1],'Vindu':[2,1,2],'Dør':[2,1,3],'Trapp':[2,4,3],'Gjerde':[3,1,1],'Bue':[4,1,3]},
  {'Sofa':[3,1,1.5],'Seng':[2,3,1],'Bord':[2,2,1],'Stol':[1,1,1.5],'Hylle':[2,1,2],'Lampe':[1,1,2],'Blomst':[1,1,1.5]}]
 const sizes=Object.assign({},...kits)
@@ -652,6 +653,44 @@ function example(){
 function intersects(a,b){
  let [w,l,h]=dims(a),[W,L,H]=dims(b)
  return a.x<b.x+W&&b.x<a.x+w&&a.z<b.z+L&&b.z<a.z+l&&a.y<b.y+H&&b.y<a.y+h}
+const flat=['Gulv','Balkong']
+// Hvor mye av kanten til a som ligger inntil et felt på w × l.
+function contact(a,x,z,w,l){
+ let [W,L]=dims(a),side=0
+ if(a.x+W===x||x+w===a.x)side+=max(0,min(z+l,a.z+L)-max(z,a.z))
+ if(a.z+L===z||z+l===a.z)side+=max(0,min(x+w,a.x+W)-max(x,a.x))
+ return side}
+// Finner beste ledige plass til b. X,Z er ruta man trykket på, Y er toppen av delen under og u,v er det nøyaktige punktet.
+function settle(b,ls,X,Z,Y,u,v,base){
+ let [w,l]=dims(b),best=null,score=-1e9
+ const free=(x,z,y)=>!ls.some(a=>intersects(a,{...b,x,z,y}))
+ const consider=(x,z,y,n)=>{if(n>score&&free(x,z,y)){score=n;best={x,z,y}}}
+ if(b.type==='Bunnplate'){
+ let y=base?Y:height(ls);while(!free(0,0,y))y+=.5
+ return {x:0,z:0,y}}
+ if(flat.includes(b.type)){
+ // Trykk på et gulv: legg det nye kant i kant i samme høyde.
+ if(base&&flat.includes(base.type)){
+ let level=ls.filter(a=>flat.includes(a.type)&&a.y===base.y)
+ for(let x=0;x<=12-w;x++)for(let z=0;z<=12-l;z++)if(contact(base,x,z,w,l))
+ consider(x,z,base.y,level.reduce((n,a)=>n+contact(a,x,z,w,l),0)+(x===base.x||z===base.z?2:0)-hypot(x+w/2-u,z+l/2-v))
+ if(best)return best}
+ // Ellers: dekk ruta, og velg plassen som hviler på mest og passer inntil andre gulv.
+ for(let x=max(0,X-w+1);x<=min(X,12-w);x++)for(let z=max(0,Z-l+1);z<=min(Z,12-l);z++){
+ let n=-.01*(X-x+Z-z)
+ if(!Y)n+=(x===0||x+w===12?l:0)+(z===0||z+l===12?w:0)
+ for(let a of ls){
+ let [W,L,H]=dims(a)
+ if(a.y===Y&&flat.includes(a.type))n+=contact(a,x,z,w,l)
+ if(Y&&a.y+H===Y)n+=max(0,min(x+w,a.x+W)-max(x,a.x))*max(0,min(z+l,a.z+L)-max(z,a.z))}
+ consider(x,z,Y,n)}
+ if(best)return best}
+ // Vanlige deler: ruta man trykket på, ellers nærmeste ledige rute oppå samme del.
+ let x0=clamp(X,0,12-w),z0=clamp(Z,0,12-l),[W,L]=base?dims(base):[12,12],a=base||{x:0,z:0}
+ for(let x=0;x<=12-w;x++)for(let z=0;z<=12-l;z++){
+ let d=hypot(x-x0,z-z0)
+ if(d<3&&x<a.x+W&&a.x<x+w&&z<a.z+L&&a.z<z+l)consider(x,z,Y,-d)}
+ return best}
 function bindOrbit(paint,tap){
  let points=new Map(),moved=false
  function span(){let [a,b]=[...points.values()];return max(1,hypot(a[0]-b[0],a[1]-b[1]))}
@@ -673,53 +712,74 @@ function build(){
  mode="Bygg";
  panel('Lekerommet','Dra for å snu kameraet. Trykk på plata eller en kloss for å bygge.',true)
  $('overlay').classList.add('work')
- let selected=-1,buttons=[],sell,level,turnBtn
+ let selected=-1,active=-1,buttons=[],nudges=[],sell,level,turnBtn
  function note(t){$('info').textContent=t}
  function paint(){
- toyScene(s.blocks)
+ let view=toyScene(s.blocks),b=s.blocks[selected<0?active:selected]
+ if(b&&b.y<cut)outline(b,view)
+ for(let n of nudges)n.style.opacity=b?1:.4
  for(let [b,active] of buttons)b.classList.toggle('active',active())
  turnBtn.textContent='↻ '+rotation*90+'°'
  level.textContent=cut===99?'Alle lag':'Under '+cut
  sell.textContent='🏷 Selg · '+price(s.blocks)+' kr'
  }
- function commit(ls){undo.push(s.blocks);if(undo.length>64)undo.shift();s.blocks=ls;selected=-1;sound('kloss');save();paint()}
+ function outline(b,view){
+ let [w,l,h]=dims(b),P=(i,j,k)=>view(b.x+i*w,b.y+k*h,b.z+j*l).slice(0,2);c=dc
+ for(let [col,size] of [['#203e4d',5],['#fffbe0',2.5]])for(let i of [0,1])for(let j of [0,1]){
+ line(...P(0,i,j),...P(1,i,j),col,size);line(...P(i,0,j),...P(i,1,j),col,size);line(...P(i,j,0),...P(i,j,1),col,size)}
+ c=ctx}
+ // Flytter siste (eller valgte) del ett hakk slik det ser ut på skjermen, og hopper over opptatte plasser.
+ function nudge(right,down,up){
+ let i=selected<0?active:selected,b=s.blocks[i]
+ if(!b)return note('Sett en del på plata først, eller velg en del med Flytt.')
+ let co=cos(yaw),si=sin(yaw),dx=0,dz=0,[w,l,h]=dims(b),n={...b}
+ if(abs(co)>=abs(si)){dx=right*Math.sign(co);dz=down*Math.sign(co)}else{dz=-right*Math.sign(si);dx=down*Math.sign(si)}
+ do{n.x+=dx;n.z+=dz;n.y+=up*.5
+ if(n.x<0||n.z<0||n.x+w>12||n.z+l>12||n.y<0||n.y+h>32)return note('Lenger går det ikke den veien.')
+ }while(s.blocks.some((a,j)=>j!==i&&intersects(a,n)))
+ if(n.y>=cut)return note('Vis neste lag før du flytter høyere.')
+ commit(s.blocks.map((a,j)=>j===i?n:a),i)}
+ function commit(ls,now=-1){undo.push(s.blocks);if(undo.length>64)undo.shift();s.blocks=ls;selected=-1;active=now;sound('kloss');save();paint()}
  function tap(x,y){
  let idx=owner[round(y)*600+round(x)]
  if(idx==null||idx===-2)return note('Trykk på den grønne plata eller på en kloss.')
  if(mode==='Slett'){if(idx>=0)commit(s.blocks.filter((_,i)=>i!==idx));return}
- if(mode==='Flytt'&&selected<0){if(idx>=0){selected=idx;note(s.blocks[idx].type+' valgt. Trykk på det nye stedet.')}return}
+ if(mode==='Flytt'&&selected<0){if(idx>=0){selected=idx;note(s.blocks[idx].type+' valgt. Trykk på det nye stedet, eller bruk pilene.');paint()}return}
  if(mode==='Panorer')return
- if(selected>=0&&idx===selected){selected=-1;return note('Flytting avbrutt.')}
+ if(selected>=0&&idx===selected){selected=-1;paint();return note('Flytting avbrutt.')}
  let base=s.blocks[idx],Y=base?base.y+dims(base)[2]:0
  let scale=zoom*min(31,455/(17*sin(angle)+height(s.blocks)*cos(angle)+1))
  let u=(x-300-panX)/scale,d=((y-270-panY)/scale+(Y-height(s.blocks)*.45)*cos(angle))/sin(angle)
- let X=floor(6+u*cos(yaw)+d*sin(yaw)),Z=floor(6-u*sin(yaw)+d*cos(yaw))
+ let px=6+u*cos(yaw)+d*sin(yaw),pz=6-u*sin(yaw)+d*cos(yaw),X=clamp(floor(px),0,11),Z=clamp(floor(pz),0,11)
  if(base){let [w,l]=dims(base);X=clamp(X,base.x,base.x+w-1);Z=clamp(Z,base.z,base.z+l-1)}
  let b=selected<0?{type:part,r:rotation,color:tint}:{...s.blocks[selected]}
- let [w,l,h]=dims(b);b.x=clamp(X,0,12-w);b.z=clamp(Z,0,12-l);b.y=Y
- let ls=s.blocks.filter((_,i)=>i!==selected)
- if(Y>=cut)return note('Vis neste lag før du bygger høyere.')
- if(Y+h>32)return note('Du har nådd toppen! Bygg videre ved siden av.')
- if(ls.some(a=>intersects(a,b)))return note('Her er det opptatt. Velg en annen plass.')
+ let ls=s.blocks.filter((_,i)=>i!==selected),spot=settle(b,ls,X,Z,Y,px,pz,base)
+ if(!spot)return note('Her er det opptatt. Velg en annen plass.')
+ Object.assign(b,spot)
+ if(b.y>=cut)return note('Vis neste lag før du bygger høyere.')
+ if(b.y+dims(b)[2]>32)return note('Du har nådd toppen! Bygg videre ved siden av.')
  if(selected<0&&s.blocks.length>=600)return note('Plata har plass til 600 deler. Selg når du er klar.')
- commit([...ls,b]);note(b.type+' på plass! '+ls.length+' andre deler. Dra for å snu.')
+ commit([...ls,b],ls.length);note(b.type+' på plass! Juster med pilene.')
  }
  function tool(t,fn,active=()=>false){let b=btn(t,fn,true,'tools');buttons.push([b,active]);return b}
  function setup(){
- $('tools').replaceChildren();buttons=[]
+ $('tools').replaceChildren();buttons=[];nudges=[]
+ for(let [t,name,...way] of [['←','Flytt til venstre',-1,0,0],['↑','Flytt bakover',0,-1,0],['↓','Flytt framover',0,1,0],['→','Flytt til høyre',1,0,0],['⤒ Opp','Flytt opp',0,0,1],['⤓ Ned','Flytt ned',0,0,-1]]){
+ let b=btn(t,()=>nudge(...way),true,'tools');b.setAttribute('aria-label',name);nudges.push(b)}
+ row()
  for(let [i,name] of ['Klosser','Hus','Møbler'].entries())tool(name,()=>{category=i;mode='Bygg';selected=-1;part=Object.keys(kits[i])[0];setup()},()=>category===i)
  tool('−',()=>{zoom=max(.45,zoom*.8);paint()});tool('+',()=>{zoom=min(3.8,zoom*1.25);paint()})
  tool('Oversikt',()=>{resetCamera();paint()})
  function row(){let e=document.createElement('span');e.style.flexBasis='100%';$('tools').append(e)}
  row()
- for(let k of Object.keys(kits[category]))tool(k,()=>{mode='Bygg';part=k;selected=-1;note(k+' · '+dims({type:k,r:rotation}).join(' × ')+'. Trykk der delen skal stå.');paint()},()=>part===k&&mode==='Bygg')
+ for(let k of Object.keys(kits[category]))tool(k,()=>{mode='Bygg';part=k;selected=-1;note(k==='Bunnplate'?'Bunnplate · Trykk på bygget for et helt gulv.':k+' · '+dims({type:k,r:rotation}).join(' × ')+'. Trykk der delen skal stå.');paint()},()=>part===k&&mode==='Bygg')
  row()
  palette.forEach((col,i)=>{let b=tool(' ',()=>{tint=i;mode='Bygg';selected=-1;paint()},()=>tint===i)
  b.style.background='#'+col.toString(16).padStart(6,'0');b.setAttribute('aria-label',['Rød','Gul','Blå','Grønn','Rosa','Hvit','Lilla','Brun'][i]);b.className='swatch'})
  row()
  turnBtn=tool('↻',()=>{rotation=(rotation+1)%4;note('Neste del er dreid '+rotation*90+' grader.');paint()})
  for(let m of ['Flytt','Slett','Panorer'])tool(m,()=>{mode=mode===m?'Bygg':m;selected=-1;note(mode==='Flytt'?'Trykk på delen og deretter på en ny plass.':mode==='Slett'?'Trykk på delen du vil fjerne.':mode==='Panorer'?'Dra for å flytte kameraet. Trykk Panorer igjen for å bygge.':'Trykk for å bygge.');paint()},()=>mode===m)
- tool('Angre',()=>{if(undo.length)s.blocks=undo.pop();selected=-1;save();paint()})
+ tool('Angre',()=>{if(undo.length)s.blocks=undo.pop();selected=active=-1;save();paint()})
  row()
  tool('Skjul lag',()=>{let levels=s.blocks.filter(b=>b.y<cut).map(b=>b.y);if(levels.length)cut=max(...levels);paint()})
  level=tool('Alle lag',()=>{cut=99;paint()})
