@@ -1,4 +1,4 @@
-<!doctype html><html lang=no><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Solvika • Ludvigs pakkespill</title><link rel=icon href=bilder/gave.svg><link rel=manifest href=/manifest.webmanifest><link rel=apple-touch-icon href=/icons/apple-touch-icon.png><meta name=apple-mobile-web-app-title content="Ludvig R"><meta name=apple-mobile-web-app-capable content=yes><meta name=mobile-web-app-capable content=yes><meta name=theme-color content="#121736">
+<!doctype html><html lang=no><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>Solvika • Ludvigs pakkespill</title><link rel=icon href=bilder/gave.svg><link rel=manifest href=/manifest.webmanifest><link rel=apple-touch-icon href=/icons/apple-touch-icon.png><meta name=apple-mobile-web-app-title content="Ludvig R"><meta name=apple-mobile-web-app-capable content=yes><meta name=mobile-web-app-capable content=yes><meta name=theme-color content="#121736">
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#173c42;color:#193943;font:bold 16px system-ui;overflow:hidden}
@@ -7,7 +7,7 @@ header,footer,#toast,#bag,#stick,#use,#mode,#overlay{position:fixed}
 header,footer{display:flex;align-items:center;gap:6px;left:10px;right:10px;pointer-events:none}
 header{top:max(10px,env(safe-area-inset-top))}
 button,b,#toast,#bag{border:0;border-radius:17px;padding:11px 14px;background:#fff9e8;color:inherit;font:inherit;box-shadow:0 4px 0 #112f3744;pointer-events:auto;text-align:center}
-button{cursor:pointer;min-height:46px;touch-action:manipulation}
+button{cursor:pointer;min-height:46px;touch-action:none}
 button:active{transform:translateY(3px)}button:hover{filter:brightness(1.06)}
 #guide{margin-right:auto;font-size:14px;background:#153c43ed;color:white}
 #stick{bottom:23px;left:20px;background:#173c4275;border:3px solid #fff9;width:114px;height:114px;display:grid;place-items:center;border-radius:60px}
@@ -25,6 +25,7 @@ article button{padding:9px 13px;background:#ffda67;min-width:48px;touch-action:p
 article button.alt{background:#b9e6d7}article button.active{outline:3px solid #16444c;outline-offset:-2px}
 #desk{width:min(100%,50vh);width:min(100%,50dvh);height:auto;margin:9px auto;border-radius:16px}
 [hidden]{display:none!important}
+.zoomed,.zoomed *{touch-action:pan-x pan-y pinch-zoom!important}
 @media(max-width:530px){header>*{padding:9px;font-size:13px}#guide{font-size:12px}article button{padding:8px;font-size:14px}#bag{font-size:12px;bottom:7px}}
 @media(max-height:500px){#desk:not([hidden]){float:left;margin:0 12px 0 0;width:46%}#toast{bottom:7px;max-width:44%}#bag{bottom:46px}#stick{bottom:9px}article{width:min(96vw,720px);padding:9px}}
 #overlay.work article{width:min(98vw,740px);padding:9px}
@@ -490,6 +491,14 @@ window.onkeydown=e=>{if(e.code==='Escape'){dismiss();return}if(!$('overlay').hid
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)act();return}
  auto=null;keys[e.code]=true}
 window.onkeyup=e=>keys[e.code]=false
+// Nettsiden skal aldri zoomes, bare bygget. Er siden alt zoomet, slippes fingrene til så man kan zoome ut igjen.
+const pageZoomed=()=>window.visualViewport&&visualViewport.scale>1.02
+if(document.addEventListener){
+ const block=e=>{if(!pageZoomed()&&e.cancelable)e.preventDefault()}
+ for(let n of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(n,block,{passive:false})
+ for(let n of ['touchstart','touchmove'])document.addEventListener(n,e=>{if(e.touches.length>1)block(e)},{passive:false})
+ document.addEventListener('wheel',e=>{if(e.ctrlKey)block(e)},{passive:false})
+ if(window.visualViewport)visualViewport.addEventListener('resize',()=>document.documentElement.classList.toggle('zoomed',pageZoomed()))}
 window.onblur=()=>{stop();save()};window.onpagehide=save
 function panel(t,m,art=false){
  $('overlay').classList.remove('work');desk.onwheel=null;desk.onpointercancel=null;
