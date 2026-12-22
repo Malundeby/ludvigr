@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Bondegårdsspillet</title>
-<meta name="claude:search" content="Et bondegårdsspill på norsk for barn. Man går rundt som bonde, høster åkeren, selger til kunder og biler, og kjøper arbeidere, traktor, høner og porter til nye åkre. Har også et gulrotspill der man kutter store gulrøtter med kniv, og flere småspill: sag ved, vask traktoren, klipp sauen, mal gjerdet, bak kaker, legg dem i matboks og kjør dem til butikken, og ta betalt i butikken. I hobbyverkstedet lager man maling, planker og takstein, og bygger sitt eget hus. Over veien kan man kjøpe vindmølle, bakeri og gårdsbutikk. Traktorer kjører selv på jordene, og samlebånd frakter varene. Fargerik gård i koselig 3D sett skrått ovenfra.">
+<meta name="claude:search" content="Et bondegårdsspill på norsk for barn. Man går rundt som bonde, høster åkeren, selger til kunder og biler, og kjøper arbeidere, traktor, høner og porter til nye åkre. Har også et gulrotspill der man kutter store gulrøtter med kniv, og flere småspill: sag ved, vask traktoren, klipp sauen, mal gjerdet, bak kaker, legg dem i matboks og kjør dem til butikken, og ta betalt i butikken. I hobbyverkstedet lager man maling, planker og takstein, og bygger sitt eget hus. Over veien kan man kjøpe vindmølle, bakeri og gårdsbutikk, og en dyregård med fjøs og kuer, chevrerie som lager ost, eplehage, bikuber, esel og gris. Traktorer kjører selv på jordene, og samlebånd frakter varene. Fargerik gård i koselig 3D sett skrått ovenfra.">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; overflow: hidden; background: #79b84a; color: #33240f; font-family: "Trebuchet MS", system-ui, sans-serif;
@@ -146,7 +146,8 @@ const FONT = '"Trebuchet MS", system-ui, sans-serif';
 /* ================= DATA ================= */
 const VARE = {
   hvete: { n: 'hvete', pris: 4 }, mais: { n: 'mais', pris: 6 }, egg: { n: 'egg', pris: 12 }, jord: { n: 'jordbær', pris: 10 },
-  gul: { n: 'gulrøtter', pris: 16 }, mel: { n: 'mel', pris: 8 }, brod: { n: 'brød', pris: 38 }, gres: { n: 'gresskar', pris: 28 }, sol: { n: 'solsikker', pris: 45 }
+  gul: { n: 'gulrøtter', pris: 16 }, mel: { n: 'mel', pris: 8 }, brod: { n: 'brød', pris: 38 }, gres: { n: 'gresskar', pris: 28 }, sol: { n: 'solsikker', pris: 45 },
+  eple: { n: 'epler', pris: 18 }, melk: { n: 'melk', pris: 24 }, honning: { n: 'honning', pris: 42 }, ost: { n: 'ost', pris: 70 }
 };
 const PW = 1100, PH = 800, X0 = 100, Y0 = 100, GY = Y0 + 3 * PH, W = 2400, H = GY + 290;
 // Tomtene: kolonne, rad, hvilken tomt man kommer fra, og pris på port og åker
@@ -156,6 +157,8 @@ const TOMT = {
 };
 for (const k in TOMT) { const t = TOMT[k]; t.k = k; t.x = X0 + t.c * PW; t.y = Y0 + t.r * PH;
   if (t.fra) { const f = TOMT[t.fra]; t.gate = f.r === t.r ? { x: t.x, y: t.y + 620, v: 1 } : { x: t.x + 750, y: t.y + PH, v: 0 }; } }
+// Snarveiene: øverst mellom gresskarene og solsikkene, i midten mellom jordbærene og gulrøttene
+const TOPP = { x: TOMT.sol.x, y: TOMT.sol.y + 620, v: 1 }, MIDT = { x: TOMT.gul.x, y: TOMT.gul.y + 620, v: 1 }, SNARV = { topp: ['gres', 'sol', TOPP], midt: ['jord', 'gul', MIDT] };
 const BOD = { x: 600, y: GY - 75 }, LAVE = { x: 1030, y: GY - 640 }, KBORD = { x: 1040, y: GY - 480 }, DAM = { x: 1010, y: GY - 350 }, MUR = { x: 260, y: GY - 95 };
 const M = TOMT.mais, HUS = { x: M.x + 930, y: M.y + 170 }, TRAU = { x: HUS.x - 85, y: HUS.y + 213 };
 // Hønsegården: gjerdet går ut fra hver side av hønsehuset og rundt, med en åpning nederst (a0 til a1)
@@ -174,13 +177,19 @@ function paBand(k, s) { const r = RUTER[k]; let i = 1; while (i < r.l.length - 1
 const BANDNIVA = 7; // da popper samlebåndene opp av seg selv
 // Andre siden av veien: overgang, mølle, bakeri og gårdsbutikk
 const SY = GY + 290, OX = 1100, MOLLE = { x: 480, y: SY + 220 }, KVERN = { x: 605, y: SY + 320 }, MELK = { x: 350, y: SY + 325 }, BAKH = { x: 900, y: SY + 200 }, BAKR = { x: 900, y: SY + 285 }, BRODK = { x: 1035, y: SY + 290 }, HANDEL = { x: 1720, y: SY + 285, x0: 1490, x1: 1950, y0: SY + 70 }, HANDR = { x: 1720, y: SY + 365 }, VERKH = { x: 1290, y: SY + 200 }, VERKR = { x: 1290, y: SY + 285 }, HUSP = { x: 1290, y: SY + 450 }, HUSR = { x: 1290, y: SY + 586 };
+// Dyregården sør for verkstedet: fjøs, chevrerie, eplehage, bikuber og kosedyr. Dyreboden står ved veien.
+const D0 = SY + 640, DH = 760, FJOS = { x: 475, y: D0 + 160 }, KUHAGE = { x0: 160, x1: 800, y0: D0 + 172, y1: D0 + 500, a0: 640, a1: 750, m: 695 }, CHEV = { x: 1400, y: D0 + 170 }, CHEVR = { x: 1360, y: D0 + 240 }, OSTD = { x: 1590, y: D0 + 176 };
+const KOSH = { x0: 1790, x1: 2230, y0: D0 + 90, y1: D0 + 340, a0: 1955, a1: 2065, m: 2010 }, TREPL = [], KUBEPL = [0, 1, 2, 3, 4, 5].map(i => ({ x: 250 + i * 96, y: D0 + 625 })), DBOD = { x: 2110, y: SY + 28 };
+for (let i = 0; i < 12; i++) TREPL.push({ x: 1300 + i % 6 * 168, y: D0 + 500 + (i / 6 | 0) * 160 });
 const COL = 13, ROW = 10, SP = 50, AX = 60 + (COL - 1) * SP / 2, AY = 90 + (ROW - 1) * SP / 2; // AX, AY: midten av åkeren på tomta
 const PADS = [{ id: 'kasse', x: BOD.x, y: BOD.y, pris: 30, t: 'KASSE' }];
 for (const k in TOMT) { const t = TOMT[k]; if (!t.fra) continue; const g = t.gate;
   PADS.push({ id: 'port_' + k, x: g.x - (g.v ? 62 : 0), y: g.y + (g.v ? 0 : 66), pris: t.port, t: 'PORT', krev: 'aker_' + t.fra });
   PADS.push({ id: 'aker_' + k, x: t.x + AX, y: t.y + AY, pris: t.aker, t: VARE[k].n.toUpperCase(), krev: 'port_' + k }); }
+PADS.push({ id: 'port_topp', x: TOPP.x - 62, y: TOPP.y, pris: 500, t: 'SNARVEI', krev: 'port_sol', krev2: 'port_gres' }, { id: 'port_midt', x: MIDT.x - 62, y: MIDT.y, pris: 300, t: 'SNARVEI', krev: 'port_jord', krev2: 'port_gul' });
 PADS.push({ id: 'honer', x: HUS.x, y: HUS.y + 110, pris: 280, t: 'HØNER', krev: 'aker_mais' });
 PADS.push({ id: 'port_sor', x: OX, y: GY - 70, pris: 4000, t: 'OVER VEIEN', krev: 'aker_mais', tre: 1 }, { id: 'molle', x: MOLLE.x, y: MOLLE.y + 40, pris: 3500, t: 'VINDMØLLE', krev: 'port_sor', tre: 1 }, { id: 'bakeri', x: BAKH.x, y: BAKH.y + 40, pris: 7000, t: 'BAKERI', krev: 'molle', tre: 1 }, { id: 'verksted', x: VERKH.x, y: VERKH.y + 40, pris: 6000, t: 'VERKSTED', krev: 'bakeri', tre: 1 }, { id: 'handel', x: HANDEL.x, y: HANDEL.y - 60, pris: 12000, t: 'BUTIKK', krev: 'bakeri', tre: 1 });
+PADS.push({ id: 'port_dyr', x: OX, y: D0 - 66, pris: 3000, t: 'DYREGÅRD', krev: 'port_sor', tre: 1 }, { id: 'kos', x: KOSH.m, y: D0 + 215, pris: 2000, t: 'ESEL OG GRIS', krev: 'port_dyr', tre: 1 }, { id: 'dyrebod', x: DBOD.x, y: SY + 104, pris: 2500, t: 'DYREBOD', krev: 'port_dyr', tre: 1 }, { id: 'epler', x: 1720, y: D0 + 580, pris: 4000, t: 'EPLEHAGE', krev: 'port_dyr', tre: 1 }, { id: 'bikuber', x: 490, y: D0 + 640, pris: 4500, t: 'BIKUBER', krev: 'port_dyr', tre: 1 }, { id: 'fjos', x: FJOS.x, y: D0 + 335, pris: 5000, t: 'FJØS', krev: 'port_dyr', tre: 1 }, { id: 'chevreri', x: CHEV.x, y: CHEV.y + 50, pris: 8000, t: 'CHEVRERIE', krev: 'fjos', tre: 1 });
 const OPP = [
   { id: 'hoster', n: 'Bondehjelper', d: 'Høster på åkrene, og passer samlebåndet der traktoren høster', p: 200, g: 2.8, max: 4, niv: 2 },
   { id: 'eggmann', n: 'Eggehenter', d: 'Mater hønene og henter egg', p: 400, g: 3, max: 2, niv: 2, krev: 'honer' },
@@ -190,19 +199,22 @@ const OPP = [
   { id: 'kurv', n: 'Større kurv', d: 'Du kan bære 10 til', p: 90, g: 1.95, max: 12, niv: 1 },
   { id: 'sko', n: 'Raske støvler', d: 'Du går fortere', p: 130, g: 2.3, max: 8, niv: 1 },
   { id: 'ljaa', n: 'Større ljå', d: 'Du høster mer på en gang', p: 160, g: 2.3, max: 8, niv: 2 },
-  { id: 'hone', n: 'En høne til', d: 'Flere høner legger flere egg', p: 200, g: 1.9, max: 12, niv: 2, krev: 'honer' }
+  { id: 'hone', n: 'En høne til', d: 'Flere høner legger flere egg', p: 200, g: 1.9, max: 12, niv: 2, krev: 'honer' },
+  { id: 'dyrepasser', n: 'Dyrepasser', d: 'Melker kuene, plukker epler og henter honning', p: 2500, g: 2.2, max: 3, niv: 5, krev: 'port_dyr' },
+  { id: 'ku', n: 'En ku til', d: 'Flere kuer gir mer melk', p: 700, g: 1.8, max: 5, niv: 4, krev: 'fjos' },
+  { id: 'kube', n: 'En bikube til', d: 'Flere bier lager mer honning', p: 900, g: 1.9, max: 3, niv: 4, krev: 'bikuber' }
 ];
 
 /* ================= TILSTAND ================= */
 const NOK = 'bondegard-v1';
-const ny = () => ({ penger: 50, eid: {}, betalt: {}, opp: {}, solgt: 0, niva: 1, klager: 0, lager: {}, mur: {}, skade: {}, borte: 0, lyd: 1, trau: 0, egg: 0, kasser: {}, korn: 0, mel: 0, bakmel: 0, brod: 0, hort: {}, gulnr: 0, sagnr: 0, mini: {}, kunder: 0, hylle: [], boks: [], sekk: [], salg: [], verk: { planke: 0, stein: 0, dor: 0, vindu: 0, fugl: 0, maling: [] }, hus: { t: 0, f: {} } });
+const ny = () => ({ penger: 50, eid: {}, betalt: {}, opp: {}, solgt: 0, niva: 1, klager: 0, lager: {}, mur: {}, skade: {}, borte: 0, lyd: 1, trau: 0, egg: 0, kasser: {}, korn: 0, mel: 0, chmelk: 0, kos: 0, bakmel: 0, brod: 0, hort: {}, gulnr: 0, sagnr: 0, mini: {}, kunder: 0, hylle: [], boks: [], sekk: [], salg: [], verk: { planke: 0, stein: 0, dor: 0, vindu: 0, fugl: 0, maling: [] }, hus: { t: 0, f: {} } });
 let S = ny();
 try { const l = JSON.parse(localStorage.getItem(NOK)); if (l && l.eid) S = Object.assign(ny(), l); } catch (e) {}
 const lagre = () => { try { localStorage.setItem(NOK, JSON.stringify(S)); } catch (e) {} };
 const eier = id => !!S.eid[id], opp = id => S.opp[id] || 0;
 const apen = k => k === 'hvete' || eier('port_' + k);
 const P = { x: 520, y: GY - 170, d: 1, gang: 0, bak: [], stein: 0, sving: 0, trak: false, vx: 0, vy: 0 };
-let traktorer = [], band = [], bandPop = 9, bandT = 0, matT = 0, eggT = 0, kunderNr = 0, mynter = [], aker = {}, kunder = [], folk = [], honer = [], egg = [], flyt = [], konf = [], hard = 0, tid = 0, iGang = false, pause = true, rist = 0, sted = '', nesteK = 2, nesteB = 8, kutTid = 0;
+let traktorer = [], band = [], bandPop = 9, bandT = 0, matT = 0, eggT = 0, kunderNr = 0, mynter = [], aker = {}, kunder = [], folk = [], honer = [], kuer = [], traer = [], kuber = [], kosedyr = [], osteT = 0, egg = [], flyt = [], konf = [], hard = 0, tid = 0, iGang = false, pause = true, rist = 0, sted = '', nesteK = 2, nesteB = 8, kutTid = 0;
 const tak = () => 20 + opp('kurv') * 10;
 const pris = v => Math.round(v.p * Math.pow(v.g, opp(v.id)) / 10) * 10;
 const nivKrav = n => Math.round(20 * Math.pow(n, 1.7));
@@ -213,8 +225,13 @@ function lagAker(k, pop) {
   aker[k] = a;
 }
 function nyHone() { honer.push({ x: HUS.x + rnd(-80, 80), y: HUS.y + rnd(70, 200), tx: HUS.x, ty: HUS.y + 120, d: 1, legg: rnd(3, 9), v: 0, f: pick(['#fff', '#fff', '#c9713a', '#f0d9b0']) }); }
+function nyKu() { const n = kuer.length; kuer.push({ nr: n, x: KUHAGE.x0 + 90 + n * 170 % 480, y: KUHAGE.y0 + 110 + n * 70 % 150, tx: 0, ty: 0, hvil: rnd(0, 3), g: 0, melk: 4, t: 0 }); const k = kuer[n]; k.tx = k.x; k.ty = k.y; }
+function nyKube() { const p = KUBEPL[kuber.length]; if (p) kuber.push({ x: p.x, y: p.y, n: 4, t: 0 }); }
+function lagDyr() { kuer = []; traer = []; kuber = []; kosedyr = [];
+  if (eier('fjos')) for (let i = 0; i < 3 + opp('ku'); i++) nyKu(); if (eier('bikuber')) for (let i = 0; i < 3 + opp('kube'); i++) nyKube(); if (eier('epler')) traer = TREPL.map((p, i) => ({ x: p.x, y: p.y, n: 5, t: i % 5 }));
+  if (eier('kos')) kosedyr = ['esel', 'gris'].map((type, i) => ({ type, x: KOSH.m - 80 + i * 160, y: KOSH.y0 + 120, tx: KOSH.m, ty: KOSH.y0 + 130, hvil: 1 + i, g: 0, ht: 0 })); }
 function leggEgg(n) { for (let i = 0; i < n; i++) egg.push({ x: HUS.x + rnd(-30, 108), y: HUS.y + rnd(60, 225) }); }
-function nyArb(type) { folk.push({ type, x: type === 'baker' ? BAKR.x : BOD.x + rnd(-60, 60), y: type === 'baker' ? BAKR.y + 20 : BOD.y - 60, d: 1, gang: 0, bak: [], mal: null, vent: 0, sving: 0, valg: null }); }
+function nyArb(type) { folk.push({ type, x: type === 'baker' ? BAKR.x : type === 'dyrepasser' ? OX + rnd(-50, 50) : BOD.x + rnd(-60, 60), y: type === 'baker' ? BAKR.y + 20 : type === 'dyrepasser' ? D0 + 90 : BOD.y - 60, d: 1, gang: 0, bak: [], mal: null, vent: 0, sving: 0, valg: null }); }
 function nyTraktor(k) { const t = TOMT[k]; traktorer.push({ k, x: t.x + 110, y: t.y + 115, bane: 0, dir: 1, gang: Math.random() * 6, px: 0 }); }
 function settOpp() {
   // gamle lagringer: traktorene man kjørte selv, blir traktorer på jordene
@@ -227,7 +244,7 @@ function settOpp() {
   if (eier('honer')) for (let i = 0; i < 3 + opp('hone'); i++) nyHone();
   if (eier('honer')) leggEgg(Math.max(8, S.egg || 0));
   for (let i = 0; i < opp('hoster'); i++) nyArb('hoster');
-  for (let i = 0; i < opp('eggmann'); i++) nyArb('eggmann'); if (opp('baker')) nyArb('baker');
+  for (let i = 0; i < opp('eggmann'); i++) nyArb('eggmann'); if (opp('baker')) nyArb('baker'); for (let i = 0; i < opp('dyrepasser'); i++) nyArb('dyrepasser'); lagDyr();
 }
 
 /* ================= LYD ================= */
@@ -256,11 +273,21 @@ function kjopt(id) {
   if (id === 'molle') P.y = MOLLE.y + 96; if (id === 'bakeri') P.y = BAKR.y + 60; if (id === 'handel') P.y = HANDR.y + 60; if (id === 'verksted') { P.y = VERKR.y + 60; si('Et hobbyverksted! Her kan du lage maling og planker, og bygge ditt eget hus.'); } // ikke bli stående inni bygget
   if (id === 'port_sor') si('Se deg godt for når du går over veien!'); if (id === 'molle') si('En vindmølle! Ta med hvete hit, så kverner den kornet til mel.'); if (id === 'bakeri') si('Et bakeri! Ta med mel hit, så kan du bake brød.');
   if (id === 'handel') { for (const c of kunder) if (!c.gar) ut(c, false); kunder.forEach(c => { c.n = c.fikk; }); si('Din egen gårdsbutikk! Gå bak disken for å ta betalt.'); }
+  if (id === 'port_topp') si('En snarvei! Nå kan du gå rett mellom gresskarene og solsikkene.');
+  if (id === 'port_midt') si('En snarvei! Nå kan du gå rett mellom jordbærene og gulrøttene.');
+  if (id === 'port_dyr') si('Velkommen til dyregården! Her kan du få kuer, bier, epletrær og kosedyr.');
+  if (id === 'fjos') si('Et fjøs med kuer! Gå bort til en ku for å melke den.'); if (id === 'epler') si('En eplehage! Gå under trærne for å plukke epler.'); if (id === 'bikuber') si('Bikuber! Biene lager honning av blomstene.'); if (id === 'kos') si('Et esel og en gris! Gå bort til dem og kos.');
+  if (id === 'chevreri') { P.y = CHEVR.y + 50; si('Et chevrerie! Ta med melk hit, så blir den til ost.'); }
+  if (id === 'dyrebod') { P.y = Math.max(P.y, DBOD.y + 60); for (const c of kunder) if (!c.gar && DYRV[c.k]) { ut(c, false); c.n = c.fikk; } si('Dyreboden! Her selger du egg, melk og honning.'); }
+  if (id === 'fjos' || id === 'epler' || id === 'bikuber' || id === 'kos') { const g = [kuer, traer, kuber, kosedyr]; lagDyr(); if (id !== 'fjos' && g[0].length) kuer = g[0]; if (id !== 'epler' && g[1].length) traer = g[1]; if (id !== 'bikuber' && g[2].length) kuber = g[2]; if (id !== 'kos' && g[3].length) kosedyr = g[3]; }
   if (id === 'honer') { for (let i = 0; i < 3; i++) nyHone(); leggEgg(8); }
   lagre();
 }
-const synlig = p => !eier(p.id) && (!p.tre || V3) && (!p.krev || eier(p.krev));
-const varer = () => { const v = Object.keys(aker); if (honer.length) v.push('egg'); if (eier('bakeri')) v.push('brod'); return v; };
+const synlig = p => !eier(p.id) && (!p.tre || V3) && (!p.krev || eier(p.krev)) && (!p.krev2 || eier(p.krev2));
+const varer = () => { const v = Object.keys(aker); if (honer.length) v.push('egg'); if (eier('bakeri')) v.push('brod'); if (eier('epler')) v.push('eple'); if (eier('fjos')) v.push('melk'); if (eier('bikuber')) v.push('honning'); if (eier('chevreri')) v.push('ost'); return v; };
+// Tre utsalg: planter i boden og gårdsbutikken, det dyrene lager i dyreboden, og ost i chevreriet
+const DYRV = { egg: 1, melk: 1, honning: 1 }, NYV = { eple: 1, melk: 1, honning: 1, ost: 1 }, hvor = k => k === 'ost' ? 'ost' : DYRV[k] && eier('dyrebod') ? 'dyr' : 'plante', varerI = u => varer().filter(k => hvor(k) === u);
+const sisteTil = (u, egg) => { let i = P.bak.length - 1; while (i >= 0 && (P.bak[i] === 'mel' || hvor(P.bak[i]) !== u && !(egg && P.bak[i] === 'egg'))) i--; return i; };
 
 const husUte = () => S.hus.t > 0 && eier('port_sor') && !!VK;
 // Er punktet lov å stå på? Innenfor en åpen tomt, eller i en åpen port
@@ -269,10 +296,16 @@ function lov(x, y) {
   for (const k in TOMT) { const t = TOMT[k]; if (!apen(k)) continue;
     if (x > t.x + 22 && x < t.x + PW - 22 && y > t.y + 30 && y < t.y + PH - 16) ok = true;
     if (t.gate) { const g = t.gate; if (g.v ? Math.abs(x - g.x) < 40 && Math.abs(y - g.y) < 44 : Math.abs(y - g.y) < 50 && Math.abs(x - g.x) < 44) ok = true; } }
+  for (const k in SNARV) { const g = SNARV[k][2]; if (eier('port_' + k) && Math.abs(x - g.x) < 40 && Math.abs(y - g.y) < 44) ok = true; }
+  if (eier('port_dyr')) { if (x > 122 && x < W - 122 && y > D0 + 16 && y < D0 + DH - 20) ok = true; if (Math.abs(x - OX) < 40 && Math.abs(y - D0) < 44) ok = true; }
   if (eier('port_sor')) { if (x > 122 && x < W - 122 && y > SY + 16 && y < SY + 620) ok = true; if (Math.abs(x - OX) < 40 && y > GY - 40 && y < SY + 40) ok = true; }
   if (!ok) return false;
   if (y > SY) { if (eier('molle') && Math.hypot(x - MOLLE.x, (y - MOLLE.y) * 1.2) < 62) return false; if (eier('bakeri') && Math.abs(x - BAKH.x) < 112 && y > BAKH.y - 90 && y < BAKH.y + 14) return false; if (eier('verksted') && Math.abs(x - VERKH.x) < 104 && y > VERKH.y - 90 && y < VERKH.y + 14) return false; if (husUte() && Math.abs(x - HUSP.x) < (S.hus.t > 6 ? 140 : 96) && y > HUSP.y - 66 && y < HUSP.y + (S.hus.t > 6 ? 104 : 72)) return false;
     if (eier('handel')) { const H = HANDEL; if (Math.abs(x - H.x) < 125 && Math.abs(y - H.y) < 26) return false; if (y > H.y0 - 14 && y < H.y + 70 && (Math.abs(x - H.x0) < 14 || Math.abs(x - H.x1) < 14)) return false; if (Math.abs(y - H.y0) < 16 && x > H.x0 && x < H.x1 && Math.abs(x - H.x) > 42) return false; } }
+  if (eier('dyrebod') && Math.abs(x - DBOD.x) < 104 && y > SY && y < DBOD.y + 32) return false;
+  if (y > D0) { if (eier('fjos') && (penVegg(KUHAGE, x, y) || Math.abs(x - FJOS.x) < 118 && y > FJOS.y - 90 && y < FJOS.y + 22)) return false; if (eier('kos') && penVegg(KOSH, x, y)) return false;
+    if (eier('chevreri') && (Math.abs(x - CHEV.x) < 104 && y > CHEV.y - 90 && y < CHEV.y + 16 || Math.abs(x - OSTD.x) < 82 && Math.abs(y - OSTD.y) < 26)) return false;
+    for (const t of traer) if (Math.abs(x - t.x) < 15 && Math.abs(y - t.y) < 11) return false; for (const t of kuber) if (Math.abs(x - t.x) < 28 && Math.abs(y - t.y) < 17) return false; }
   if (Math.abs(x - LAVE.x) < 95 && y > LAVE.y - 80 && y < LAVE.y + 6) return false;
   if (opp('kutter') && Math.abs(x - KBORD.x) < 62 && Math.abs(y - KBORD.y) < 20) return false;
   if (eier('honer')) { const ix = x > HG.x0 - 13 && x < HG.x1 + 13, iy = y > HG.y0 - 10 && y < HG.y1 + 13; // gjerdet rundt hønene
@@ -280,8 +313,29 @@ function lov(x, y) {
   if (eier('honer') && Math.abs(x - HUS.x) < 62 && y > HUS.y - 50 && y < HUS.y + 6) return false;
   return true;
 }
+// Innhegninger med åpning nederst (a0 til a1)
+function penVegg(H, x, y) { const ix = x > H.x0 - 13 && x < H.x1 + 13, iy = y > H.y0 - 10 && y < H.y1 + 13; return iy && (Math.abs(x - H.x0) < 13 || Math.abs(x - H.x1) < 13) || ix && Math.abs(y - H.y0) < 12 || ix && Math.abs(y - H.y1) < 13 && !(x > H.a0 + 10 && x < H.a1 - 10); }
+const iPen = (H, x, y) => x > H.x0 && x < H.x1 && y > H.y0 && y < H.y1;
+function viaPen(H, ax, ay, x, y) { const ute = !iPen(H, ax, ay), mal_ = iPen(H, x, y); if (!ute && mal_) return null; const iAp = ax > H.a0 + 14 && ax < H.a1 - 14;
+  if (!ute) return iAp ? { x: H.m, y: H.y1 + 34 } : { x: H.m, y: H.y1 - 34 }; if (iAp && Math.abs(ay - H.y1) < 40 && mal_) return { x: H.m, y: H.y1 - 40 };
+  const gx = mal_ ? H.m : x, gy = mal_ ? H.y1 + 34 : y; for (let i = 1; i < 30; i++) if (iPen(H, ax + (gx - ax) * i / 30, ay + (gy - ay) * i / 30)) { const venstre = ay < H.y1 + 18 && ax < H.x0 ? 1 : ay < H.y1 + 18 && ax > H.x1 ? 0 : gx < (H.x0 + H.x1) / 2; return { x: venstre ? H.x0 - 28 : H.x1 + 28, y: H.y1 + 34 }; } return mal_ ? { x: gx, y: gy } : null; }
+// Neste punkt på vei til (x, y) når man er sør for veien: gjennom porten til dyregården, rundt butikkveggene og inn i innhegningene
+function sorVia(ax, ay, x, y) {
+  let q = null; if ((ay < D0) !== (y < D0)) { const v = ay < D0 ? -1 : 1; q = Math.abs(ax - OX) < 24 && Math.abs(ay - D0) < 80 ? { x: OX, y: D0 - v * 56 } : { x: OX, y: D0 + v * 56 }; x = q.x; y = q.y; }
+  if (ay < D0 && eier('handel')) for (const wx of [HANDEL.x0, HANDEL.x1]) if ((ax - wx) * (x - wx) < 0) { const wy = ay + (y - ay) * (wx - ax) / (x - ax); if (wy < HANDEL.y + 90 && wy > SY + 40) return { x: ax > HANDEL.x0 && ax < HANDEL.x1 && ay < HANDEL.y + 85 ? ax : wx, y: HANDEL.y + 118 }; }
+  if (ay > D0) { if (eier('fjos')) { const p = viaPen(KUHAGE, ax, ay, x, y); if (p) return p; } if (eier('kos')) { const p = viaPen(KOSH, ax, ay, x, y); if (p) return p; } }
+  return q;
+}
+function gaSor(a, x, y, fart, dt) {
+  let q = null, mx = x, my = y; if (a.y > SY - 10) { if (y < GY) { if (Math.abs(a.x - OX) < 10 && a.y < SY + 60) q = { x: OX, y: GY - 62 }; else { mx = OX; my = SY + 30; q = sorVia(a.x, a.y, mx, my) || { x: mx, y: my }; } } else q = sorVia(a.x, a.y, x, y); }
+  else if (a.y > GY - 55) q = y < GY ? { x: OX, y: GY - 62 } : { x: OX, y: SY + 40 }; else if (y > SY) q = Math.abs(a.x - OX) < 10 ? { x: OX, y: SY + 40 } : { x: OX, y: GY - 62 };
+  if (q) { mx = q.x; my = q.y; } const d = dist(a.x, a.y, mx, my); if (d < 8 && !q) return true; const st = Math.min(d, fart * dt); if (d > .01) { a.x += (mx - a.x) / d * st; a.y += (my - a.y) / d * st; if (Math.abs(mx - a.x) > 2) a.d = mx > a.x ? 1 : -1; } a.gang += dt * 10; return false;
+}
+// Hvilken port man skal gjennom først på vei fra en tomt til en annen (korteste vei). inn: 1 gjennom porten fra «fra»-siden, ellers -1
+const VEIER = {};
+function nestePort(fra, til) { const n = fra + til + (eier('port_topp') ? 1 : 0) + (eier('port_midt') ? 2 : 0); if (VEIER[n]) return VEIER[n]; const kant = Object.keys(TOMT).filter(k => TOMT[k].fra).map(k => [TOMT[k].fra, k, TOMT[k].gate]); for (const k in SNARV) if (eier('port_' + k)) kant.push(SNARV[k]);
+  const ko = [[fra, null]], sett = { [fra]: 1 }; while (ko.length) { const [a, f] = ko.shift(); if (a === til) return VEIER[n] = f; for (const e of kant) for (const v of [0, 1]) if (e[v] === a && !sett[e[1 - v]]) { sett[e[1 - v]] = 1; ko.push([e[1 - v], f || { port: e[2], inn: v ? -1 : 1 }]); } } return null; }
 const tomtVed = (x, y) => { for (const k in TOMT) { const t = TOMT[k]; if (x >= t.x && x < t.x + PW && y >= t.y && y < t.y + PH) return k; } return 'hvete'; };
-const linje = k => { const l = [k]; while (TOMT[k].fra) l.push(k = TOMT[k].fra); return l; };
 // Gå mot et mål, gjennom portene. Gir true når man er fremme.
 function viaHG(ax, ay, x, y) {
   if (!honer.length) return null; const ute = !iHG(ax, ay), mal_ = iHG(x, y); if (!ute && mal_) return null;
@@ -290,8 +344,7 @@ function viaHG(ax, ay, x, y) {
 }
 function gaMot(a, x, y, fart, dt) {
   const fra = tomtVed(a.x, a.y), til = tomtVed(x, y); let mx = x, my = y, mellom = false;
-  if (fra !== til) { mellom = true; const lt = linje(til), opp_ = lt.indexOf(fra); let port, inn;
-    if (opp_ > 0) { port = TOMT[lt[opp_ - 1]].gate; inn = 1; } else { port = TOMT[fra].gate; inn = -1; }
+  if (fra !== til) { mellom = true; const { port, inn } = nestePort(fra, til);
     if (port.v) { const pa = Math.abs(a.y - port.y) < 14; mx = port.x + inn * (pa ? 44 : -44); my = port.y; }
     else { const pa = Math.abs(a.x - port.x) < 14; my = port.y + inn * (pa ? -44 : 44); mx = port.x; } }
   if (fra === 'mais') { const q = viaHG(a.x, a.y, mx, my); if (q) { mx = q.x; my = q.y; mellom = true; } }
@@ -326,7 +379,8 @@ function steg(dt) {
   /* levere, mate, plukke egg */
   leggT -= dt;
   if (leggT <= 0) {
-    if (eier('kasse') && P.bak.length && P.bak[P.bak.length - 1] !== 'mel' && dist(P.x, P.y, BOD.x, BOD.y) < 75) { const v = P.bak.pop(); S.lager[v] = (S.lager[v] || 0) + 1; leggT = .05; LYD.legg(); }
+    const bi = eier('kasse') && dist(P.x, P.y, BOD.x, BOD.y) < 75 ? sisteTil('plante', 1) : -1;
+    if (bi >= 0) { const v = P.bak.splice(bi, 1)[0]; S.lager[v] = (S.lager[v] || 0) + 1; leggT = .05; LYD.legg(); }
     else if (honer.length && S.trau < 20 && P.bak.indexOf('mais') >= 0 && dist(P.x, P.y, TRAU.x, TRAU.y) < 62) { P.bak.splice(P.bak.lastIndexOf('mais'), 1); S.trau++; leggT = .08; LYD.legg(); }
     else for (const k in KASSE) if (dist(P.x, P.y, KASSE[k].x, KASSE[k].y) < 52) {
       if (!eier('band')) { if (S.kasser[k] > 0 && P.bak.length < tak()) { S.kasser[k]--; P.bak.push(k); leggT = .04; LYD.legg(); } }
@@ -349,7 +403,7 @@ function steg(dt) {
     if (S.trau > 0 && egg.length < 24) { h.legg -= dt; if (h.legg <= 0) { h.legg = rnd(4.5, 7); S.trau--; egg.push({ x: h.x, y: h.y + 6 }); pip(700, .12, 'triangle', .04, 950); } } }
   for (const f of folk) arbeid(f, dt);
   for (const f of traktorer) kjorTraktor(f, dt);
-  bandSteg(dt); landSteg(dt);
+  bandSteg(dt); landSteg(dt); dyrSteg(dt);
   if (opp('kutter')) { kutTid += dt; if (kutTid > 4) { kutTid = 0; const n = 6 * opp('kutter'); S.penger += n; flytTekst(KBORD.x, KBORD.y - 60, '+' + n, '#ffe14d'); } }
   kundeSteg(dt);
   mynter = mynter.filter(m => (m.t += dt * 1.5) < 1);
@@ -393,12 +447,38 @@ function landSteg(dt) {
   if (leggT <= 0 && ved(MELK, 54) && S.mel > 0 && P.bak.length < tak() && eier('bakeri')) { S.mel--; P.bak.push('mel'); leggT = .07; LYD.legg(); }
   if (eier('bakeri')) { if (leggT <= 0 && ved(BAKR, 56)) { const i = P.bak.lastIndexOf('mel'); if (i >= 0) { P.bak.splice(i, 1); S.bakmel++; leggT = .07; LYD.legg(); } }
     if (leggT <= 0 && ved(BRODK, 52) && S.brod > 0 && P.bak.length < tak()) { S.brod--; P.bak.push('brod'); leggT = .07; LYD.legg(); } }
-  if (leggT <= 0 && eier('handel') && dist(P.x, P.y, HANDR.x, HANDR.y) < 130) { let i = P.bak.length - 1; while (i >= 0 && P.bak[i] === 'mel') i--; if (i >= 0) { const v = P.bak.splice(i, 1)[0]; S.lager[v] = (S.lager[v] || 0) + 1; leggT = .05; LYD.legg(); } }
+  if (leggT <= 0 && eier('handel') && dist(P.x, P.y, HANDR.x, HANDR.y) < 130) { const i = sisteTil('plante'); if (i >= 0) { const v = P.bak.splice(i, 1)[0]; S.lager[v] = (S.lager[v] || 0) + 1; leggT = .05; LYD.legg(); } }
   if (eier('band') && S.korn < 20 && (S.lager.hvete || 0) > 45) { melT += dt; if (melT > .5) { melT = 0; S.lager.hvete--; S.korn++; } }
   if (S.korn >= 2 && S.mel < 60) { kvernT += dt; if (kvernT > 1.3) { kvernT = 0; S.korn -= 2; S.mel++; } }
 }
+// Dyregården: kuer som melkes, epler som modnes, bier som lager honning, melk som blir til ost, og dyr å kose med
+function rusle(d, H, v, dt) { if (d.hvil > 0) { d.hvil -= dt; d.gar = false; if (d.hvil <= 0) { d.tx = rnd(H.x0 + 60, H.x1 - 60); d.ty = rnd(H.y0 + 60, H.y1 - 45); } return; } const l = dist(d.x, d.y, d.tx, d.ty); if (l < 5) { d.hvil = rnd(2, 7); d.gar = false; return; } d.gar = true; d.g += dt * v * .11; d.x += (d.tx - d.x) / l * Math.min(l, v * dt); d.y += (d.ty - d.y) / l * Math.min(l, v * dt); }
+function hent(k, q, felt, vekst) { q[felt]--; q.t = vekst; P.bak.push(k); leggT = .09; LYD.legg(); }
+function dyrSteg(dt) {
+  if (!eier('port_dyr')) return; const plass = P.bak.length < tak();
+  for (const k of kuer) { if (k.melk < 4) { k.t += dt; if (k.t > 3.2) { k.t = 0; k.melk++; } } const n = dist(P.x, P.y, k.x, k.y) < 60, m = k.passes > 0; k.passes = 0; if (!n && !m) rusle(k, KUHAGE, 26, dt); else k.gar = false;
+    if (n && plass && leggT <= 0 && k.melk > 0) { if (!k.mu || tid - k.mu > 6) { k.mu = tid; pip(150, .7, 'sawtooth', .05, 95); } hent('melk', k, 'melk', 0); forklar('melk', eier('chevreri') ? 'Ta melken til chevreriet, så blir den til ost.' : 'Nå har du melk som du kan selge.'); } }
+  for (const t of traer) { if (t.n < 5) { t.t += dt; if (t.t > 6) { t.t = 0; t.n++; } } if (plass && leggT <= 0 && t.n > 0 && dist(P.x, P.y, t.x, t.y) < 62) { hent('eple', t, 'n', 0); t.rist = .25; } t.rist = Math.max(0, (t.rist || 0) - dt); }
+  for (const t of kuber) { if (t.n < 4) { t.t += dt; if (t.t > 6) { t.t = 0; t.n++; } } if (plass && leggT <= 0 && t.n > 0 && dist(P.x, P.y, t.x, t.y) < 52) { hent('honning', t, 'n', 0); forklar('honning', 'Biene suger søt saft fra blomstene og lager honning av den.'); } }
+  if (leggT <= 0 && eier('chevreri') && S.chmelk < 60 && dist(P.x, P.y, CHEVR.x, CHEVR.y) < 58) { const i = P.bak.lastIndexOf('melk'); if (i >= 0) { P.bak.splice(i, 1); S.chmelk++; leggT = .06; LYD.legg(); forklar('ost', 'Melken varmes og blir tykk. Så presses den til ost!'); } }
+  if (leggT <= 0 && eier('dyrebod') && dist(P.x, P.y, DBOD.x, DBOD.y + 50) < 92) { const i = sisteTil('dyr'); if (i >= 0) { const v = P.bak.splice(i, 1)[0]; S.lager[v] = (S.lager[v] || 0) + 1; leggT = .05; LYD.legg(); } }
+  if (eier('chevreri') && S.chmelk >= 2 && (S.lager.ost || 0) < MAKS) { osteT += dt; if (osteT > 1.4) { osteT = 0; S.chmelk -= 2; S.lager.ost = (S.lager.ost || 0) + 1; } }
+  if (kosedyr.length > 1) { const [a, b] = kosedyr, l = dist(a.x, a.y, b.x, b.y) || 1; if (l < 84) { const q = (84 - l) * dt * 3 / l; for (const [d, v] of [[a, 1], [b, -1]]) { d.x = clamp(d.x + v * (a.x - b.x) * q, KOSH.x0 + 40, KOSH.x1 - 40); d.y = clamp(d.y + v * (a.y - b.y) * q, KOSH.y0 + 40, KOSH.y1 - 35); } } }
+  for (const d of kosedyr) { const l = dist(P.x, P.y, d.x, d.y), inne = iPen(KOSH, P.x, P.y); d.ser = null; d.ht -= dt;
+    if (l < 66) { d.gar = false; d.ser = Math.atan2(P.x - d.x, P.y - d.y); d.hvil = 1.5; if (d.ht <= 0) { d.ht = .8; S.kos++; d.hopp = .35; flyt.push({ x: d.x + rnd(-16, 16), y: d.y - 40, t: '♥', f: '#ff5a7a', l: 1.3 }); if (!d.lyd || tid - d.lyd > 3.5) { d.lyd = tid; if (d.type === 'esel') { pip(520, .35, 'sawtooth', .05, 330); setTimeout(() => pip(260, .45, 'sawtooth', .06, 190), 330); } else for (const j of [0, 170]) setTimeout(() => pip(190, .12, 'square', .045, 120), j); } forklar('kos' + d.type, d.type === 'esel' ? 'Eselet elsker kos!' : 'Grisen elsker kos!'); } }
+    else if (inne) { d.hvil = 0; d.tx = P.x; d.ty = clamp(P.y, KOSH.y0 + 40, KOSH.y1 - 35); rusle(d, KOSH, 70, dt); } else rusle(d, KOSH, 32, dt); d.hopp = Math.max(0, (d.hopp || 0) - dt); }
+}
+// Dyrepasseren henter det det er minst av, og bærer det til riktig utsalg
+function passerSteg(f, dt) {
+  const v = 150, felt = { melk: 'melk', eple: 'n', honning: 'n' }, liste = { melk: kuer, eple: traer, honning: kuber }, k = f.bak[0], klar = (n, m) => liste[n].filter(q => q[felt[n]] >= (m || 1) && !(q.hvem && q.hvem !== f && q.hvem.mal === q));
+  if (k && (f.bak.length >= 12 || !klar(k).length)) { const osten = k === 'melk' && eier('chevreri') && S.chmelk < 50 && (S.lager.ost || 0) <= (S.lager.melk || 0), h = osten ? CHEVR : hvor(k) === 'dyr' ? { x: DBOD.x, y: DBOD.y + 56 } : eier('handel') ? { x: HANDEL.x1 + 34, y: HANDEL.y + 60 } : { x: BOD.x + 60, y: BOD.y - 34 }; f.mal = null;
+    if (gaSor(f, h.x, h.y, v, dt)) { if (osten) S.chmelk += f.bak.length; else S.lager[k] = Math.min(MAKS, (S.lager[k] || 0) + f.bak.length); f.bak = []; f.vent = .4; } return; }
+  if (!f.mal || f.mal[felt[f.valg]] < 1) { f.mal = null; const n = k || Object.keys(liste).filter(n => klar(n, 3).length && (S.lager[n] || 0) < MAKS).sort((a, b) => (S.lager[a] || 0) - (S.lager[b] || 0) + folk.filter(o => o !== f && o.type === f.type && o.valg === a).length * 25 - folk.filter(o => o !== f && o.type === f.type && o.valg === b).length * 25)[0]; f.valg = n; if (!n) { gaSor(f, OX + 60, D0 + 330, v, dt); return; }
+    f.mal = klar(n).sort((a, b) => dist(f.x, f.y, a.x, a.y) - dist(f.x, f.y, b.x, b.y))[0]; if (!f.mal) return; f.mal.hvem = f; }
+  const m = f.mal; if (dist(f.x, f.y, m.x, m.y + 26) < 40) { if (f.valg === 'melk') m.passes = 1; } if (gaSor(f, m.x, m.y + 30, v, dt)) { m[felt[f.valg]]--; m.t = 0; f.bak.push(f.valg); f.vent = .18; f.sving = .2; if (f.valg === 'melk') m.passes = 1; }
+}
 function arbeid(f, dt) {
-  const fart = 155; f.sving = Math.max(0, f.sving - dt); if (f.vent > 0) { f.vent -= dt; return; } if (f.type === 'baker') return bakerSteg(f, dt);
+  const fart = 155; f.sving = Math.max(0, f.sving - dt); if (f.vent > 0) { f.vent -= dt; return; } if (f.type === 'baker') return bakerSteg(f, dt); if (f.type === 'dyrepasser') return passerSteg(f, dt);
   if (f.type === 'hoster') {
     const post = postFor(f); f.h = 0; f.ser = null;
     if (post && !f.bak.length) { const q = KASSE[post]; if (f.mal) { f.mal.tatt = null; f.mal = null; } f.valg = null;
@@ -422,21 +502,21 @@ function finnOgHogg(f, k, fart, dt) {
 const krise = () => Object.keys(S.skade).length > 0, antMur = () => Object.keys(S.mur).length;
 const klStart = () => 3 + Math.floor(antMur() / 2), klMaks = () => 8 + antMur();
 const PLASS = [600, 535, 665, 470, 730, 405, 795], BPLASS = [980, 1230, 1480];
-const HPLASS = [1720, 1655, 1785, 1595, 1845, 1540, 1900], HBIL = [1480, 1730, 1980];
+const HPLASS = [1720, 1655, 1785, 1595, 1845, 1540, 1900], HBIL = [1480, 1730, 1980], DPLASS = [2110, 2045, 2175, 1985, 2235], DBIL = [2110], OPLASS = [1590, 1530, 1650, 1470];
 function nyKunde(bil) {
-  const inne = eier('handel'), ledig = (bil ? inne ? HBIL : BPLASS : inne ? HPLASS : PLASS).filter(x => !kunder.some(k => k.bil === bil && k.px === x && !k.gar)); if (!ledig.length) return;
-  const v = varer(); let k = pick(v); if (k === 'brod' && !(S.lager.brod > 0) && Math.random() < .7) k = pick(v); if (bil && v.indexOf('egg') >= 0 && Math.random() < .5) k = 'egg';
+  const v = varer().filter(k => !(NYV[k] && (S.lager[k] || 0) < 3) && !(bil && k === 'ost')); let k = pick(v); if (k === 'brod' && !(S.lager.brod > 0) && Math.random() < .7) k = pick(v); if (bil && v.indexOf('egg') >= 0 && Math.random() < .5) k = 'egg'; // det nye fra dyregården selges bare når det er noe å selge
+  const st = hvor(k), inne = st === 'plante' && eier('handel'), pl = st === 'ost' ? OPLASS : st === 'dyr' ? bil ? DBIL : DPLASS : bil ? inne ? eier('dyrebod') ? HBIL.slice(0, 2) : HBIL : BPLASS : inne ? HPLASS : PLASS, ledig = pl.filter(x => !kunder.some(o => o.bil === bil && o.st === st && o.px === x && !o.gar)); if (!ledig.length) return;
   const n = bil ? 6 + Math.floor(Math.random() * 5) : 2 + Math.floor(Math.random() * 4), ve = Math.random() < .5; S.kunder++; kunderNr++;
-  kunder.push({ nr: kunderNr, vei: inne && !bil ? [[HANDEL.x, GY + 252], [HANDEL.x, HANDEL.y0 + 50], [ledig[0], HANDEL.y - 62]] : null, vi: 0, bil, px: ledig[0], x: bil ? W + 160 : ve ? -60 : W + 60, y: bil ? GY + 178 : inne ? GY + 252 : GY + 52 + rnd(-3, 3), k, n, fikk: 0, tid: 0, tal: (S.kunder < 8 ? 130 : 100) + (bil ? 25 : 0), gang: 0, d: 1, vent: 0,
+  kunder.push({ nr: kunderNr, st, vei: st === 'ost' ? [[OX, GY + 252], [OX, SY + 60], [OX, D0 + 70], [ledig[0] - 60, D0 + 262], [ledig[0], OSTD.y + 66]] : inne && !bil ? [[HANDEL.x, GY + 252], [HANDEL.x, HANDEL.y0 + 50], [ledig[0], HANDEL.y - 62]] : null, vi: 0, bil, px: ledig[0], x: bil ? W + 160 : ve ? -60 : W + 60, y: bil ? GY + 178 : inne || st !== 'plante' ? GY + 252 : GY + 52 + rnd(-3, 3), k, n, fikk: 0, tid: 0, tal: (S.kunder < 8 ? 130 : 100) + (bil ? 25 : 0), gang: 0, d: 1, vent: 0,
     skj: pick(['#3d7fd1', '#d14f7c', '#7a4fc0', '#e08a1e', '#2a9d8f', '#c23b3b']), har: pick(['#5a3414', '#222', '#d9a441', '#b5491f', '#999']), hud: pick(['#f6cfa5', '#e0a878', '#a86f42', '#f9d9b8']), lang: Math.random() < .5 });
 }
 function kundeSteg(dt) {
   if (eier('kasse') && !S.borte) {
-    nesteK -= dt; nesteB -= dt; if (nesteK <= 0) { nyKunde(false); nesteK = Math.max(1.8, 5 - varer().length * .45) + rnd(0, 1.5); }
+    nesteK -= dt; nesteB -= dt; if (nesteK <= 0) { nyKunde(false); nesteK = Math.max(eier('dyrebod') || eier('chevreri') ? 1.2 : 1.8, 5 - varer().length * .45) + rnd(0, 1.5); }
     if (nesteB <= 0) { if (S.niva >= 2) nyKunde(true); nesteB = rnd(9, 15); } }
   for (const c of kunder) {
     if (c.bil && P.y > GY + 78 && P.y < GY + 226 && c.x > P.x && c.x - P.x < 185) continue; // bilen stopper for den som går over veien
-    if (c.vei && (c.gar ? c.vi >= 0 : c.vi < 3)) { if (c.gar && c.vi > 2) c.vi = 1; const q = c.vei[c.vi], d = dist(c.x, c.y, q[0], q[1]), st = Math.min(d, 120 * dt); c.gang += dt * 10; if (d < 5) c.vi += c.gar ? -1 : 1; else { c.x += (q[0] - c.x) / d * st; c.y += (q[1] - c.y) / d * st; } continue; }
+    if (c.vei && (c.gar ? c.vi >= 0 : c.vi < c.vei.length)) { if (c.gar && c.vi > c.vei.length - 1) c.vi = c.vei.length - 2; const q = c.vei[c.vi], d = dist(c.x, c.y, q[0], q[1]), st = Math.min(d, 120 * dt); c.gang += dt * 10; if (d < 5) c.vi += c.gar ? -1 : 1; else { c.x += (q[0] - c.x) / d * st; c.y += (q[1] - c.y) / d * st; } continue; }
     if (c.gar) { c.x += (c.bil ? -190 : c.ut * (c.sur ? 130 : 95)) * dt; c.d = c.bil ? -1 : c.ut; c.gang += dt * 10; continue; }
     if (Math.abs(c.x - c.px) > 4) { const d = c.px > c.x ? 1 : -1; c.x += d * Math.min(Math.abs(c.px - c.x), (c.bil ? 230 : 120) * dt); c.d = d; c.gang += dt * 10; continue; }
     c.her = true; c.tid += dt; c.vent -= dt;
@@ -455,15 +535,16 @@ function klage(c) {
 function nivaSjekk() { while (S.solgt >= nivKrav(S.niva)) { S.niva++; const b = 15 * S.niva; S.penger += b; konfetti(P.x, P.y - 30, 60); flytTekst(P.x, P.y - 110, 'NIVÅ ' + S.niva + '!  +' + b, '#fff'); LYD.kjop(); } bandSjekk(); }
 
 /* Hva bør man gjøre nå? */
-const utsalg = () => P.y > SY && eier('handel') ? { x: HANDR.x - 70, y: HANDR.y + 20 } : BOD;
+const utsalg = () => { const k = P.bak.filter(b => b !== 'mel').pop(); return k && hvor(k) === 'dyr' && (k !== 'egg' || P.y > SY) ? { x: DBOD.x, y: DBOD.y + 60 } : P.y > SY && eier('handel') ? { x: HANDR.x - 70, y: HANDR.y + 20 } : BOD; };
 function rad() {
   if (!eier('kasse')) return { t: 'GÅ TIL RINGEN OG KJØP EN KASSE', x: BOD.x, y: BOD.y };
   if (krise()) { if (!P.stein) return { t: S.borte ? 'GJERDET SMALT! HENT MURSTEIN' : 'GJERDET SPREKKER! HENT MURSTEIN', x: MUR.x, y: MUR.y };
     let b = null; SEG.forEach((x, i) => { if (S.skade[i] && (b === null || Math.abs(x - P.x) < Math.abs(b - P.x))) b = x; }); return { t: 'BYGG GJERDET MED MURSTEIN', x: b, y: GY - 20 }; }
   const v = c => kunder.filter(k => k.her && !k.gar && k.k === c).length;
   if (honer.length && S.trau < 1 && P.bak.indexOf('mais') >= 0 && !opp('eggmann') && !eier('band')) return { t: 'GI MAIS TIL HØNENE', x: TRAU.x, y: TRAU.y };
-  if (eier('bakeri')) { if (P.bak.indexOf('mel') >= 0) return { t: 'TA MELET TIL BAKERIET', x: BAKR.x, y: BAKR.y }; if (S.bakmel >= 4 && !opp('baker')) return { t: 'BAK BRØD I BAKERIET', x: BAKR.x, y: BAKR.y }; if (P.y > SY && S.brod > 0 && P.bak.length < tak() && !opp('baker')) return { t: 'HENT BRØDENE', x: BRODK.x, y: BRODK.y }; if (P.y > SY && S.mel >= 4 && P.bak.length < tak() - 3 && !opp('baker')) return { t: 'HENT MEL VED MØLLA', x: MELK.x, y: MELK.y }; }
+  if (eier('bakeri')) { if (P.bak.indexOf('mel') >= 0) return { t: 'TA MELET TIL BAKERIET', x: BAKR.x, y: BAKR.y }; if (S.bakmel >= 4 && !opp('baker')) return { t: 'BAK BRØD I BAKERIET', x: BAKR.x, y: BAKR.y }; if (P.y > SY && P.y < D0 && S.brod > 0 && P.bak.length < tak() && !opp('baker')) return { t: 'HENT BRØDENE', x: BRODK.x, y: BRODK.y }; if (P.y > SY && P.y < D0 && S.mel >= 4 && P.bak.length < tak() - 3 && !opp('baker')) return { t: 'HENT MEL VED MØLLA', x: MELK.x, y: MELK.y }; }
   if (eier('molle') && S.korn < 8 && S.mel < 8 && P.bak.filter(b => b === 'hvete').length >= 12) return { t: 'TA KORNET TIL VINDMØLLA', x: KVERN.x, y: KVERN.y };
+  if (eier('chevreri') && P.bak.filter(b => b === 'melk').length >= 4 && S.chmelk < 40) return { t: 'TA MELKEN TIL CHEVRERIET', x: CHEVR.x, y: CHEVR.y };
   let pb = null; for (const p of PADS) if (synlig(p) && p.pris - (S.betalt[p.id] || 0) <= S.penger && (!pb || p.pris < pb.pris)) pb = p;
   if (!pb || S.penger < pb.pris * 1.4 && tomtVed(P.x, P.y) !== tomtVed(pb.x, pb.y))
     if (P.bak.length >= tak() || (P.bak.length >= 4 && P.bak.some(b => v(b) && !(S.lager[b] > 0)))) return { t: 'GÅ TIL KASSEN OG GI VARENE TIL KUNDENE', x: utsalg().x, y: utsalg().y };
@@ -473,6 +554,7 @@ function rad() {
   const mangler = kunder.filter(k => k.her && !k.gar && !(S.lager[k.k] > 0)).sort((a, b) => (b.tid / b.tal) - (a.tid / a.tal))[0];
   if (mangler && P.bak.indexOf(mangler.k) < 0) { const k = mangler.k;
     if (k === 'brod') { const full = P.bak.length >= tak(); if (full) return { t: 'GÅ TIL KASSEN OG GI VARENE TIL KUNDENE', x: utsalg().x, y: utsalg().y }; if (S.brod > 0) return { t: 'KUNDENE VIL HA BRØD', x: BRODK.x, y: BRODK.y }; if (S.mel > 0) return { t: 'KUNDENE VIL HA BRØD. HENT MEL', x: MELK.x, y: MELK.y }; return S.korn >= 2 ? { t: 'MØLLA KVERNER KORNET TIL MEL' } : P.bak.indexOf('hvete') >= 0 ? { t: 'TA KORNET TIL VINDMØLLA', x: KVERN.x, y: KVERN.y } : { t: 'MØLLA TRENGER KORN. HØST HVETE', x: TOMT.hvete.x + AX, y: TOMT.hvete.y + AY }; }
+    if (NYV[k]) { if (P.bak.length >= tak()) return { t: 'GÅ TIL KASSEN OG GI VARENE TIL KUNDENE', x: utsalg().x, y: utsalg().y }; const l = k === 'eple' ? traer : k === 'honning' ? kuber : kuer, q = l.filter(o => (o.melk === undefined ? o.n : o.melk) > 0).sort((a, b) => dist(P.x, P.y, a.x, a.y) - dist(P.x, P.y, b.x, b.y))[0]; if (k === 'ost' && S.chmelk >= 2) return { t: 'CHEVRERIET LAGER OST' }; const t = { eple: 'KUNDENE VIL HA EPLER', honning: 'KUNDENE VIL HA HONNING', melk: 'KUNDENE VIL HA MELK. MELK EN KU', ost: 'KUNDENE VIL HA OST. MELK EN KU' }[k]; return q ? { t, x: q.x, y: q.y + 24 } : { t }; }
     if (k === 'egg') { if (egg.length > 4) return { t: 'KUNDENE VIL HA EGG', x: egg[0].x, y: egg[0].y }; return S.trau ? { t: 'HØNENE LEGGER EGG SNART' } : { t: 'HØNENE ER SULTNE. HØST MAIS', x: M.x + AX, y: M.y + AY }; }
     return { t: 'KUNDENE VIL HA ' + VARE[k].n.toUpperCase() + '. GÅ OG HØST', x: TOMT[k].x + AX, y: TOMT[k].y + AY }; }
   if (P.bak.length > 3) return { t: 'GÅ TIL KASSEN OG GI VARENE TIL KUNDENE', x: utsalg().x, y: utsalg().y };
@@ -481,10 +563,10 @@ function rad() {
 
 // Er målet på en annen tomt, skal pila vise porten først
 function viaPort(m) {
-  if (m.x === undefined) return m; if (eier('handel') && P.y > SY) { const n = m.y < GY ? { x: OX, y: SY + 40 } : m; for (const x of [HANDEL.x0, HANDEL.x1]) if ((P.x - x) * (n.x - x) < 0) { const y = P.y + (n.y - P.y) * (x - P.x) / (n.x - P.x); if (y < HANDEL.y + 90 && y > SY + 40) return { t: m.t, x: P.x > HANDEL.x0 && P.x < HANDEL.x1 && P.y < HANDEL.y + 85 ? P.x : x, y: HANDEL.y + 118 }; } } // rundt veggene i butikken
+  if (m.x === undefined) return m; if (P.y > SY + 20) { const n = m.y < GY ? { x: OX, y: SY + 40 } : m, q = sorVia(P.x, P.y, n.x, n.y); if (q) return { t: m.t, x: q.x, y: q.y }; } // porten til dyregården og rundt vegger og gjerder
   const pS = P.y > GY - 20, mS = m.y > GY + 100; if (pS && !mS) return P.y > SY + 60 || Math.abs(P.x - OX) > 30 ? { t: m.t, x: OX, y: SY + 40 } : { t: m.t, x: OX, y: GY - 60 }; if (pS && mS) return m; if (mS) { if (tomtVed(P.x, P.y) === 'hvete' && Math.abs(P.x - OX) < 30 && P.y > GY - 90) return { t: m.t, x: OX, y: SY + 60 }; m = { t: m.t, x: OX, y: GY - 62 }; }
   const fra = tomtVed(P.x, P.y), til = tomtVed(m.x, m.y); let q = m;
-  if (fra !== til) { const l = linje(til), i = l.indexOf(fra), g = TOMT[i > 0 ? l[i - 1] : fra].gate, inn = i > 0 ? 1 : -1; q = { t: m.t, x: g.x + (g.v ? inn * 50 : 0), y: g.y - (g.v ? 0 : inn * 50) }; }
+  if (fra !== til) { const { port: g, inn } = nestePort(fra, til); q = { t: m.t, x: g.x + (g.v ? inn * 50 : 0), y: g.y - (g.v ? 0 : inn * 50) }; }
   if (fra === 'mais' && m.x !== TRAU.x) { const h = viaHG(P.x, P.y, q.x, q.y); if (h) q = { t: m.t, x: h.x, y: h.y }; } return q;
 }
 /* ================= TEGNING ================= */
@@ -526,6 +608,8 @@ function vare(k, x, y, s) {
   else if (k === 'bring') { for (const p of [[-5, -3], [5, -3], [0, -4], [-6, 3], [6, 3], [0, 3], [-3, 8], [3, 8], [0, 12]]) { oval(p[0], p[1], 4.4, 4.4, '#d63a6e'); oval(p[0] - 1, p[1] - 1.4, 1.3, 1.3, '#f58cb0'); } flate([0, -13, 3, -9, 8, -9, 3, -5, -3, -5, -8, -9, -3, -9], '#5fa838'); }
   else if (k === 'nott') { for (const p of [[-6, 5], [6, 5], [0, -5]]) { oval(p[0], p[1], 7, 8, '#a5652f'); oval(p[0], p[1] - 3, 6.4, 4.6, '#e3bd84'); oval(p[0] - 2.4, p[1] + 2, 1.5, 2.4, '#c98a4a', .3); } }
   else if (k === 'sjok') { boks(-11, -13, 22, 27, 2, '#4a2512'); for (let i = 0; i < 6; i++) boks(i % 2 ? 1 : -9, -11 + (i / 2 | 0) * 8, 8, 7, 1.5, '#77421f'); }
+  else if (k === 'ost') { flate([-14, 2, 9, -11, 14, 0, 14, 4], '#ffe07a'); flate([-14, 2, 14, 2, 14, 13, -14, 13], '#f5b92e'); for (const p of [[-7, 8, 2.6], [2, 6, 2], [8, 10, 2.4], [3, -3, 1.8]]) oval(p[0], p[1], p[2], p[2] * .8, '#d99412'); }
+  else if (k === 'honning') { boks(-10, -7, 20, 21, 6, '#f5a71c'); boks(-8, -5, 5, 16, 2.5, '#ffd06a'); boks(-11, -13, 22, 7, 3, '#c8553d'); boks(-7, 0, 14, 9, 2, '#fff6df'); oval(0, 4.5, 3.4, 2.6, '#33240f'); C.fillStyle = '#ffcf2e'; C.fillRect(-1, 2.2, 1.8, 4.6); }
   else if (k === 'mur') { boks(-13, -6, 26, 13, 2, '#b4452f'); boks(-13, -6, 26, 4, 2, '#d3664e'); }
   C.restore();
 }
@@ -583,6 +667,7 @@ function bakgrunn() {
   for (const k in TOMT) { const t = TOMT[k]; if (!apen(k)) { C.fillStyle = 'rgba(38,84,40,.42)'; C.fillRect(t.x, t.y, PW, PH); } }
   C.fillStyle = '#d9b877'; if (eier('kasse')) { C.globalAlpha = .95; rr(BOD.x - 100, BOD.y - 40, 200, 130, 30); C.fill(); C.globalAlpha = 1; }
   const h = TOMT.hvete; C.globalAlpha = .95; for (const k in TOMT) if (TOMT[k].gate && apen(k)) { const g = TOMT[k].gate; if (g.v) { rr(g.x - 70, g.y - 34, 140, 68, 26); } else rr(g.x - 34, g.y - 80, 68, 160, 26); C.fill(); } C.globalAlpha = 1;
+  for (const k in SNARV) if (eier('port_' + k)) { const g = SNARV[k][2]; C.fillStyle = '#d9b877'; rr(g.x - 70, g.y - 34, 140, 68, 26); C.fill(); }
   for (const k in aker) { const t = TOMT[k]; boks(t.x + 24, t.y + 58, COL * SP + 22, ROW * SP + 18, 18, '#8a5a30'); for (let r = 0; r < ROW; r++) { boks(t.x + 32, t.y + 72 + r * SP, COL * SP + 6, 34, 14, '#75491f'); } }
   C.fillStyle = '#d8cdb6'; C.fillRect(-400, GY + 14, W + 800, 72); C.fillStyle = '#c4b799'; for (let x = -400; x < W + 400; x += 60) C.fillRect(x, GY + 14, 2, 72); C.fillStyle = '#a89c82'; C.fillRect(-400, GY + 84, W + 800, 6);
   C.fillStyle = '#5c6068'; C.fillRect(-400, GY + 90, W + 800, 120); C.fillStyle = '#f5ead0'; for (let x = -400; x < W + 400; x += 70) C.fillRect(x, GY + 120, 38, 6);
@@ -600,10 +685,11 @@ function boble(c) { const y = c.y - (c.bil ? 98 : 104), v = clamp(1 - c.tid / c.
 function tegn3(dt) {
   V3.tegn(dt, iGang); C = cx; C.setTransform(DPR, 0, 0, DPR, 0, 0); C.clearRect(0, 0, VW, VH); if (!iGang) return;
   const ska = clamp(Math.min(VW / 620, VH / 700), .72, 1.35), ved = (x, y, h, f) => { const p = V3.proj(x, y, h); if (p.x < -120 || p.x > VW + 120 || p.y < -80 || p.y > VH + 120) return; C.save(); C.translate(p.x, p.y); C.scale(ska, ska); f(); C.restore(); };
-  if (eier('kasse')) ved(BOD.x, GY, 132, () => { const v = varer(), B = v.some(k => S.lager[k] > 99) ? 60 : 51, w = v.length * B; boks(-w / 2 - 9, -22, w + 18, 44, 13, '#8a5a34'); boks(-w / 2 - 6, -19, w + 12, 38, 11, '#fbeccb'); v.forEach((k, i) => { const x = -w / 2 + i * B; vare(k, x + 13, 0, 24); tekst(String(Math.min(MAKS, S.lager[k] || 0)), x + (S.lager[k] > 99 ? 40 : 34), 1, 16, S.lager[k] ? '#33240f' : '#c2311f'); }); });
-  if (eier('handel')) ved(HANDEL.x, HANDR.y + 92, 0, () => { const v = varer(), B = v.some(k => S.lager[k] > 99) ? 60 : 51, w = v.length * B; boks(-w / 2 - 9, -22, w + 18, 44, 13, '#8a5a34'); boks(-w / 2 - 6, -19, w + 12, 38, 11, '#fbeccb'); v.forEach((k, i) => { const x = -w / 2 + i * B; vare(k, x + 13, 0, 24); tekst(String(Math.min(MAKS, S.lager[k] || 0)), x + (S.lager[k] > 99 ? 40 : 34), 1, 16, S.lager[k] ? '#33240f' : '#c2311f'); }); });
+  const tavle = (x, y, h, v) => { if (v.length) ved(x, y, h, () => { const B = v.some(k => S.lager[k] > 99) ? 60 : 51, w = v.length * B; boks(-w / 2 - 9, -22, w + 18, 44, 13, '#8a5a34'); boks(-w / 2 - 6, -19, w + 12, 38, 11, '#fbeccb'); v.forEach((k, i) => { const x = -w / 2 + i * B; vare(k, x + 13, 0, 24); tekst(String(Math.min(MAKS, S.lager[k] || 0)), x + (S.lager[k] > 99 ? 40 : 34), 1, 16, S.lager[k] ? '#33240f' : '#c2311f'); }); }); };
+  if (eier('kasse')) tavle(BOD.x, GY, 132, varerI('plante')); if (eier('handel')) tavle(HANDEL.x, HANDR.y + 92, 0, varerI('plante')); if (eier('dyrebod')) tavle(DBOD.x, DBOD.y + 104, 0, varerI('dyr')); if (eier('chevreri')) tavle(OSTD.x, OSTD.y, 74, ['ost']);
   const merk = (q, h, k, n) => ved(q.x, q.y, h, () => { boks(-39, -20, 78, 40, 13, '#8a5a34'); boks(-36, -17, 72, 34, 11, '#fbeccb'); vare(k, -16, 0, 24); tekst(String(n), 14, 1, 19, '#33240f'); });
   if (eier('molle')) { merk(KVERN, 104, 'hvete', S.korn); merk(MELK, 58, 'mel', S.mel); } if (eier('bakeri')) { merk({ x: BAKR.x - 88, y: BAKR.y + 6 }, 22, 'mel', S.bakmel); if (S.brod) merk(BRODK, 58, 'brod', S.brod); }
+  if (eier('chevreri')) merk({ x: CHEVR.x - 78, y: CHEVR.y + 6 }, 22, 'melk', S.chmelk); const klar = (q, h, k) => ved(q.x, q.y, h, () => { const b = Math.sin(tid * 4 + q.x) * 2; boks(-18, -18 + b, 36, 36, 18, '#fffaf0'); vare(k, 0, b, 24); }); for (const k of kuer) if (k.melk > 2) klar(k, 92, 'melk'); for (const k of kuber) if (k.n > 2) klar(k, 84, 'honning');
   SEG.forEach((x, i) => { const sk = S.skade[i]; if (sk) ved(x, GY, 50, () => { for (let j = 0; j < 3; j++) { C.globalAlpha = j < 3 - sk ? 1 : .35; vare('mur', -24 + j * 24, 0, 21); } C.globalAlpha = 1; }); });
   for (const k in KASSE) if (S.kasser[k] > 0 && !eier('band')) ved(KASSE[k].x, KASSE[k].y, 52, () => { boks(-36, -17, 72, 34, 12, '#fffaf0'); vare(k, -16, 0, 24); tekst(String(S.kasser[k]), 14, 1, 19, '#33240f'); });
   for (const c of kunder) if (c.her && !c.gar) ved(c.x, c.y, c.bil ? 88 : 96, () => { C.translate(-c.x, -(c.y - (c.bil ? 98 : 104))); boble(c); });
@@ -632,7 +718,7 @@ function tegn() {
       const over = Object.keys(TOMT).map(q => TOMT[q]).find(q => q.c === t.c && q.r === t.r - 1), ga = over && !over.gate.v ? over.gate : null; if (!inne(x + 50, t.y, 90)) continue;
       if (ga && Math.abs(x + 50 - ga.x) < 60) leg(t.y, () => port(ga, over.k, x)); else leg(t.y, () => gjerde(x, t.y, 100, 0, 0)); }
     if (t.c === 0) leg(t.y + 1, () => gjerde(t.x, t.y + 14, PH - 20, 1)); else leg(t.y + 1, () => gjerde(t.x + PW, t.y + 14, PH - 20, 1));
-    if (t.c === 1) { if (g.v) { leg(t.y + 1, () => gjerde(t.x, t.y + 14, 540, 1)); leg(g.y, () => port(g, k)); leg(t.y + 690, () => gjerde(t.x, t.y + 690, 80, 1)); } else leg(t.y + 1, () => gjerde(t.x, t.y + 14, PH - 20, 1)); } }
+    if (t.c === 1) { if (g.v) { leg(t.y + 1, () => gjerde(t.x, t.y + 14, 540, 1)); leg(g.y, () => port(g, k)); leg(t.y + 690, () => gjerde(t.x, t.y + 690, 80, 1)); } else if (k === 'sol' || k === 'gul') { const sk = k === 'sol' ? 'topp' : 'midt', sg = SNARV[sk][2]; leg(t.y + 1, () => gjerde(t.x, t.y + 14, 540, 1)); leg(sg.y, () => port(sg, sk)); leg(t.y + 690, () => gjerde(t.x, t.y + 690, 80, 1)); } else leg(t.y + 1, () => gjerde(t.x, t.y + 14, PH - 20, 1)); } }
   // gjerdet mot veien
   SEG.forEach((x, i) => leg(GY, () => forgjerde(x - 50, i))); for (let x = 100; x < W - 100; x += 100) if ((x < 200 || x >= 1000) && inne(x + 50, GY, 90)) leg(GY, () => gjerde(x, GY, 100, 0, 0));
   leg(LAVE.y, laave); if (opp('kutter')) leg(KBORD.y, bord); for (let i = 0; i < Math.min(3, opp('kutter')); i++) leg(KBORD.y - 14, () => person(KBORD.x - 32 + i * 32, KBORD.y - 16, { skj: ['#f08a24', '#57b04a', '#4aa7e0'][i], hatt: '#fff', kniv: 1, d: 1, gang: 0 }));
@@ -647,7 +733,7 @@ function tegn() {
   for (const c of kunder) if (inne(c.x, c.y, 120)) leg(c.y, () => c.bil ? bil(c) : person(c.x, c.y, { skj: c.skj, har: c.har, hud: c.hud, lang: c.lang, bukse: '#4a4f66', d: c.d, gang: c.gang, gar: c.gar || !c.her, sur: c.sur || c.tid > c.tal * .7, bak: c.gar && !c.sur ? Array(c.n).fill(c.k) : null }));
   L.sort((a, b) => a.y - b.y); for (const l of L) l.f();
   // lager over boden
-  if (eier('kasse')) { const v = varer(), B = v.some(k => S.lager[k] > 99) ? 58 : 46, w = v.length * B; boks(BOD.x - w / 2 - 6, GY - 166, w + 12, 38, 12, '#fffaf0'); v.forEach((k, i) => { const x = BOD.x - w / 2 + i * B; vare(k, x + 13, GY - 147, 24); tekst(String(Math.min(MAKS, S.lager[k] || 0)), x + (S.lager[k] > 99 ? 40 : 34), GY - 146, 16, S.lager[k] ? '#33240f' : '#c2311f'); }); }
+  if (eier('kasse')) { const v = varerI('plante'), B = v.some(k => S.lager[k] > 99) ? 58 : 46, w = v.length * B; boks(BOD.x - w / 2 - 6, GY - 166, w + 12, 38, 12, '#fffaf0'); v.forEach((k, i) => { const x = BOD.x - w / 2 + i * B; vare(k, x + 13, GY - 147, 24); tekst(String(Math.min(MAKS, S.lager[k] || 0)), x + (S.lager[k] > 99 ? 40 : 34), GY - 146, 16, S.lager[k] ? '#33240f' : '#c2311f'); }); }
   for (const c of kunder) if (c.her && !c.gar && inne(c.x, c.y, 120)) boble(c);
   for (const k of konf) { C.globalAlpha = Math.min(1, k.l * 2); C.fillStyle = k.f; C.fillRect(k.x - 3, k.y - 3, 7, 6); } C.globalAlpha = 1;
   if (P.bak.length) tekst(P.bak.length + '/' + tak(), P.x, P.y - (P.trak ? 112 : 86), 17, P.bak.length >= tak() ? '#ffd0c8' : '#fff', '#33240f');
@@ -808,7 +894,7 @@ function gTegn() {
 let tast = {}, stikke = null, mal = null, tipsT = '', sistTips = 0;
 function storrelse() { VW = innerWidth; VH = innerHeight; DPR = Math.min(V3 ? [2, 1.5, 1, 1][V3.kval] : 2, window.devicePixelRatio || 1); for (const q of [cv, gv]) { q.width = VW * DPR; q.height = VH * DPR; } if (V3 && !iStr) { iStr = true; V3.storrelse(VW, VH); if (MS) MS.storrelse(VW, VH); if (LB) LB.storrelse(VW, VH); if (PK) PK.storrelse(); if (VK) VK.storrelse(); iStr = false; } }
 let V3 = null, MS = null, LB = null, PK = null, VK = null, FE = null, UTH = null, gDt = .016, iStr = false;
-try { if (!/flat/.test(location.hash)) V3 = lagGrafikk({ TOMT, SEG, BOD, LAVE, KBORD, MUR, HUS, TRAU, PADS, PW, PH, GY, W, COL, ROW, SP, AX, AY, P, S: () => S, aker: () => aker, kunder: () => kunder, folk: () => folk, honer: () => honer, egg: () => egg, konf: () => konf, mynter: () => mynter, tid: () => tid, rist: () => rist, mal: () => pause ? null : mal, synlig, varer, klStart, traktorer: () => traktorer, band: () => band, bandPop: () => bandPop, bandFor, poster, paBand, KASSE, BANDDEL, DAM, SY, OX, MOLLE, KVERN, MELK, BAKH, BAKR, BRODK, HANDEL, HANDR, VERKH, VERKR, HUSP, HUSR, husUte: () => husUte(), HG, trakB, mini: () => MS, landsby: () => LB, test: /[?&]test/.test(location.search), nyttNivaa: () => storrelse() }); } catch (e) { V3 = null; } // uten 3D-støtte brukes den flate tegningen
+try { if (!/flat/.test(location.hash)) V3 = lagGrafikk({ TOMT, SEG, BOD, LAVE, KBORD, MUR, HUS, TRAU, PADS, PW, PH, GY, W, COL, ROW, SP, AX, AY, P, S: () => S, aker: () => aker, kunder: () => kunder, folk: () => folk, honer: () => honer, egg: () => egg, konf: () => konf, mynter: () => mynter, tid: () => tid, rist: () => rist, mal: () => pause ? null : mal, synlig, varer, klStart, traktorer: () => traktorer, band: () => band, bandPop: () => bandPop, bandFor, poster, paBand, KASSE, BANDDEL, DAM, SY, OX, MOLLE, KVERN, MELK, BAKH, BAKR, BRODK, HANDEL, HANDR, VERKH, VERKR, HUSP, HUSR, TOPP, MIDT, D0, DH, FJOS, KUHAGE, CHEV, CHEVR, OSTD, KOSH, TREPL, KUBEPL, DBOD, varerI, kuer: () => kuer, traer: () => traer, kuber: () => kuber, kosedyr: () => kosedyr, husUte: () => husUte(), HG, trakB, mini: () => MS, landsby: () => LB, test: /[?&]test/.test(location.search), nyttNivaa: () => storrelse() }); } catch (e) { V3 = null; } // uten 3D-støtte brukes den flate tegningen
 try { if (V3) MS = lagSmaaspill(V3.kit); } catch (e) { MS = null; }
 try { if (V3) LB = lagLandsby(V3.kit); } catch (e) { LB = null; }
 try { if (LB) { const U = { LB, S: () => S, VW: () => VW, VH: () => VH, C: () => C, si, LYD, pip, sus, lagre, boks, oval, tekst, strek, flate, knapp, bak: bakIkon, tjen: n => { S.penger += n; $('gPenger').textContent = S.penger; }, til: (t, a) => { if (t === 'bak') startLand('bak', fraGard); else startNy(t, a); } };
@@ -832,6 +918,9 @@ document.querySelectorAll('[data-lukk]').forEach(b => b.addEventListener('click'
 function ikon(q, id) { const g = C; C = q.getContext('2d'); C.setTransform(2, 0, 0, 2, 0, 0); C.clearRect(0, 0, 64, 64);
   if (id === 'hoster') person(34, 62, { skj: '#57a04a', hatt: '#e8c977', sele: 1, ljaa: .7 }); else if (id === 'eggmann') { person(26, 62, { skj: '#e6a13a', hatt: '#fff', sele: 1 }); vare('egg', 50, 48, 24); } else if (id === 'kutter') person(26, 62, { skj: '#f08a24', hatt: '#fff', kniv: 1 });
   else if (id.indexOf('trak_') === 0) { C.translate(30, 50); C.scale(.52, .52); traktor(0, 0, 1, 0); C.setTransform(2, 0, 0, 2, 0, 0); vare(id.slice(5), 50, 16, 24); } else if (id === 'hone') { C.translate(28, 54); C.scale(1.7, 1.7); hone({ x: 0, y: 0, d: 1, f: '#f0d9b0', tx: 0, gar: 1 }); }
+  else if (id === 'dyrepasser') { person(24, 62, { skj: '#4f82a8', hatt: '#e8c977', sele: 1 }); vare('melk', 50, 46, 26); }
+  else if (id === 'ku') { for (const x of [14, 22, 38, 45]) boks(x, 40, 5, 18, 2, '#e9dfd0'); boks(10, 22, 42, 24, 10, '#fffaf0'); oval(24, 30, 7, 6, '#4a3a34'); oval(41, 37, 6, 5, '#4a3a34'); oval(33, 47, 6, 4, '#f2a9ae'); oval(52, 22, 9, 10, '#fffaf0'); oval(54, 28, 7, 5, '#f2a9ae'); oval(49, 20, 1.6, 2, '#222'); oval(56, 20, 1.6, 2, '#222'); }
+  else if (id === 'kube') { boks(12, 24, 40, 30, 4, '#f2c45c'); boks(12, 37, 40, 3, 1, '#b8863a'); boks(8, 16, 48, 9, 3, '#8a5a34'); boks(24, 46, 16, 5, 2, '#33240f'); vare('honning', 48, 46, 24); }
   else if (id === 'kurv') { vare('hvete', 22, 22, 28); vare('mais', 42, 22, 28); flate([8, 30, 56, 30, 48, 58, 16, 58], '#b5763a'); strek([8, 30, 56, 30], '#dba561', 6); } else if (id === 'sko') { for (const x of [10, 34]) { boks(x, 12, 14, 36, 4, '#2f8f3e'); boks(x, 38, 24, 16, 7, '#2f8f3e'); C.fillStyle = '#1c6228'; C.fillRect(x, 51, 22, 4); C.fillStyle = '#ffcf2e'; C.fillRect(x, 16, 14, 4); } }
   else if (id === 'ljaa') { strek([20, 58, 30, 12], '#8a5a2b', 5); C.beginPath(); C.moveTo(29, 10); C.quadraticCurveTo(56, 6, 60, 36); C.quadraticCurveTo(48, 18, 28, 18); C.fillStyle = '#b9c6ce'; C.fill(); } C = g; }
 function visButikk() {
@@ -839,7 +928,7 @@ function visButikk() {
   for (const o of OPP) { if (o.krev && !eier(o.krev)) continue; const n = opp(o.id), p = pris(o), las_ = S.niva < o.niv, full = n >= o.max, r = document.createElement('div'); r.className = 'vare';
     r.innerHTML = '<canvas width="128" height="128"></canvas><div><b>' + o.n + '</b>' + o.d + (n ? '<br>Nivå ' + n + ' av ' + o.max : '') + '</div><button class="knapp"></button>'; ikon(r.firstChild, o.id); const k = r.lastChild;
     k.textContent = full ? 'HØYESTE NIVÅ' : las_ ? 'NIVÅ ' + o.niv : p + ' KR'; k.disabled = full || las_ || S.penger < p; k.setAttribute('aria-label', 'Kjøp ' + o.n + ', ' + k.textContent);
-    k.addEventListener('click', () => { if (S.penger < p) return; S.penger -= p; S.opp[o.id] = n + 1; LYD.kjop(); if (o.id === 'hoster' || o.id === 'eggmann' || o.id === 'baker') nyArb(o.id); if (o.id === 'hone') nyHone(); if (o.id.indexOf('trak_') === 0 && !n) nyTraktor(o.id.slice(5)); lagre(); const y = b.parentNode.scrollTop; visButikk(); b.parentNode.scrollTop = y; hud(); }); b.appendChild(r); } }
+    k.addEventListener('click', () => { if (S.penger < p) return; S.penger -= p; S.opp[o.id] = n + 1; LYD.kjop(); if (o.id === 'hoster' || o.id === 'eggmann' || o.id === 'baker' || o.id === 'dyrepasser') nyArb(o.id); if (o.id === 'ku') nyKu(); if (o.id === 'kube') nyKube(); if (o.id === 'hone') nyHone(); if (o.id.indexOf('trak_') === 0 && !n) nyTraktor(o.id.slice(5)); lagre(); const y = b.parentNode.scrollTop; visButikk(); b.parentNode.scrollTop = y; hud(); }); b.appendChild(r); } }
 $('bButikk').addEventListener('click', visButikk);
 $('bMeny').addEventListener('click', () => { vis('meny'); nullst = 0; $('bNy').textContent = 'START PÅ NYTT'; $('bLyd').textContent = S.lyd ? 'LYD PÅ' : 'LYD AV';
   const g = C; C = $('pGard').getContext('2d'); C.setTransform(2, 0, 0, 2, 0, 0); C.fillStyle = '#86c552'; C.fillRect(0, 0, 220, 130); boks(96, 40, 120, 90, 12, '#75491f'); for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) C.drawImage(plante('hvete'), 92 + i * 28, 22 + r * 40, 56, 70); person(56, 112, { skj: '#d8392b', hatt: '#f0c463', sele: 1, ljaa: 1 });
@@ -875,7 +964,7 @@ function ramme(t) {
   if (UTH) { const a = husUte(); UTH.g.visible = a; if (a) UTH.sett(S.hus, true); } if (V3) tegn3(dt); else tegn();
   if (visFps && V3) { C.setTransform(DPR, 0, 0, DPR, 0, 0); tekst((V3.snitt ? Math.round(1000 / V3.snitt) : 0) + ' bilder, nivå ' + V3.kval, VW / 2, VH - 120, 16, '#fff', '#000'); }
 }
-settOpp(); window.__spill = { V3: () => V3, MS: () => MS, LB: () => LB, startLand, knappP, PK: () => PK, VK: () => VK, FE: () => FE, startNy, lagreK, pakkK, miniT: () => miniT, S: () => S, P, steg, hud, rad: () => viaPort(rad()), lager: v => { S = Object.assign(ny(), v); settOpp(); }, folk: () => folk, traktorer: () => traktorer, band: () => band, KASSE, kunder: () => kunder, klage, Gu: () => Gu, linX, gmal };
+settOpp(); window.__spill = { V3: () => V3, MS: () => MS, LB: () => LB, startLand, knappP, PK: () => PK, VK: () => VK, FE: () => FE, startNy, lagreK, pakkK, miniT: () => miniT, S: () => S, P, steg, hud, rad: () => viaPort(rad()), settOpp, kjopt, sorVia, nestePort, lov, kuer: () => kuer, traer: () => traer, kuber: () => kuber, kosedyr: () => kosedyr, lager: v => { S = Object.assign(ny(), v); settOpp(); }, folk: () => folk, traktorer: () => traktorer, band: () => band, KASSE, kunder: () => kunder, klage, Gu: () => Gu, linX, gmal };
 requestAnimationFrame(ramme);
 }
 </script>
