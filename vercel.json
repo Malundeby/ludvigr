@@ -1,6 +1,16 @@
 {
   "rewrites": [
-    { "source": "/noricum", "destination": "https://noricum.vercel.app/" },
-    { "source": "/noricum/", "destination": "https://noricum.vercel.app/" }
+    {
+      "source": "/noricum/api/spill",
+      "destination": "https://noricum.vercel.app/api/spill"
+    },
+    {
+      "source": "/noricum",
+      "destination": "https://noricum.vercel.app/"
+    },
+    {
+      "source": "/noricum/",
+      "destination": "https://noricum.vercel.app/"
+    }
   ]
 }
