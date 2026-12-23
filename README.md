@@ -6,4 +6,4 @@ Når du legger til nye filer: kjør `python3 verktoy/lag-filliste.py`, så blir 
 
 Bondegårdsspillet (`bondegard/`): spillreglene ligger i `index.html`, 3D-tegningen i `grafikk.js`, og Vask traktoren, Klipp sauen og Mal gjerdet i `smaaspill.js`, og bakeriet og butikkassa i `landsby.js`. Matboksen, bilen og salget i butikken ligger i `pakke.js`, og hobbyverkstedet og huset i `verksted.js`. iOS 12 og eldre starter i lett modus, og spillet senker kvaliteten selv hvis det går tregt. `?lett` slår på lett modus, `?fps` viser bilder per sekund, `#flat` gir den flate tegningen uten 3D.
 
-Den siste romeren (`noricum/`): ferdig bygd kopi fra repoet Malundeby/Noricum. Endre aldri i kopien. Bygg der med `npm run build`, og kopier `dist/index.html` til `noricum/index.html`.
+Den siste romeren (`/noricum/`): hentes direkte fra https://noricum.vercel.app gjennom `vercel.json`, så den er alltid lik siste versjon. Koden ligger i repoet Malundeby/Noricum. Ikke lag en mappe `noricum/` her, for da vises den i stedet.

@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/noricum", "destination": "https://noricum.vercel.app/" },
+    { "source": "/noricum/", "destination": "https://noricum.vercel.app/" }
+  ]
+}

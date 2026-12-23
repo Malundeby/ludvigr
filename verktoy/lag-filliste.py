@@ -13,6 +13,8 @@ for rot, mapper, navn in os.walk('.'):
             continue
         p = os.path.join(rot, n)[1:]
         filer.append(p[:-len('index.html')] if n == 'index.html' else p)
+# hentes fra et annet nettsted gjennom vercel.json, så den finnes ikke som fil her
+filer.append('/noricum/')
 # sidene først, så de er klare selv om nedlastingen avbrytes
 filer.sort(key=lambda p: (not p.endswith('/'), p))
 json.dump(filer, open('filer.json', 'w'), ensure_ascii=False, indent=0)
