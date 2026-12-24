@@ -11,6 +11,21 @@
     {
       "source": "/noricum/",
       "destination": "https://noricum.vercel.app/"
+    },
+    {
+      "source": "/racing911/",
+      "destination": "https://ludvig-racing-911.vercel.app/"
+    },
+    {
+      "source": "/racing911/:fil(.+)",
+      "destination": "https://ludvig-racing-911.vercel.app/:fil"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/racing911",
+      "destination": "/racing911/",
+      "permanent": false
     }
   ]
 }
