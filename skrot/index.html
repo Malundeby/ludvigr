@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="nb"><head><meta charset="utf-8">
+<title>Fra skrot til superdata</title>
+<meta name="claude:search" content="Et norsk byggespill der man finner datadeler i søpla, tester dem og bygger stasjonær PC, laptop, mobil, nettbrett og TV. Spilleren lader og starter maskinene, selger dem eller lar dem tjene penger uten at de brenner ned. Hver del har en infoknapp med opplesning. Blå arbeidsmatte og tegnede komponenter. Kunder bestiller maskiner med bestemte deler. Ligner PC Building Simulator og tycoonspill.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#16202b;--soft:#e7eef5;--line:#b9c6d3;--mut:#4a5866;--bad:#b3201a;--good:#17683a;--mat:#1c62a5;--matd:#154c82;--acc:#ff7a1a}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#15181c;--ink:#f1f3f5;--soft:#242a31;--line:#48525d;--mut:#b3bec9;--bad:#ff8f86;--good:#7bd79c}}
+:root[data-theme=light]{color-scheme:light;--bg:#fff;--ink:#16202b;--soft:#e7eef5;--line:#b9c6d3;--mut:#4a5866;--bad:#b3201a;--good:#17683a}:root[data-theme=dark]{color-scheme:dark;--bg:#15181c;--ink:#f1f3f5;--soft:#242a31;--line:#48525d;--mut:#b3bec9;--bad:#ff8f86;--good:#7bd79c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h2{font-size:22px;line-height:1.15}h3{font-size:16px}
+button{font:500 16px/1.2 Rubik,system-ui,sans-serif;min-height:44px;padding:8px 14px;border:0;border-radius:8px;background:var(--soft);color:var(--ink);cursor:pointer}
+button.go{background:var(--acc);color:#1d0f02;font-weight:700}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.w{max-width:1240px;margin:auto;padding-inline:16px}
+small{font-size:14px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--mat);color:#fff;padding-block:14px}
+header .w{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}
+h1{font-size:clamp(26px,4vw,38px);font-weight:800;line-height:1.05;flex:1 1 280px}
+.st b{display:block;font-size:22px;line-height:1.1;font-variant-numeric:tabular-nums}.st{font-size:14px}
+nav{background:var(--matd)}nav .w{display:flex;gap:6px;padding-block:8px;flex-wrap:wrap}
+nav button{background:transparent;color:#fff}nav button[aria-pressed=true]{background:#fff;color:#16202b}
+#msg{background:var(--acc);color:#1d0f02;font-weight:500}#msg .w{padding-block:10px}
+</style>
+<header><div class="w"><h1>Fra skrot til superdata</h1>
+<div class="st"><b id="kr">500 kr</b>penger</div><div class="st"><b id="en">8 av 8</b>krefter</div><div class="st"><b id="ant">0</b>maskiner bygd</div></div></header>
+<div id="bar"><nav><div class="w" id="nav"></div></nav>
+<div id="msg"><div class="w"><span id="msgt" role="status" aria-live="polite">Finn eller kjøp deler, monter dem, lad opp og trykk start.</span><button id="heat" data-a="cool:0" hidden></button></div></div></div>
+<style>
+main{padding-block:16px 28px}
+.devs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.devs button[aria-pressed=true]{background:var(--mat);color:#fff}
+.devs button small{display:block;color:inherit;font-size:13px}
+.two{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.stage{border-radius:12px;overflow:hidden;background:var(--mat)}.stage svg{display:block;width:100%;height:auto}
+.stage g[data-a]{cursor:pointer}
+.pw{background:#0e2f50;color:#fff;padding:12px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar{position:relative;flex:1 1 160px;height:26px;border-radius:6px;background:#06182b;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0;left:0;background:var(--acc);width:0}.bar u{position:absolute;left:75%;width:18%;top:0;bottom:0;background:#39c26d;opacity:.6}
+.row{border-bottom:1px solid var(--line);padding:6px 0}
+.top{display:flex;gap:8px;align-items:center}.top>button:first-child{flex:1;text-align:left;background:none;padding-inline:4px}
+.top small{display:block}.i{min-width:44px;padding:0;font-weight:800;font-size:19px;font-style:italic}
+.opt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0 6px 4px}.opt span{flex:1 1 150px}.opt small{display:block}
+.next{background:var(--soft);border-radius:8px;padding-inline:8px}.next button:not(.go):not([aria-expanded]){background:var(--bg)}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:22px 28px}
+.shop h3{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid var(--ink)}
+#bar{position:sticky;top:0;z-index:5}#msg .w{display:flex;gap:10px;align-items:center;min-height:60px}#msgt{flex:1}#heat{background:#fff;color:#16202b}#heat.hot{background:#a3150f;color:#fff}
+.ord{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--soft);border-radius:10px;padding:10px 14px;margin-bottom:14px}.ord button{background:var(--bg)}.ord p{flex:1 1 260px}
+@media(max-width:600px){.bar{order:-1;flex-basis:100%}.pw button{flex:1}.devs button{padding:6px 10px;font-size:15px}}
+.on .bl{animation:sp .9s linear infinite;transform-box:fill-box;transform-origin:center}@keyframes sp{to{transform:rotate(360deg)}}
+.smk{animation:sm 1.6s ease-out infinite}@keyframes sm{from{transform:translateY(20px);opacity:.9}to{transform:translateY(-50px);opacity:0}}
+.bad{color:var(--bad)}.ok{color:var(--good)}
+</style>
+<main class="w"><div id="view"></div></main>
+<style>
+#job{background:var(--soft);padding-block:20px 28px}
+#shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px;margin-top:12px}
+.m{background:var(--bg);border-radius:10px;padding:12px;display:grid;gap:8px}.m svg{width:100%;height:110px;background:var(--mat);border-radius:6px}
+.t{height:14px;border-radius:5px;background:var(--line);overflow:hidden}.t i{display:block;height:100%;background:#39a35f}
+.bt{display:flex;gap:6px;flex-wrap:wrap}.bt button{flex:1 1 80px;padding-inline:8px}
+footer{padding-block:18px 32px;display:grid;gap:10px;justify-items:start}
+dialog{border:0;border-radius:14px;padding:22px;width:min(520px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
+dialog.gml{display:none;position:fixed;top:8vh;left:0;right:0;margin:auto;z-index:9;box-shadow:0 0 0 200vmax #06182bcc}dialog.gml[open]{display:block}dialog::backdrop{background:#06182bcc}dialog p{margin-block:10px}dialog svg{width:100%;height:150px;background:var(--mat);border-radius:8px;margin-bottom:12px}
+</style>
+<section id="job"><div class="w"><h2>Maskiner på jobb</h2><p><small>De tjener penger hvert sekund, men blir varmere. Ved 100 grader brenner maskinen ned.</small></p><div id="shelf"></div></div></section>
+<footer class="w"><p><small>Prisene er spillpriser. Skal du bygge på ordentlig, så gjør det sammen med en voksen, og åpne aldri strømforsyninger, TV-strømkort eller batterier.</small></p><p><a href="/" style="color:inherit">Til Ludvigs sider</a></p><div class="bt"><button data-a="mute:" id="mute">Slå av lyd</button><button id="reset">Start på nytt</button></div></footer>
+<dialog id="dlg" aria-labelledby="dh"><div id="dc"></div></dialog>
+<script>
+{
+const $=i=>document.getElementById(i), kr=n=>Math.floor(n).toLocaleString('nb-NO')+'\u00a0kr', R=Math.random, pick=a=>a[Math.floor(R()*a.length)];
+// Deler: n navn, s tegning, d forklaring, v varianter [navn, pris, nivå, egenskaper]
+const P={
+kab:{n:'Kabinett',s:'case',d:'Kabinettet er kassa som holder alle delene på plass. Det beskytter dem mot støv og støt, og slipper kald luft inn og varm luft ut.',v:[['Gammel kontorkasse',100,1],['Kasse med nettingfront',500,2],['Glasskasse med seks vifter',1300,3]]},
+hk:{n:'Hovedkort',s:'board',d:'Hovedkortet er det store kretskortet som alle de andre delene kobles til. Det sender strøm og beskjeder mellom dem. Sokkelen på hovedkortet må passe til prosessoren.',v:[['A320 hovedkort',350,1,{sok:'AM4'}],['B550 hovedkort',900,2,{sok:'AM4'}],['B650 hovedkort',1700,3,{sok:'AM5'}]]},
+cpu:{n:'Prosessor',s:'cpu',d:'Prosessoren, også kalt CPU, er hjernen i datamaskinen. Den regner ut det programmene ber om, milliarder av ganger i sekundet. Derfor blir den varm og trenger en kjøler.',v:[['Ryzen 3 4100',500,1,{sok:'AM4',w:65}],['Ryzen 5 5600',1000,2,{sok:'AM4',w:65}],['Ryzen 7 7800X3D',4200,3,{sok:'AM5',w:120}]]},
+kj:{n:'Prosessorkjøler',s:'fan',d:'Kjøleren leder varmen bort fra prosessoren. Mellom dem skal det være litt kjølepasta, så varmen går lett over i metallet. Viften blåser varmen videre.',v:[['Wraith Stealth vifte',100,1,{cool:65}],['Tårnkjøler 120 mm',400,2,{cool:150}],['Vannkjøling 360 mm',1300,3,{cool:280}]]},
+ram:{n:'Minne (RAM)',s:'ram',d:'Minnet er arbeidsbordet til datamaskinen. Her ligger det den holder på med akkurat nå. Når du slår av maskinen, blir minnet tomt.',v:[['8 GB DDR4',150,1,{sok:'AM4'}],['16 GB DDR4',450,2,{sok:'AM4'}],['32 GB DDR5',1300,3,{sok:'AM5'}]]},
+disk:{n:'Lagring',s:'disk',d:'Lagringen husker spill, bilder og programmer også når strømmen er av. En SSD har ingen bevegelige deler og er mye raskere enn en gammel harddisk.',v:[['Harddisk 500 GB',100,1],['SATA SSD 1 TB',600,2],['NVMe SSD 2 TB',1500,3]]},
+gpu:{n:'Grafikkort',s:'gpu',d:'Grafikkort og skjermkort er to navn på samme del. Kortet tegner alt du ser på skjermen. I spill lager det mange bilder i sekundet, og det bruker ofte mest strøm av alle delene.',v:[['GeForce GTX 1050 Ti',500,1,{w:75}],['GeForce RTX 3060',2300,2,{w:170}],['GeForce RTX 4070 Super',6500,3,{w:220}]]},
+psu:{n:'Strømforsyning',s:'psu',d:'Strømforsyningen gjør strømmen fra veggen om til lav spenning som delene tåler. Den må ha nok watt til alt i maskinen. Åpne den aldri på ordentlig, for den kan gi farlig støt selv når støpselet er ute.',v:[['300 W strømforsyning',150,1,{psu:300}],['550 W strømforsyning',600,2,{psu:550}],['850 W strømforsyning',1400,3,{psu:850}]]},
+lhk:{n:'Laptop hovedkort',s:'board',d:'I en laptop er hovedkortet lite og tynt. Prosessoren er som regel loddet fast, så du kan ikke bytte den alene.',v:[['Hovedkort med Core i3',450,1],['Hovedkort med Ryzen 5',1300,2]]},
+lram:{n:'Laptop minne',s:'ram',d:'Laptoper bruker en kort type minne som heter SO-DIMM. Det gjør samme jobb som vanlig RAM, men tar mindre plass.',v:[['8 GB SO-DIMM',150,1],['16 GB SO-DIMM',450,2]]},
+lvif:{n:'Laptop vifte',s:'fan',d:'Den flate viften trekker luft gjennom små kjøleribber. Støv tetter den lett, og da blir maskinen varm og treg.',v:[['Brukt laptop vifte',80,1],['Ny stille vifte',250,2]]},
+ssd:{n:'M.2 SSD',s:'disk',d:'En M.2 SSD er lagring på størrelse med en tyggispakke. Den skrus rett på hovedkortet og husker alt når maskinen er av.',v:[['M.2 SSD 256 GB',200,1],['M.2 SSD 1 TB',700,2]]},
+lad:{n:'Laptop lader',s:'brick',d:'Laderen gjør strømmen fra veggen om til omtrent 20 volt. En laptop uten batteri kan ofte gå rett på laderen, og derfor kan du bygge den om til stasjonær.',v:[['65 W lader',120,1],['100 W USB-C lader',400,2]]},
+lskj:{n:'Laptop skjerm',s:'screen',d:'Skjermen består av millioner av små punkter som heter piksler. Hvert punkt blander rødt, grønt og blått lys til alle fargene du ser.',v:[['15 tommer LCD',500,1],['15 tommer OLED',1500,2]]},
+lbat:{n:'Laptop batteri',s:'bat',d:'Batteriet lagrer strøm så laptopen virker uten ledning. Et batteri som er bulkete eller oppblåst kan ta fyr. La en voksen levere det til gjenvinning.',v:[['Batteri 42 Wh',250,1],['Batteri 80 Wh',750,2]]},
+tast:{n:'Tastatur',s:'keys',d:'Under hver tast sitter en liten bryter. Når du trykker, får prosessoren beskjed om hvilken bokstav det var.',v:[['Slitt tastatur',100,1],['Tastatur med lys',400,2]]},
+mram:{n:'Mobilramme',s:'case',d:'Rammen holder mobilen stiv og beskytter delene. Metallet hjelper også med å spre varmen.',v:[['Ramme i aluminium',150,1],['Ramme i titan',700,2]]},
+mlog:{n:'Mobil hovedkort',s:'board',d:'På mobilens hovedkort sitter prosessor, grafikk, minne og lagring tett sammen. På ordentlig må kortet komme fra samme mobilmodell som resten av delene.',v:[['Kort med A15 brikke',900,1],['Kort med Snapdragon 8 Gen 2',2200,2]]},
+mbat:{n:'Mobilbatteri',s:'bat',d:'Mobiler bruker litiumbatteri, som gir mye strøm på liten plass. Det må aldri bøyes, stikkes hull på eller varmes opp, for da kan det ta fyr.',v:[['Batteri 3200 mAh',200,1],['Batteri 5000 mAh',500,2]]},
+kam:{n:'Kamera',s:'cam',d:'Linsen samler lys på en brikke som gjør lyset om til tall. Mobilen bruker tallene til å lage bildet.',v:[['12 MP kamera',250,1],['50 MP kamera',800,2]]},
+port:{n:'Ladeport',s:'port',d:'Ladeporten tar imot strøm og data fra kabelen. Støv i porten er en vanlig grunn til at en enhet ikke vil lade.',v:[['Brukt USB-C port',60,1],['Ny USB-C port',180,2]]},
+mskj:{n:'Mobilskjerm',s:'screen',d:'Mobilskjermen har et lag som merker fingeren din. I en OLED skjerm lyser hver piksel selv, så svart blir helt svart.',v:[['LCD skjerm',400,1],['OLED skjerm 120 Hz',1400,2]]},
+iram:{n:'Nettbrettramme',s:'case',d:'Baksiden av et nettbrett er ofte ett stykke aluminium. Den er tynn og kan bøyes, så delene ligger flatt ved siden av hverandre.',v:[['Aluminiumsramme',300,1],['Tynn proramme',900,2]]},
+ilog:{n:'Nettbrett hovedkort',s:'board',d:'Hovedkortet i en iPad er smalt, og nesten alt sitter i én brikke. En M-brikke fra Apple har prosessor og grafikk sammen.',v:[['Kort med A14 brikke',1100,1],['Kort med M2 brikke',3000,2]]},
+ibat:{n:'Nettbrettbatteri',s:'bat',d:'Batteriet fyller det meste av nettbrettet. Det er limt fast og bør bare byttes av noen som kan det.',v:[['Batteri 28 Wh',400,1],['Batteri 40 Wh',900,2]]},
+iskj:{n:'Nettbrettskjerm',s:'screen',d:'Skjermen viser bildet, og et tynt berøringslag merker fingre og penn. Glasset er tynt og sprekker lett når det løftes av.',v:[['10 tommer LCD',800,1],['11 tommer 120 Hz',2300,2]]},
+hoy:{n:'Høyttalere',s:'spk',d:'I høyttaleren beveger en magnet og en spole en liten membran fram og tilbake. Det dytter på lufta, og det er det du hører.',v:[['Små høyttalere',100,1],['Kraftige høyttalere',500,2]]},
+tram:{n:'TV-ramme',s:'case',d:'Rammen og baksiden bærer det store panelet og alle kortene. Panelet må ligge jevnt, ellers kan det sprekke.',v:[['Plastramme 43 tommer',300,1],['Metallramme 55 tommer',1000,2]]},
+lys:{n:'Bakgrunnslys',s:'led',d:'En LCD skjerm lyser ikke selv. Bak panelet sitter rekker med LED som lyser gjennom det. Hvis TV-en har lyd, men svart bilde, er det ofte lyset som er ødelagt.',v:[['LED lister',250,1],['Mini LED',1200,2]]},
+tstr:{n:'TV-strømkort',s:'pcb',d:'Strømkortet gir riktig spenning til lyset og hovedkortet. Det kan holde på farlig strøm lenge etter at støpselet er ute, så dette er bare for fagfolk på ordentlig.',v:[['Brukt strømkort',300,1],['Nytt strømkort',800,2]]},
+tkort:{n:'TV-hovedkort',s:'board',d:'TV-ens hovedkort tar imot signal fra HDMI, antenne og nett. Det kjører menyene og sender bildet videre.',v:[['Hovedkort med HDMI 2.0',600,1],['Hovedkort med HDMI 2.1',1800,2]]},
+tcon:{n:'T-con kort',s:'board',d:'T-con er et lite kort som bestemmer når hver piksel skal skifte farge. Hvis det svikter, får du ofte striper på skjermen.',v:[['T-con kort 4K',200,1],['T-con kort 120 Hz',700,2]]},
+tpan:{n:'TV-panel',s:'screen',d:'Panelet er selve bildet. En 4K skjerm har over åtte millioner piksler. Panelet er den dyreste delen i TV-en.',v:[['4K LCD panel',1500,1],['4K panel 120 Hz',4500,2]]}
+};
+const ID={};for(const t in P)P[t].v.forEach((v,i)=>ID[t+i]={id:t+i,t,n:v[0],p:v[1],l:v[2],...(v[3]||{})});
+// Enheter: slots [type, x,y,b,h, må komme etter]
+const pc=[['kab',110,14,420,392],['hk',135,40,260,235],['cpu',205,80,60,60,'hk'],['kj',185,60,100,100,'cpu'],['ram',310,60,40,115,'hk'],['disk',415,300,92,78],['psu',135,300,150,85],['gpu',145,190,300,66,'hk']];
+const D={
+pc:{n:'Stasjonær PC',need:0,h:1,s:pc},
+lapd:{n:'Stasjonær av en laptop',need:1,h:1.2,s:[['kab',110,14,420,392],['lhk',140,45,270,190],['lram',170,75,95,45,'lhk'],['lvif',300,70,90,90,'lhk'],['ssd',170,150,95,45,'lhk'],['lad',140,300,170,80]]},
+lap:{n:'Laptop',need:3,h:1.4,s:[['lskj',130,8,380,195],['lhk',140,220,215,95],['lram',160,238,75,34,'lhk'],['lvif',385,222,90,90],['ssd',250,238,85,34,'lhk'],['lbat',140,328,350,62],['tast',118,210,404,196,'*']]},
+mob:{n:'Mobil',need:5,h:1.3,s:[['mram',110,14,185,392],['kam',125,30,64,64,'mram'],['mlog',200,30,80,170,'mram'],['mbat',125,110,66,220,'mram'],['hoy',200,250,80,45,'mram'],['port',165,360,76,28,'mram'],['mskj',345,14,185,392,'*']]},
+pad:{n:'iPad og nettbrett',need:8,h:1.2,s:[['iram',40,30,265,360],['ilog',60,50,225,60,'iram'],['ibat',60,125,225,180,'iram'],['hoy',60,320,80,45,'iram'],['port',200,335,80,28,'iram'],['iskj',335,30,265,360,'*']]},
+tv:{n:'TV',need:11,h:1.1,s:[['tram',50,20,540,350],['lys',75,40,490,60,'tram'],['tcon',245,115,150,45,'tram'],['tstr',95,175,190,115,'tram'],['tkort',345,175,190,115,'tram'],['hoy',240,305,160,48,'tram'],['tpan',62,32,516,326,'*']]},
+drom:{n:'Drømmemaskinen',need:15,h:1,min:3,s:pc}};
+const OLD={pc:0,lapd:1,lap:2,mob:3,pad:5,tv:7,drom:9};
+const isOpen=k=>S.n>=D[k].need||S.fri>=OLD[k];
+const UP={mm:['Multimeter','Viser om en funnet del er hel før du monterer den',400],vf:['Stor vifte til hylla','Maskinene på jobb blir varme halvparten så fort',900],ts:['Termosikring','Slår av en maskin ved 90 grader så den ikke brenner',2500]};
+const JUNK=['Et bananskall','En gammel sokk','En tom brusboks','En knekt paraply','En halv vaffel'];
+const PL={bak:['På bakken',0,1],sop:['I søpla',0,1],gjen:['Gjenbrukshaugen',3,2]};
+const KEY='skrot-til-superdata-1';
+const fresh=()=>({v:1,kr:500,en:8,n:0,u:3,dev:'pc',view:'bygg',pl:'bak',inv:[{u:1,id:'kab0',c:'ok',k:1},{u:2,id:'psu0',c:'ok',k:0}],b:{},sh:[],up:{},mk:{},ord:0,fri:0,back:[],mute:0,pile:[],ch:0,drom:0});
+let S=fresh(),open=null,charging=false,sure=0;
+const load=d=>{if(d&&d.v===1&&Array.isArray(d.inv)&&D[d.dev])S={...fresh(),...d,fri:d.mk?d.fri:d.n}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const dev=()=>D[S.dev],B=()=>S.b[S.dev]||(S.b[S.dev]={}),say=t=>{$('msgt').textContent=t};
+
+// Tegninger
+const r=(x,y,w,h,f,q=3,e='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}" ${e}/>`;
+const c=(x,y,q,f,e='')=>`<circle cx="${x}" cy="${y}" r="${q}" fill="${f}" ${e}/>`;
+const DR={
+case:(w,h,l)=>r(0,0,w,h,['#8d9299','#4b5157','#23272c'][l-1],14)+r(9,9,w-18,h-18,['#5d636a','#2f3439','#111417'][l-1],8)+[[9,9],[w-9,9],[9,h-9],[w-9,h-9]].map(p=>c(...p,3.5,'#d6dbe0')).join('')+(l>2?`<path d="M${w*.6} 9H${w*.8}L${w*.4} ${h-9}H${w*.2}Z" fill="#fff" opacity=".07"/>`:''),
+board:(w,h,l)=>{let s=r(0,0,w,h,['#1d7a4b','#14613c','#1b2a33'][l-1],5);for(let i=1;i<7;i++)s+=`<path d="M${w*i/7} 4V${h*.45}L${w*i/7+h*.08} ${h*.55}V${h-4}" stroke="#7fd3a4" stroke-opacity=".45" fill="none"/>`;return s+r(w*.3,h*.2,w*.2,Math.min(w*.2,h*.45),'#10151a',2)+r(w*.66,h*.62,w*.2,h*.2,'#10151a',2)+r(3,h*.15,w*.08,h*.35,'#c9ced4',1)+[.2,.32,.44].map(k=>c(w*k,h*.86,Math.min(5,h*.07),'#d9a441')).join('')},
+cpu:(w,h)=>r(0,0,w,h,'#1f6d48',2)+r(w*.12,h*.12,w*.76,h*.76,'#c8cdd2',4)+r(w*.2,h*.2,w*.6,h*.6,'#e3e6e9',2)+`<path d="M2 ${h-2}v-10l10 10z" fill="#e8b84a"/>`,
+fan:(w,h,l)=>{const q=Math.min(w,h)/2,x=w/2,y=h/2;let s=r(x-q,y-q,2*q,2*q,['#30363c','#22262b','#0c0e10'][l-1],8)+'<g class="bl">'+c(x,y,q*.9,'#0b0d0f');for(let i=0;i<7;i++)s+=`<path d="M${x} ${y}q${q*.5} ${-q*.75} ${q*.08} ${-q*.84}q${-q*.42} ${q*.2} ${-q*.08} ${q*.84}" fill="${['#9aa3ac','#c5ccd3','#ff9a4d'][l-1]}" transform="rotate(${i*51.4} ${x} ${y})"/>`;return s+c(x,y,q*.24,'#e4e8eb')+'</g>'},
+ram:(w,h,l)=>{const v=h>w;let s='';for(const k of[0,.54])s+=v?r(w*k,0,w*.42,h,['#1f7d50','#3c434a','#e9ecef'][l-1],2)+[.1,.32,.54,.76].map(q=>r(w*k+2,h*q,w*.42-7,h*.14,'#101417',1)).join('')+r(w*k+w*.42-3,3,3,h-6,'#e8b84a',0):'';return v?s:r(0,0,w,h,l>1?'#3c434a':'#1f7d50',2)+[.07,.3,.53,.76].map(q=>r(w*q,h*.18,w*.17,h*.45,'#101417',1)).join('')+r(3,h-5,w-6,5,'#e8b84a',0)},
+disk:(w,h,l)=>r(0,0,w,h,l>1?'#1b1f24':'#a9b0b7',4)+(l>1||h<50?r(w*.1,h*.22,w*.3,h*.5,'#3a424a',2)+r(w*.5,h*.22,w*.36,h*.5,'#ff7a1a',2):c(w*.45,h*.5,h*.38,'#e2e6ea')+c(w*.45,h*.5,h*.1,'#7a828a')+`<path d="M${w*.88} ${h*.85}L${w*.5} ${h*.4}" stroke="#4c545c" stroke-width="5"/>`),
+gpu:(w,h,l)=>r(-8,-4,8,h+10,'#c9ced4',1)+r(0,0,w,h,['#3a4148','#2a2f35','#14171a'][l-1],6)+r(w*.1,h,w*.45,7,'#e8b84a',0)+(l<2?[.5]:l<3?[.27,.73]:[.18,.5,.82]).map(k=>`<g transform="translate(${w*k-h*.42} ${h*.08})">${DR.fan(h*.84,h*.84,l)}</g>`).join(''),
+psu:(w,h,l)=>r(0,0,w,h,['#9da4ab','#31373d','#171a1e'][l-1],5)+`<g transform="translate(${w*.08} ${h*.12})">${DR.fan(h*.76,h*.76,l)}</g>`+r(w*.62,h*.2,w*.28,h*.36,'#f4d23c',2)+`<path d="M${w*.77} ${h*.23}l-9 ${h*.17}h8l-4 ${h*.13} 12 ${-h*.18}h-8l5 ${-h*.12}z" fill="#1b1f24"/>`+`<path d="M${w} ${h*.75}q20 0 20 -20" stroke="#15181b" stroke-width="7" fill="none"/>`,
+pcb:(w,h)=>r(0,0,w,h,'#b8863b',4)+r(w*.36,h*.15,w*.26,h*.42,'#e6c23a',3)+[.12,.24].map(k=>c(w*k,h*.35,h*.13,'#20262c')+c(w*k,h*.35,h*.08,'#8d969e')).join('')+r(w*.7,h*.15,w*.07,h*.65,'#c9ced4',1)+r(w*.83,h*.2,w*.1,h*.3,'#f2f4f6',2)+r(w*.1,h*.72,w*.45,h*.1,'#20262c',2),
+brick:(w,h,l)=>`<path d="M0 ${h/2}q-20 0 -20 18M${w} ${h/2}q20 0 20 18" stroke="#15181b" stroke-width="7" fill="none"/>`+r(0,h*.12,w,h*.76,l>1?'#eceff1':'#2b3137',12)+r(w*.25,h*.3,w*.5,h*.4,l>1?'#cfd5da':'#454d55',4)+c(w*.88,h*.5,4,'#39c26d'),
+screen:(w,h,l)=>r(0,0,w,h,'#0b0d10',10)+r(8,8,w-16,h-16,l>1?'#123a63':'#2b4d69',5)+`<path d="M8 ${h*.72}Q${w*.3} ${h*.45} ${w*.55} ${h*.68}T${w-8} ${h*.55}V${h-10}H8Z" fill="#ff7a1a"/>`+c(w*.72,h*.3,Math.min(w,h)*.1,'#ffe08a')+`<path d="M${w*.12} 8H${w*.4}L${w*.2} ${h-8}H8V${h*.4}Z" fill="#fff" opacity=".08"/>`,
+keys:(w,h,l)=>{let s=r(0,0,w,h,l>1?'#30363c':'#a7aeb5',12);for(let y=0;y<4;y++)for(let x=0;x<12;x++)s+=r(16+x*(w-32)/12,14+y*24,(w-32)/12-4,20,l>1?'#0f1215':'#3c4349',3);return s+r(w*.34,h-72,w*.32,58,l>1?'#444c54':'#8b939b',6)},
+bat:(w,h,l)=>r(0,0,w,h,l>1?'#1a1e22':'#3b4147',6)+r(w*.12,h*.12,w*.76,h*.76,'#eef1f3',4)+(h>w?r(w*.3,h*.5,w*.4,h*.3,'#39a35f',2)+r(w*.3,h*.2,w*.4,h*.27,'#b9c2ca',2):r(w*.18,h*.32,w*.4,h*.36,'#39a35f',2)+r(w*.6,h*.32,w*.22,h*.36,'#b9c2ca',2)),
+cam:(w,h)=>r(0,0,w,h,'#1d2125',12)+c(w/2,h/2,w*.36,'#59616a')+c(w/2,h/2,w*.27,'#0b1420')+c(w/2,h/2,w*.14,'#24598c')+c(w*.42,h*.4,w*.06,'#fff'),
+port:(w,h)=>r(0,0,w,h,'#c5cbd1',5)+r(w*.2,h*.25,w*.6,h*.5,'#15191d',h*.25)+r(w*.32,h*.44,w*.36,h*.12,'#e8b84a',1),
+spk:(w,h)=>r(0,0,w,h,'#262b30',8)+[.27,.73].map(k=>c(w*k,h/2,h*.36,'#6c757e')+c(w*k,h/2,h*.25,'#14171a')+c(w*k,h/2,h*.1,'#aab2ba')).join(''),
+led:(w,h)=>[.1,.6].map(k=>{let s=r(0,h*k,w,h*.28,'#f2f4f6',3);for(let i=0;i<14;i++)s+=c(w*(i+.5)/14,h*(k+.14),h*.08,'#ffd34d');return s}).join('')};
+const spr=(t,l,x,y,w,h,rot=0)=>`<g transform="translate(${x} ${y})${rot?` rotate(${rot} ${w/2} ${h/2})`:''}">${DR[P[t].s](w,h,l)}</g>`;
+const mats=()=>{let s=r(0,0,640,420,'#1c62a5',0);for(let i=1;i<16;i++)s+=`<path d="M${i*40} 0V420" stroke="#fff" stroke-opacity=".08"/>`;for(let i=1;i<11;i++)s+=`<path d="M0 ${i*40}H640" stroke="#fff" stroke-opacity=".08"/>`;return s+`<g transform="translate(24 60)">${r(6,0,10,90,'#d5dade',4)}${r(0,85,22,95,'#ff7a1a',8)}</g><circle cx="588" cy="395" r="9" fill="none" stroke="#fff" stroke-width="4"/>`};
+const bench=(k,b,tap)=>D[k].s.map(([t,x,y,w,h])=>{const o=b[t],i=o&&ID[typeof o==='string'?o:o.id];
+ const g=i?spr(t,i.l,x,y,w,h):tap&&w*h<90000||tap&&t===D[k].s[0][0]?r(x,y,w,h,'#fff',8,`fill-opacity=".1" stroke="#fff" stroke-width="2" stroke-dasharray="7 6"`)+(w*h<90000&&(h>=44&&w>=140)&&!D[k].s.some(q=>q[0]!==t&&q[1]>=x&&q[2]>=y&&q[1]+q[3]<=x+w&&q[2]+q[4]<=y+h)?`<text x="${x+w/2}" y="${y+h/2+5}" text-anchor="middle" font-size="15" fill="#fff" font-family="Rubik,sans-serif">${P[t].n}</text>`:''):'';
+ return tap&&g?`<g data-a="open:${t}"><title>${P[t].n}</title>${g}</g>`:g}).join('');
+
+// Regler
+const low=t=>t.replace(/^[A-ZÆØÅ](?=[a-zæøå])/,z=>z.toLowerCase());
+const next=()=>dev().s.find(q=>!B()[q[0]]);
+const ready=q=>!q[5]||(q[5]==='*'?dev().s.every(z=>z===q||B()[z[0]]):!!B()[q[5]]);
+const clash=i=>{if(dev().min&&i.l<dev().min)return'Drømmemaskinen trenger beste nivå';if(!i.sok)return'';for(const t of['hk','cpu','ram']){const o=B()[t];if(o&&t!==i.t&&ID[o.id].sok!==i.sok)return i.t==='ram'||t==='ram'?`Minnet passer ikke. Hovedkortet har ${i.sok==='AM4'?'DDR5':'DDR4'}`:`Feil sokkel. Du trenger ${ID[o.id].sok}`}return''};
+const cond=o=>o.c==='død'&&o.k?'<span class="bad">Ødelagt</span>':!o.k&&!S.up.mm?'Ikke testet':o.c==='ok'?'<span class="ok">Hel</span>':o.c==='svak'?'<span class="bad">Svak, kan brenne</span>':'<span class="bad">Ødelagt</span>';
+const worth=o=>Math.max(5,Math.round(ID[o.id].p*(o.c==='død'&&(o.k||S.up.mm)?.05:.4)));
+const unl=l=>l<2||S.n>=(l<3?4:10)||S.fri>=(l<3?2:5);
+const val=()=>Math.round(Object.values(B()).reduce((a,o)=>a+ID[o.id].p*(o.c==='svak'?.8:o.f?1.4:1.12),0));
+const hint=t=>{const b=B(),f=P[t].v[0][3];if(dev().min)return'Bruk '+P[t].v[2][0];if(['hk','cpu','ram'].includes(t)){const o=b.hk||b.cpu;if(o&&t!=='hk'){const s=ID[o.id].sok;return t==='ram'?`Bruk ${s==='AM4'?'DDR4':'DDR5'}`:`Bruk en med sokkel ${s}`}}if(t==='psu'){const w=watt();return w>50?`Trenger minst ${w} W`:'Må ha nok watt til delene'}if(t==='kj'&&b.cpu)return`Må tåle ${ID[b.cpu.id].w} W varme`;return'Bruk for eksempel '+P[t].v[0][0]};
+const cut=d=>Math.max(.5,1-.12*(S.mk[d]||0));
+const price=m=>Math.round(m.v*cut(m.d));
+const sold=d=>{for(const k in S.mk)if(k!==d)S.mk[k]=Math.max(0,S.mk[k]-1);S.mk[d]=(S.mk[d]||0)+1};
+const fits=m=>S.ord&&m.d===S.ord.d&&ID[m.p[ID[S.ord.id].t]].l>=ID[S.ord.id].l;
+const pay=m=>Math.round(m.v*1.15)+150;
+const neword=()=>{const ks=Object.keys(D).filter(k=>isOpen(k)&&k!=='drom'&&k!==S.ord?.d),d=pick(ks.length?ks:['pc']),q=pick(D[d].s.filter(z=>!/ram$|^kab$/.test(z[0])||z[0]==='ram'||z[0]==='lram')),v=P[q[0]].v.map((_,i)=>ID[q[0]+i]).filter(i=>unl(i.l));S.ord={w:pick(['Kari','Omar','Linnea','Jonas','Amina','Per']),d,id:pick(v).id}};
+let ac;const snd=(...f)=>{if(S.mute)return;try{ac=ac||new (window.AudioContext||webkitAudioContext)();f.forEach((h,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.type=h<150?'sawtooth':'triangle';o.frequency.value=h;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)})}catch(e){}};
+let bad=0;
+const smoke=()=>{const q=bad&&dev().s.find(z=>z[0]===bad.t);if(!q||!B()[q[0]])return'';const[,x,y,w,h]=q;return`<g pointer-events="none"><rect x="${x-4}" y="${y-4}" width="${w+8}" height="${h+8}" rx="8" fill="none" stroke="#ff4b3e" stroke-width="6"/>${bad.r?[0,1,2].map(i=>`<circle class="smk" style="animation-delay:${i*.5}s" cx="${x+w*(.3+i*.2)}" cy="${y+h*.3}" r="${22+i*6}" fill="#dfe3e6" opacity=".7"/>`).join(''):''}</g>`};
+const watt=()=>Object.values(B()).reduce((a,o)=>a+(ID[o.id].w||0),0)+50;
+const mkpile=()=>{const pl=PL[S.pl],own=new Set([...S.inv.filter(o=>!(o.c==='død'&&o.k)).map(o=>ID[o.id].t),...Object.keys(B())]),miss=dev().s.map(q=>q[0]).filter(t=>!own.has(t)),all=Object.keys(D).filter(isOpen).flatMap(k=>D[k].s.map(q=>q[0]));
+ S.pile=Array.from({length:6},(_,i)=>{const t=miss.length&&R()<.6?pick(miss):pick(all);return{j:R()<.22?pick(JUNK):0,id:t+(pl[2]>1&&R()<.4?1:0),r:Math.round(R()*70-35),x:60+(i%3)*190+R()*40,y:150+Math.floor(i/3)*125+R()*20}})};
+const spend=n=>{if(S.kr<n){say(`Du mangler ${kr(n-S.kr)}. Selg noe, eller let etter gratis deler.`);return false}S.kr-=n;return true};
+
+const spare=o=>{const i=ID[o.id];return!dev().s.some(q=>q[0]===i.t)||!!B()[i.t]||!!clash(i)||(o.k&&o.c==='død')||S.inv.find(z=>ID[z.id].t===i.t&&!(z.k&&z.c==='død')&&!clash(ID[z.id]))!==o};
+const A={
+view(v){S.view=v;if(v==='finn'&&!S.pile.length)mkpile()},
+dev(k){if(charging)return;S.dev=k;S.ch=0;bad=0;S.back=[];open=null;if(D[k].min)say('Drømmemaskinen er den siste prøven. Alle delene må være av beste nivå.')},
+open(t){open=open===t?'':t},
+put(u){const o=S.inv.find(q=>q.u==u);if(!o)return;const i=ID[o.id],q=dev().s.find(z=>z[0]===i.t);if(!q||B()[i.t])return;
+ if(!ready(q))return say(q[5]==='*'?'Denne skal på helt til slutt.':`Monter ${low(P[q[5]].n)} først.`);
+ const x=clash(i);if(x)return say(x+'.');B()[i.t]=o;S.inv=S.inv.filter(z=>z!==o);S.ch=0;open=null;bad=0;snd(330,440);let bk=0;for(const z of dev().s){const e=S.inv.find(w=>S.back.includes(w.u)&&ID[w.id].t===z[0]);if(e&&!B()[z[0]]&&ready(z)&&!clash(ID[e.id])){B()[z[0]]=e;S.inv=S.inv.filter(w=>w!==e);bk++}}if(bk)S.back=[];const n=next();say(n?`${i.n} sitter. Neste del: ${low(P[n[0]].n)}.`:'Alt er montert. Lad opp og stopp i det grønne feltet.')},
+off(t){if(charging||!B()[t])return;const go=x=>{for(const q of dev().s)if(B()[q[0]]&&q[0]!==x&&(q[5]===x||q[5]==='*'))go(q[0]);const o=B()[x];if(!o)return;S.inv.push(o);delete B()[x];if(x!==t)S.back.push(o.u)};S.back=[];go(t);bad=0;S.ch=0;open=t;const n=S.back.length;say(n?`Du tok av ${low(P[t].n)} og ${n} ${n>1?'deler':'del'} som satt utenpå. De settes tilbake når du monterer en ny.`:`Du tok av ${low(P[t].n)}.`)},
+buy(id){const i=ID[id];if(!spend(i.p))return;S.inv.push({u:S.u++,id,c:'ok',k:1});say(`Du kjøpte ${i.n}.`)},
+sellp(u){const o=S.inv.find(q=>q.u==u);if(!o)return;const w=worth(o);S.kr+=w;S.inv=S.inv.filter(q=>q!==o);say(`Solgt for ${kr(w)}.`)},
+up(k){if(!S.up[k]&&spend(UP[k][2])){S.up[k]=1;say(UP[k][0]+' er kjøpt.')}},
+pl(k){S.pl=k;mkpile()},
+more(){if(S.en<1)return say('Du er sliten. Vent litt, så får du krefter igjen.');S.en--;mkpile()},
+grab(i){const g=S.pile[i];if(!g||g.x<0)return;if(S.en<1)return say('Du er sliten. Vent litt, så får du krefter igjen.');S.en--;g.x=-1;
+ if(g.j)return say(g.j+'. Den kan du ikke bruke.');const q=R(),o={u:S.u++,id:g.id,c:q<.6?'ok':q<.8?'svak':'død',k:0,f:1};S.inv.push(o);snd(494,587);say(`Du fant ${ID[g.id].n}! Du vet ikke om den virker før du har prøvd den.`)},
+charge(){if(next())return;if(!charging){S.ch=0;charging=true;return say('Lader. Stopp når streken er i det grønne feltet.')}charging=false;say(S.ch<75?'For lite strøm. Prøv å lade igjen.':S.ch<=93?'Passe ladet. Trykk start!':'For mye strøm. Prøv å lade igjen.')},
+boot(){if(next()||S.ch<75||S.ch>93)return;const b=B(),ds=Object.entries(b);S.ch=0;
+ if(b.psu&&ID[b.psu.id].psu<watt())return say(`Strømmen slo seg av. Delene trenger ${watt()} W, men strømforsyningen gir bare ${ID[b.psu.id].psu} W.`);
+ const dead=ds.find(([,o])=>o.c==='død');if(dead){dead[1].k=1;open=dead[0];bad={t:dead[0]};snd(140,110);return say(`Den starter ikke. Feilen er ${low(P[dead[0]].n)}. Ta den av og finn en ny.`)}
+ const weak=ds.filter(([,o])=>o.c==='svak');weak.forEach(([,o])=>o.k=1);
+ if(weak.length&&R()<.35){const[t,o]=pick(weak);o.c='død';open=t;bad={t,r:1};snd(120,90,70);return say(`Det ryker! ${ID[o.id].n} var svak og brant opp. De andre delene klarte seg.`)}
+ const cool=b.kj?.4+ID[b.cpu.id].w/ID[b.kj.id].cool*.7:1,m={u:S.u++,d:S.dev,v:val(),t:30,on:1,h:+(D[S.dev].h*cool*(weak.length?1.7:1)).toFixed(2),p:Object.fromEntries(ds.map(([t,o])=>[t,o.id]))};
+ S.b[S.dev]={};S.n++;const nu=Object.values(D).filter(d=>d.need===S.n&&!(S.fri>=OLD[Object.keys(D).find(k=>D[k]===d)])).map(d=>d.n);if(D[m.d].min)S.drom=1;S.pend=m;snd(392,523,659,784);if(!S.ord)neword();done(nu)},
+job(){if(S.sh.length>3)return say('Hylla er full. Selg en maskin først.'),0;S.sh.push(S.pend);S.pend=0;dlg.close();say('Maskinen er på jobb. Følg med på varmen!')},
+sellnew(){const w=price(S.pend);S.kr+=w;sold(S.pend.d);snd(660,880);say(`Solgt for ${kr(w)}!`);S.pend=0;dlg.close()},
+give(){const w=pay(S.pend);S.kr+=w;snd(523,659,784,1046);say(`${S.ord.w} ble glad og betalte ${kr(w)}!`);S.pend=0;neword();dlg.close()},
+skip(){neword()},
+mute(){S.mute=S.mute?0:1},
+junk(){const x=S.inv.filter(spare),w=x.reduce((a,o)=>a+worth(o),0);S.kr+=w;S.inv=S.inv.filter(o=>!x.includes(o));snd(660,880);say(`Solgt ${x.length} deler for ${kr(w)}.`)},
+cool(u){const m=S.sh.find(q=>q.u==u);if(m){m.t=Math.max(25,m.t-30);snd(300,240)}},
+pow(u){const m=S.sh.find(q=>q.u==u);if(m&&!m.b)m.on=m.on?0:1},
+sellm(u){const m=S.sh.find(q=>q.u==u);if(!m)return;const w=m.b?20:price(m);S.kr+=w;if(!m.b)sold(m.d);snd(660,880);S.sh=S.sh.filter(q=>q!==m);say(m.b?'Vraket er levert til gjenvinning. Du fikk 20 kr.':`Solgt for ${kr(w)}.`)},
+info(t){info(t)},say(t){speak(P[t].n+'. '+P[t].d)},close(){dlg.close()}};
+const dlg=$('dlg');if(!dlg.showModal){dlg.className='gml';dlg.showModal=()=>{dlg.open=true;dlg.setAttribute('open','')};dlg.close=()=>{dlg.open=false;dlg.removeAttribute('open')}}
+const speak=t=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='nb-NO';const v=speechSynthesis.getVoices().find(q=>/^(nb|no)/i.test(q.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){say('Denne nettleseren kan ikke lese høyt.')}};
+const info=t=>{$('dc').innerHTML=`<svg viewBox="0 0 300 150" aria-hidden="true">${spr(t,Math.min(2,P[t].v.length),60,25,180,100)}</svg><h2 id="dh">${P[t].n}</h2><p>${P[t].d}</p><div class="bt"><button class="go" data-a="say:${t}">Les høyt</button><button data-a="close:">Lukk</button></div>`;dlg.showModal()};
+const done=nu=>{const m=S.pend;$('dc').innerHTML=`<svg viewBox="0 0 640 420" aria-hidden="true">${bench(m.d,m.p)}</svg><h2 id="dh">${D[m.d].min?'Du bygde drømmemaskinen!':'Den lever!'}</h2><p>Du får ${kr(price(m))} for ${D[m.d].min?'drømmemaskinen':'maskinen'} i butikken.${cut(m.d)<1?' Prisen er lavere fordi du nylig har solgt flere like. Bygg noe annet, så går den opp igjen.':''} På jobb tjener den ${(m.v/400).toFixed(1).replace('.',',')} kr i sekundet.</p>${nu.length?`<p><b>Nytt å bygge: ${nu.join(', ')}</b></p>`:''}<div class="bt">${fits(m)?`<button class="go" data-a="give:">Lever til ${S.ord.w} for ${kr(pay(m))}</button>`:''}<button ${fits(m)?'':'class="go"'} data-a="sellnew:">Selg den</button><button data-a="job:" ${S.sh.length>3?'disabled':''}>${S.sh.length>3?'Hylla er full':'La den jobbe'}</button></div>`;if(!dlg.open)dlg.showModal()};
+dlg.addEventListener('close',()=>{try{speechSynthesis.cancel()}catch(e){}});
+dlg.addEventListener('cancel',e=>{if(S.pend)e.preventDefault()});
+
+// Visning
+const ib=t=>`<button class="i" data-a="info:${t}" aria-label="Hva gjør ${P[t].n}?">i</button>`;
+const devs=()=>`<div class="devs">${Object.entries(D).map(([k,d])=>`<button data-a="dev:${k}" aria-pressed="${k===S.dev}" ${!isOpen(k)?'disabled':''}>${d.n}${!isOpen(k)?`<small>Etter ${d.need} ${d.need>1?'maskiner':'maskin'}</small>`:''}</button>`).join('')}</div>`;
+const part=(o,b)=>`<div class="opt"><span>${ID[o.id].n}<small>${cond(o)}</small></span>${b}</div>`;
+const V={
+bygg(){const n=next(),op=open===null?n&&n[0]:open,O=S.ord&&ID[S.ord.id],on=O&&S.ord.d===S.dev;return(O?`<div class="ord"><p><b>Bestilling fra ${S.ord.w}:</b> ${D[S.ord.d].n} med ${O.n}. Betaler ekstra.</p>${on?'':`<button data-a="dev:${S.ord.d}">Bygg denne</button>`}<button data-a="skip:">Ny bestilling</button></div>`:'')+devs()+`<div class="two"><div class="stage"><svg viewBox="0 0 640 420" role="img" aria-label="Arbeidsbordet med ${dev().n}">${mats()}${bench(S.dev,B(),1)}${smoke()}</svg><div class="pw"><button class="go" data-a="charge:" ${n?'disabled':''}>${charging?'Stopp':'Lad opp'}</button><div class="bar" aria-hidden="true"><u></u><i id="cb" style="width:${S.ch}%"></i></div><button class="go" data-a="boot:" ${!n&&!charging&&S.ch>=75&&S.ch<=93?'':'disabled'}>Start</button></div></div>
+<div><h2>${n?`Neste del: ${low(P[n[0]].n)}`:'Klar til å prøves'}</h2>${dev().s.map(q=>{const t=q[0],o=B()[t],inv=S.inv.filter(z=>ID[z.id].t===t),want=on&&O.t===t,sk=on&&O.sok&&!want&&['hk','cpu','ram'].includes(t),ch=P[t].v.map((_,i)=>ID[t+i]).filter(i=>unl(i.l)&&!clash(i)).sort((x,y)=>want?(y.id===O.id)-(x.id===O.id):sk?(y.sok===O.sok)-(x.sok===O.sok):0);return`<div class="row ${n&&n[0]===t?'next':''}"><div class="top"><button data-a="open:${t}" aria-expanded="${op===t}"><b>${P[t].n}</b><small>${o?ID[o.id].n+', '+cond(o).toLowerCase():want?S.ord.w+' vil ha '+O.n:sk?'Bestillingen trenger en som passer '+O.sok:hint(t)}</small></button>${ib(t)}</div>${op===t?o?`<div class="opt"><span></span><button data-a="off:${t}">Ta av</button></div>`:inv.map(z=>part(z,z.k&&z.c==='død'?`<button data-a="sellp:${z.u}">Selg som skrap</button>`:clash(ID[z.id])?`<small>${clash(ID[z.id])}</small>`:`<button class="go" data-a="put:${z.u}">Monter</button>`)).join('')+ch.map(i=>`<div class="opt"><span>${i.n}<small>Ny fra butikken</small></span><button data-a="buy:${i.id}">Kjøp ${kr(i.p)}</button></div>`).join(''):''}</div>`}).join('')}</div></div>`},
+finn(){return`<div class="devs">${Object.entries(PL).map(([k,p])=>`<button data-a="pl:${k}" aria-pressed="${k===S.pl}" ${S.n<p[1]||k===S.pl?'disabled style="opacity:'+(k===S.pl?1:.5)+'"':''}>${p[0]}${S.n<p[1]?`<small>Etter ${p[1]} maskiner</small>`:''}</button>`).join('')}</div><div class="two"><div class="stage"><svg viewBox="0 0 640 420" aria-label="${PL[S.pl][0]}">${scene()}${S.pile.map((g,i)=>{if(g.x<0)return'';const t=ID[g.id].t,big=/case|screen|board/.test(P[t].s);return`<g data-a="grab:${i}" role="button" tabindex="0" aria-label="${g.j?'Noe rart':'En del'}">${`<ellipse cx="${g.x+55}" cy="${g.y+82}" rx="62" ry="12" opacity=".3"/>`}${g.j?junk(g):spr(t,ID[g.id].l,g.x,g.y,110,big?80:70,g.r)}<rect x="${g.x-10}" y="${g.y-10}" width="130" height="105" fill="transparent"/></g>`}).join('')}</svg><div class="pw"><span style="flex:1 1 180px">Trykk på det du vil ta med. Hvert forsøk koster én kraft. Maskiner med funnede deler gir mer penger.</span><button class="go" data-a="more:">Let et nytt sted</button></div></div>
+<div><h2>Delene dine</h2>${S.inv.some(spare)?`<p style="margin-block:8px"><button data-a="junk:">Selg alt du ikke trenger til ${low(dev().n)}, ${kr(S.inv.filter(spare).reduce((a,o)=>a+worth(o),0))}</button></p>`:''}${S.inv.length?[...S.inv].sort((a,b)=>spare(a)-spare(b)).map(o=>`<div class="row">${part(o,`<button data-a="sellp:${o.u}">Selg ${kr(worth(o))}</button>`+ib(ID[o.id].t))}</div>`).join(''):'<p>Du har ingen løse deler. Let litt til.</p>'}</div></div>`},
+butikk(){return devs()+`<div class="shop">${dev().s.map(q=>`<section><h3>${P[q[0]].n}${ib(q[0])}</h3>${P[q[0]].v.map((_,k)=>{const i=ID[q[0]+k];return`<div class="opt"><span>${i.n}<small>${[i.sok&&(i.t==='ram'?'passer '+i.sok:'sokkel '+i.sok),i.w&&'bruker '+i.w+' W',i.psu&&'gir '+i.psu+' W',i.cool&&'kjøler '+i.cool+' W'].filter(Boolean).join(', ')||['Enkel','Bedre','Best'][i.l-1]}</small></span>${unl(i.l)?`<button data-a="buy:${i.id}">Kjøp ${kr(i.p)}</button>`:`<small>Åpner etter ${i.l<3?4:10} maskiner</small>`}</div>`}).join('')}</section>`).join('')}<section><h3 style="min-height:44px">Verktøy</h3>${Object.entries(UP).map(([k,u])=>`<div class="opt"><span>${u[0]}<small>${u[1]}</small></span><button data-a="up:${k}" ${S.up[k]?'disabled':''}>${S.up[k]?'Har den':'Kjøp '+kr(u[2])}</button></div>`).join('')}</section></div>`}};
+const junk=g=>({E:'',0:`<path d="M${g.x+20} ${g.y+60}q30 -70 70 -45q-30 10 -30 50q-15 15 -40 -5z" fill="#f0c93a"/><path d="M${g.x+60} ${g.y+65}q20 -20 45 5q-20 12 -45 -5z" fill="#d6ab25"/>`,1:`<path d="M${g.x+30} ${g.y}h32v42l34 16q8 22 -14 22l-52 -20z" fill="#e8ebee"/><path d="M${g.x+30} ${g.y+6}h32v8h-32z" fill="#c8372d"/>`,2:`<rect x="${g.x+35}" y="${g.y}" width="44" height="76" rx="8" fill="#c8372d"/><rect x="${g.x+38}" y="${g.y}" width="38" height="8" fill="#dfe3e6"/><path d="M${g.x+35} ${g.y+45}l44 -18v14l-44 18z" fill="#fff"/>`,3:`<path d="M${g.x} ${g.y+45}q50 -75 108 0q-14 -10 -27 0q-13 -10 -27 0q-13 -10 -27 0q-13 -10 -27 0z" fill="#6b3f8f"/><path d="M${g.x+54} ${g.y+40}v34q8 10 14 0" stroke="#d5dade" stroke-width="5" fill="none"/>`,4:`<path d="M${g.x+10} ${g.y+60}a45 45 0 0 1 90 0z" fill="#d99a4a"/><path d="M${g.x+30} ${g.y+58}v-28M${g.x+55} ${g.y+58}v-40M${g.x+80} ${g.y+58}v-28M${g.x+18} ${g.y+42}h74" stroke="#a86a22" stroke-width="4"/>`})[JUNK.indexOf(g.j)];
+const scene=()=>{const p=S.pl;if(p==='bak')return r(0,0,640,130,'#f3b27a',0)+[[20,70,110],[150,40,90],[260,80,130],[410,30,100],[530,65,110]].map(b=>r(b[0],b[1],b[2],100,'#a94f3b',0)+[0,1,2].map(i=>r(b[0]+14+i*28,b[1]+16,14,20,'#ffdf9e',1)).join('')).join('')+r(0,125,640,300,'#6d7278',0)+`<path d="M0 135H640" stroke="#b9bec3" stroke-width="12"/><path d="M40 270h90M220 270h90M400 270h90M580 270h60" stroke="#f1f3f5" stroke-width="8" opacity=".5"/><ellipse cx="480" cy="385" rx="110" ry="18" fill="#4f7391"/>`;
+ if(p==='sop')return r(0,0,640,420,'#8a4a35',0)+Array.from({length:8},(_,i)=>`<path d="M0 ${i*18+10}H640" stroke="#6f3826" stroke-width="3"/>`).join('')+r(20,70,600,60,'#2c6b52',10)+`<path d="M10 122H630L604 420H36Z" fill="#1f4f3c"/><path d="M36 140H604L588 420H52Z" fill="#14362a"/>`;
+ return r(0,0,640,420,'#9cc9e6',0)+r(60,40,150,110,'#c8372d',2)+r(230,20,170,130,'#2c5f8f',2)+r(420,50,170,100,'#e0a22e',2)+[60,90,120,150,180,250,280,310,340,370,440,470,500,530,560].map(x=>`<path d="M${x+8} 55V145" stroke="#000" stroke-opacity=".2" stroke-width="4"/>`).join('')+`<path d="M0 170Q160 110 330 140T640 150V420H0Z" fill="#7d7469"/><path d="M0 270Q200 220 400 260T640 250V420H0Z" fill="#665e55"/>`};
+const flame='<path d="M320 60q90 90 60 150q40 -20 40 -50q60 130 -40 200h-130q-90 -70 -20 -190q20 40 50 40q-30 -80 40 -150z" fill="#ff7a1a"/><path d="M325 220q50 60 20 135h-60q-40 -50 40 -135z" fill="#ffe08a"/>';
+const shelf=()=>{$('shelf').innerHTML=S.sh.length?S.sh.map(m=>`<div class="m ${m.on?'on':''}"><svg viewBox="0 0 640 420" aria-hidden="true">${m.b?`<g opacity=".35">${bench(m.d,m.p)}</g>${flame}`:bench(m.d,m.p)}</svg><h3>${D[m.d].n}</h3>${m.b?'<p class="bad">Brant ned</p>':`<div><small id="tt${m.u}"></small><div class="t"><i id="tb${m.u}"></i></div></div>`}<div class="bt">${m.b?`<button data-a="sellm:${m.u}">Kast vraket</button>`:`<button class="go" data-a="cool:${m.u}">Kjøl ned</button><button data-a="pow:${m.u}">${m.on?'Slå av':'Slå på'}</button><button data-a="sellm:${m.u}">Selg ${kr(price(m))}</button>`}</div></div>`).join(''):'<p>Hylla er tom. Bygg en maskin og velg «La den jobbe». Det er plass til fire.</p>'};
+const live=()=>{$('kr').textContent=kr(S.kr);$('en').textContent=Math.floor(S.en)+' av 8';$('ant').textContent=S.n;$('mute').textContent=S.mute?'Slå på lyd':'Slå av lyd';const hm=S.sh.filter(m=>!m.b&&m.on).sort((a,b)=>b.t-a.t)[0],hb=$('heat');hb.hidden=!hm;if(hm){hb.dataset.a='cool:'+hm.u;hb.textContent=`Kjøl ned ${Math.round(hm.t)}°`;hb.className=hm.t>75?'hot':'';hb.setAttribute('aria-label',`Kjøl ned ${D[hm.d].n}, ${Math.round(hm.t)} grader`)}const cb=$('cb');if(cb)cb.style.width=Math.min(100,S.ch)+'%';for(const m of S.sh){const b=$('tb'+m.u);if(!b)continue;b.style.width=Math.min(100,m.t)+'%';b.style.background=m.t>80?'#d4372c':m.t>60?'#ff7a1a':'#39a35f';$('tt'+m.u).textContent=`${Math.round(m.t)} grader. ${m.on?(m.v/400).toFixed(1).replace('.',',')+' kr i sekundet':'Slått av'}`}};
+const render=()=>{const f=document.activeElement?.dataset?.a;$('nav').innerHTML=[['bygg','Verksted'],['finn','Finn deler'],['butikk','Butikk']].map(([k,n])=>`<button data-a="view:${k}" aria-pressed="${S.view===k}">${n}</button>`).join('');$('view').innerHTML=V[S.view]();shelf();live();if(f&&!dlg.open)document.querySelector(`[data-a="${f}"]`)?.focus({preventScroll:true})};
+const act=e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const[a,b]=el.dataset.a.split(':');A[a](b);if(!['info','say'].includes(a)&&!(a==='close')){render();save()}};
+document.addEventListener('click',act);
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches?.('g[data-a]')){e.preventDefault();act(e)}});
+$('reset').onclick=()=>{if(!sure){sure=1;$('reset').textContent='Trykk igjen for å slette alt';setTimeout(()=>{sure=0;$('reset').textContent='Start på nytt'},4000);return}S=fresh();open=null;charging=false;sure=0;$('reset').textContent='Start på nytt';say('Nytt spill. Du har 500 kr.');render();save()};
+let last=performance.now(),sv=0;
+const tick=()=>{const now=performance.now(),dt=Math.min(.5,(now-last)/1000);last=now;if(document.hidden||S.pend)return;S.en=Math.min(8,S.en+dt/6);let re=0;
+ if(charging){S.ch+=dt*38;if(S.ch>=100){charging=false;S.ch=0;say('Sikringen gikk! Du ladet for lenge. Prøv igjen.');re=1}}
+ for(const m of S.sh){if(m.b)continue;if(!m.on){m.t=Math.max(22,m.t-dt*4);continue}S.kr+=m.v/400*dt;m.t+=m.h*dt*1.5*(S.up.vf?.5:1);if(S.up.ts&&m.t>=90){m.on=0;re=1;say(`Termosikringen slo av ${D[m.d].n}.`)}else if(m.t>=100){m.b=1;m.on=0;re=1;say(`${D[m.d].n} ble for varm og brant ned!`)}}
+ re?render():live();if(now-sv>3000){sv=now;save()}};
+const start=d=>{try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){}load(d);render();if(S.pend)done([]);setInterval(tick,60)};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
