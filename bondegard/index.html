@@ -179,12 +179,12 @@ function paBand(k, s) { const r = RUTER[k]; let i = 1; while (i < r.l.length - 1
 const BANDNIVA = 7; // da popper samlebåndene opp av seg selv
 // Andre siden av veien: overgang, mølle, bakeri og gårdsbutikk
 const SY = GY + 290, OX = 1100, MOLLE = { x: 480, y: SY + 220 }, KVERN = { x: 605, y: SY + 320 }, MELK = { x: 350, y: SY + 325 }, BAKH = { x: 900, y: SY + 200 }, BAKR = { x: 900, y: SY + 285 }, BRODK = { x: 1035, y: SY + 290 }, HANDEL = { x: 1720, y: SY + 285, x0: 1490, x1: 1950, y0: SY + 70 }, HANDR = { x: 1720, y: SY + 365 }, VERKH = { x: 1290, y: SY + 200 }, VERKR = { x: 1290, y: SY + 285 }, HUSP = { x: 1290, y: SY + 450 }, HUSR = { x: 1290, y: SY + 586 };
-// Dyregården sør for verkstedet: fjøs, chevrerie, eplehage, bikuber og kosedyr. Dyreboden står ved veien.
-const D0 = SY + 640, DH = 1400, FJOS = { x: 475, y: D0 + 160 }, KUHAGE = { x0: 160, x1: 800, y0: D0 + 172, y1: D0 + 500, a0: 640, a1: 750, m: 695 }, CHEV = { x: 1400, y: D0 + 170 }, CHEVR = { x: 1360, y: D0 + 240 }, OSTD = { x: 1590, y: D0 + 176 };
+// Dyregården sør for verkstedet: fjøs, juicepresseri, eplehage, bikuber og kosedyr. Dyreboden står ved veien, og chevreriet ved mølla.
+const D0 = SY + 640, DH = 1400, FJOS = { x: 475, y: D0 + 160 }, KUHAGE = { x0: 160, x1: 800, y0: D0 + 172, y1: D0 + 500, a0: 640, a1: 750, m: 695 }, CHEV = { x: 270, y: SY + 520 }, CHEVR = { x: 230, y: SY + 588 }, OSTD = { x: 480, y: SY + 526 };
 const KOSH = { x0: 1790, x1: 2230, y0: D0 + 90, y1: D0 + 340, a0: 1955, a1: 2065, m: 2010 }, TREPL = [], KUBEPL = [0, 1, 2, 3, 4, 5].map(i => ({ x: 250 + i * 96, y: D0 + 625 })), DBOD = { x: 2110, y: SY + 28 };
 for (let i = 0; i < 12; i++) TREPL.push({ x: 1300 + i % 6 * 168, y: D0 + 500 + (i / 6 | 0) * 160 });
-// Lenger sør: sauer, morelltrær og blåbærbusker. Juicepresseriet med egen disk ligger mellom bikubene og epletrærne.
-const SAUH = { x0: 160, x1: 800, y0: D0 + 810, y1: D0 + 1150, a0: 640, a1: 750, m: 695 }, MORPL = [], BUSKPL = [], JUICE = { x: 926, y: D0 + 640 }, JUICER = { x: 890, y: D0 + 712 }, JDISK = { x: 1136, y: D0 + 646 }, JBL = { x0: 816, x1: 1230, y0: D0 + 540, y1: D0 + 676 };
+// Lenger sør: sauer, morelltrær og blåbærbusker. Juicepresseriet med egen disk ligger rett innenfor porten, nord for epletrærne.
+const SAUH = { x0: 160, x1: 800, y0: D0 + 810, y1: D0 + 1150, a0: 640, a1: 750, m: 695 }, MORPL = [], BUSKPL = [], JUICE = { x: 1400, y: D0 + 170 }, JUICER = { x: 1364, y: D0 + 242 }, JDISK = { x: 1610, y: D0 + 176 }, JBL = { x0: 1290, x1: 1704, y0: D0 + 76, y1: D0 + 206 };
 for (let i = 0; i < 12; i++) { MORPL.push({ x: 1300 + i % 6 * 168, y: D0 + 890 + (i / 6 | 0) * 160 }); BUSKPL.push({ x: 1300 + i % 6 * 168, y: D0 + 1210 + (i / 6 | 0) * 100 }); }
 const COL = 13, ROW = 10, SP = 50, AX = 60 + (COL - 1) * SP / 2, AY = 90 + (ROW - 1) * SP / 2; // AX, AY: midten av åkeren på tomta
 const PADS = [{ id: 'kasse', x: BOD.x, y: BOD.y, pris: 30, t: 'KASSE' }];
@@ -195,7 +195,7 @@ PADS.push({ id: 'port_topp', x: TOPP.x - 62, y: TOPP.y, pris: 500, t: 'SNARVEI',
 PADS.push({ id: 'honer', x: HUS.x, y: HUS.y + 110, pris: 280, t: 'HØNER', krev: 'aker_mais' });
 PADS.push({ id: 'port_sor', x: OX, y: GY - 70, pris: 4000, t: 'OVER VEIEN', krev: 'aker_mais', tre: 1 }, { id: 'molle', x: MOLLE.x, y: MOLLE.y + 40, pris: 3500, t: 'VINDMØLLE', krev: 'port_sor', tre: 1 }, { id: 'bakeri', x: BAKH.x, y: BAKH.y + 40, pris: 7000, t: 'BAKERI', krev: 'molle', tre: 1 }, { id: 'verksted', x: VERKH.x, y: VERKH.y + 40, pris: 6000, t: 'VERKSTED', krev: 'bakeri', tre: 1 }, { id: 'handel', x: HANDEL.x, y: HANDEL.y - 60, pris: 12000, t: 'BUTIKK', krev: 'bakeri', tre: 1 });
 PADS.push({ id: 'port_dyr', x: OX, y: D0 - 66, pris: 3000, t: 'DYREGÅRD', krev: 'port_sor', tre: 1 }, { id: 'kos', x: KOSH.m, y: D0 + 215, pris: 2000, t: 'ESEL OG GRIS', krev: 'port_dyr', tre: 1 }, { id: 'dyrebod', x: DBOD.x, y: SY + 104, pris: 2500, t: 'DYREBOD', krev: 'port_dyr', tre: 1 }, { id: 'epler', x: 1720, y: D0 + 580, pris: 4000, t: 'EPLEHAGE', krev: 'port_dyr', tre: 1 }, { id: 'bikuber', x: 490, y: D0 + 640, pris: 4500, t: 'BIKUBER', krev: 'port_dyr', tre: 1 }, { id: 'fjos', x: FJOS.x, y: D0 + 335, pris: 5000, t: 'FJØS', krev: 'port_dyr', tre: 1 }, { id: 'chevreri', x: CHEV.x, y: CHEV.y + 50, pris: 8000, t: 'CHEVRERIE', krev: 'fjos', tre: 1 });
-PADS.push({ id: 'moreller', x: 1720, y: D0 + 970, pris: 4500, t: 'MORELLER', krev: 'port_dyr', tre: 1 }, { id: 'sauer', x: 480, y: D0 + 980, pris: 5000, t: 'SAUER', krev: 'port_dyr', tre: 1 }, { id: 'blaabaer', x: 1720, y: D0 + 1260, pris: 5500, t: 'BLÅBÆR', krev: 'port_dyr', tre: 1 }, { id: 'juice', x: 1010, y: D0 + 700, pris: 9000, t: 'JUICEPRESSERI', krev: 'epler', tre: 1 });
+PADS.push({ id: 'moreller', x: 1720, y: D0 + 970, pris: 4500, t: 'MORELLER', krev: 'port_dyr', tre: 1 }, { id: 'sauer', x: 480, y: D0 + 980, pris: 5000, t: 'SAUER', krev: 'port_dyr', tre: 1 }, { id: 'blaabaer', x: 1720, y: D0 + 1260, pris: 5500, t: 'BLÅBÆR', krev: 'port_dyr', tre: 1 }, { id: 'juice', x: JUICE.x, y: JUICE.y + 60, pris: 9000, t: 'JUICEPRESSERI', krev: 'epler', tre: 1 });
 const OPP = [
   { id: 'hoster', n: 'Bondehjelper', d: 'Høster på åkrene, og passer samlebåndet der traktoren høster', p: 200, g: 2.8, max: 4, niv: 2 },
   { id: 'eggmann', n: 'Eggehenter', d: 'Mater hønene og henter egg', p: 400, g: 3, max: 2, niv: 2, krev: 'honer' },
@@ -286,7 +286,7 @@ function kjopt(id) {
   if (id === 'port_midt') si('En snarvei! Nå kan du gå rett mellom jordbærene og gulrøttene.');
   if (id === 'port_dyr') si('Velkommen til dyregården! Her kan du få kuer, bier, epletrær og kosedyr.');
   if (id === 'fjos') si('Et fjøs med kuer! Gå bort til en ku for å melke den.'); if (id === 'epler') si('En eplehage! Gå under trærne for å plukke epler.'); if (id === 'bikuber') si('Bikuber! Biene lager honning av blomstene.'); if (id === 'kos') si('Et esel og en gris! Gå bort til dem og kos.');
-  if (id === 'chevreri') { P.y = CHEVR.y + 50; si('Et chevrerie! Ta med melk hit, så blir den til ost.'); }
+  if (id === 'chevreri') { P.y = CHEVR.y; si('Et chevrerie! Ta med melk hit, så blir den til ost.'); }
   if (id === 'dyrebod') { P.y = Math.max(P.y, DBOD.y + 60); for (const c of kunder) if (!c.gar && DYRV[c.k]) { ut(c, false); c.n = c.fikk; } si('Dyreboden! Her selger du egg, melk, honning og ull.'); }
   if (id === 'moreller') si('Morelltrær! Gå under trærne for å plukke moreller.'); if (id === 'blaabaer') si('Blåbærbusker! Gå bort til buskene for å plukke blåbær.'); if (id === 'sauer') si('Sauer! Gå bort til en sau for å klippe ullen.');
   if (id === 'juice') { P.y = JUICER.y + 40; si('Et juicepresseri! Ta med epler, moreller, jordbær eller blåbær hit, så blir det juice.'); }
@@ -316,10 +316,10 @@ function lov(x, y) {
   if (!ok) return false;
   if (y > SY) { if (eier('molle') && Math.hypot(x - MOLLE.x, (y - MOLLE.y) * 1.2) < 62) return false; if (eier('bakeri') && Math.abs(x - BAKH.x) < 112 && y > BAKH.y - 90 && y < BAKH.y + 14) return false; if (eier('verksted') && Math.abs(x - VERKH.x) < 104 && y > VERKH.y - 90 && y < VERKH.y + 14) return false; if (husUte() && Math.abs(x - HUSP.x) < (S.hus.t > 6 ? 140 : 96) && y > HUSP.y - 66 && y < HUSP.y + (S.hus.t > 6 ? 104 : 72)) return false;
     if (eier('handel')) { const H = HANDEL; if (Math.abs(x - H.x) < 125 && Math.abs(y - H.y) < 26) return false; if (y > H.y0 - 14 && y < H.y + 70 && (Math.abs(x - H.x0) < 14 || Math.abs(x - H.x1) < 14)) return false; if (Math.abs(y - H.y0) < 16 && x > H.x0 && x < H.x1 && Math.abs(x - H.x) > 42) return false; } }
+  if (eier('chevreri') && (Math.abs(x - CHEV.x) < 104 && y > CHEV.y - 90 && y < CHEV.y + 16 || Math.abs(x - OSTD.x) < 82 && Math.abs(y - OSTD.y) < 26)) return false;
   if (eier('dyrebod') && Math.abs(x - DBOD.x) < 104 && y > SY && y < DBOD.y + 32) return false;
   if (y > D0) { if (eier('fjos') && (penVegg(KUHAGE, x, y) || Math.abs(x - FJOS.x) < 118 && y > FJOS.y - 90 && y < FJOS.y + 22)) return false; if (eier('kos') && penVegg(KOSH, x, y) || eier('sauer') && penVegg(SAUH, x, y)) return false;
     if (eier('juice') && (Math.abs(x - JUICE.x) < 104 && y > JUICE.y - 90 && y < JUICE.y + 16 || Math.abs(x - JDISK.x) < 90 && Math.abs(y - JDISK.y) < 26)) return false;
-    if (eier('chevreri') && (Math.abs(x - CHEV.x) < 104 && y > CHEV.y - 90 && y < CHEV.y + 16 || Math.abs(x - OSTD.x) < 82 && Math.abs(y - OSTD.y) < 26)) return false;
     for (const t of traer) if (Math.abs(x - t.x) < (t.k === 'blaa' ? 26 : 15) && Math.abs(y - t.y) < (t.k === 'blaa' ? 15 : 11)) return false; for (const t of kuber) if (Math.abs(x - t.x) < 28 && Math.abs(y - t.y) < 17) return false; }
   if (Math.abs(x - LAVE.x) < 95 && y > LAVE.y - 80 && y < LAVE.y + 6) return false;
   if (opp('kutter') && Math.abs(x - KBORD.x) < 62 && Math.abs(y - KBORD.y) < 20) return false;
@@ -531,12 +531,12 @@ function finnOgHogg(f, k, fart, dt) {
 const krise = () => Object.keys(S.skade).length > 0, antMur = () => Object.keys(S.mur).length;
 const klStart = () => 3 + Math.floor(antMur() / 2), klMaks = () => 8 + antMur();
 const PLASS = [600, 535, 665, 470, 730, 405, 795], BPLASS = [980, 1230, 1480];
-const HPLASS = [1720, 1655, 1785, 1595, 1845, 1540, 1900], HBIL = [1480, 1730, 1980], DPLASS = [2110, 2045, 2175, 1985, 2235], DBIL = [2110], OPLASS = [1590, 1530, 1650, 1470], JPLASS = [1136, 1076, 1196];
+const HPLASS = [1720, 1655, 1785, 1595, 1845, 1540, 1900], HBIL = [1480, 1730, 1980], DPLASS = [2110, 2045, 2175, 1985, 2235], DBIL = [2110], OPLASS = [480, 540, 420, 600], JPLASS = [1610, 1550, 1670];
 function nyKunde(bil) {
   const v = varer().filter(k => !(NYV[k] && (S.lager[k] || 0) < 3) && !(bil && (k === 'ost' || JFRA[k]))); let k = pick(v); if (k === 'brod' && !(S.lager.brod > 0) && Math.random() < .7) k = pick(v); if (bil && v.indexOf('egg') >= 0 && Math.random() < .5) k = 'egg'; // det nye fra dyregården selges bare når det er noe å selge
   const st = hvor(k), inne = st === 'plante' && eier('handel'), pl = st === 'juice' ? JPLASS : st === 'ost' ? OPLASS : st === 'dyr' ? bil ? DBIL : DPLASS : bil ? inne ? eier('dyrebod') ? HBIL.slice(0, 2) : HBIL : BPLASS : inne ? HPLASS : PLASS, ledig = pl.filter(x => !kunder.some(o => o.bil === bil && o.st === st && o.px === x && !o.gar)); if (!ledig.length) return;
   const n = bil ? 6 + Math.floor(Math.random() * 5) : 2 + Math.floor(Math.random() * 4), ve = Math.random() < .5; S.kunder++; kunderNr++;
-  kunder.push({ nr: kunderNr, st, vei: st === 'juice' ? [[OX, GY + 252], [OX, SY + 60], [OX, D0 + 70], [1254, D0 + 500], [1254, D0 + 735], [ledig[0], JDISK.y + 66]] : st === 'ost' ? [[OX, GY + 252], [OX, SY + 60], [OX, D0 + 70], [ledig[0] - 60, D0 + 262], [ledig[0], OSTD.y + 66]] : inne && !bil ? [[HANDEL.x, GY + 252], [HANDEL.x, HANDEL.y0 + 50], [ledig[0], HANDEL.y - 62]] : null, vi: 0, bil, px: ledig[0], x: bil ? W + 160 : ve ? -60 : W + 60, y: bil ? GY + 178 : inne || st !== 'plante' ? GY + 252 : GY + 52 + rnd(-3, 3), k, n, fikk: 0, tid: 0, tal: (S.kunder < 8 ? 130 : 100) + (bil ? 25 : 0), gang: 0, d: 1, vent: 0,
+  kunder.push({ nr: kunderNr, st, vei: st === 'juice' ? [[OX, GY + 252], [OX, SY + 60], [OX, D0 + 262], [ledig[0] - 60, D0 + 262], [ledig[0], JDISK.y + 66]] : st === 'ost' ? [[OX, GY + 252], [OX, SY + 60], [OX, SY + 440], [ledig[0] + 60, OSTD.y + 66], [ledig[0], OSTD.y + 66]] : inne && !bil ? [[HANDEL.x, GY + 252], [HANDEL.x, HANDEL.y0 + 50], [ledig[0], HANDEL.y - 62]] : null, vi: 0, bil, px: ledig[0], x: bil ? W + 160 : ve ? -60 : W + 60, y: bil ? GY + 178 : inne || st !== 'plante' ? GY + 252 : GY + 52 + rnd(-3, 3), k, n, fikk: 0, tid: 0, tal: (S.kunder < 8 ? 130 : 100) + (bil ? 25 : 0), gang: 0, d: 1, vent: 0,
     skj: pick(['#3d7fd1', '#d14f7c', '#7a4fc0', '#e08a1e', '#2a9d8f', '#c23b3b']), har: pick(['#5a3414', '#222', '#d9a441', '#b5491f', '#999']), hud: pick(['#f6cfa5', '#e0a878', '#a86f42', '#f9d9b8']), lang: Math.random() < .5 });
 }
 function kundeSteg(dt) {
