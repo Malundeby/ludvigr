@@ -26,6 +26,16 @@
       "source": "/racing911",
       "destination": "/racing911/",
       "permanent": false
+    },
+    {
+      "source": "/flyspill",
+      "destination": "/flyplass/",
+      "permanent": false
+    },
+    {
+      "source": "/flyspill/",
+      "destination": "/flyplass/",
+      "permanent": false
     }
   ]
 }

@@ -9,3 +9,5 @@ Bondegårdsspillet (`bondegard/`): spillreglene ligger i `index.html`, 3D-tegnin
 Den siste romeren (`/noricum/`): hentes direkte fra https://noricum.vercel.app gjennom `vercel.json`, så den er alltid lik siste versjon. Koden ligger i repoet Malundeby/Noricum. Ikke lag en mappe `noricum/` her, for da vises den i stedet.
 
 Ludvig Racing 911 (`/racing911/`): hentes direkte fra https://ludvig-racing-911.vercel.app gjennom `vercel.json`, så den er alltid lik siste versjon. Koden ligger i repoet Malundeby/Lduvig-Racing-911, og push til main der setter den live. Ikke lag en mappe `racing911/` her, for da vises den i stedet.
+
+Flysimulator (`flyplass/`, het før Flyplass 3D): spillet ligger i `index.html`, flymodellene i `fly.js` og cockpiten med takpanelet i `cockpit.js`. Avstanden mellom flyplassene styres av `WS`, og avstanden fra flyplass til by av `CITY_OFF`. `start.jpg` er bildet på lasteskjermen. `lib/` brukes også av Blokkverden og Matpakkespillet.
