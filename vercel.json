@@ -1,6 +1,18 @@
 {
   "rewrites": [
     {
+      "source": "/keiserbrolus/",
+      "destination": "https://keiserbrolus.vercel.app/"
+    },
+    {
+      "source": "/keiserbrolus/api/lagring/",
+      "destination": "https://keiserbrolus.vercel.app/api/lagring"
+    },
+    {
+      "source": "/keiserbrolus/:fil(.+)",
+      "destination": "https://keiserbrolus.vercel.app/:fil"
+    },
+    {
       "source": "/noricum/api/spill",
       "destination": "https://noricum.vercel.app/api/spill"
     },
@@ -22,6 +34,11 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/keiserbrolus",
+      "destination": "/keiserbrolus/",
+      "permanent": false
+    },
     {
       "source": "/racing911",
       "destination": "/racing911/",
