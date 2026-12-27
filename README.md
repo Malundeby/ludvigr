@@ -15,3 +15,5 @@ Ludvig Racing 911 (`/racing911/`): hentes direkte fra https://ludvig-racing-911.
 Flysimulator (`flyplass/`, het før Flyplass 3D): spillet ligger i `index.html`, flymodellene i `fly.js` og cockpiten med takpanelet i `cockpit.js`. Avstanden mellom flyplassene styres av `WS`, og avstanden fra flyplass til by av `CITY_OFF`. `start.jpg` er bildet på lasteskjermen. `lib/` brukes også av Blokkverden og Matpakkespillet.
 
 Flerspiller i Racing 911 bruker `api/r911.js` (rom med kode og delte spøkelsesrunder, nøkler «r911:» i databasen). Selve spillet kaller den fra `/racing911/`.
+
+Ludd City: kortet på forsiden er en vanlig lenke til https://malundeby.github.io/Ludd-City/. Koden ligger i repoet Malundeby/Ludd-City.
